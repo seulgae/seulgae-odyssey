@@ -1,0 +1,33 @@
+.harbor-card.MuiPaper-root {
+  width: min(820px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: 16px;
+  border-radius: 24px;
+  box-shadow: 0 20px 70px #183c3926;
+}
+.harbor-layout { display: grid; grid-template-columns: 0.86fr 1fr; }
+.harbor-cover { position: relative; isolation: isolate; overflow: hidden; padding: 36px; background: #123e45; color: #fff9e9; }
+.harbor-brand { font: 700 16px/1.2 monospace; letter-spacing: -1px; }
+.harbor-brand span { color: #a3ddc9; }
+.harbor-cover p { position: relative; z-index: 1; margin: 38px 0 140px; font-size: clamp(28px, 4vw, 40px); line-height: 1.25; font-weight: 750; letter-spacing: -.07em; }
+.harbor-scene { position: absolute; inset: auto 0 0; height: 46%; min-height: 135px; overflow: hidden; }
+.harbor-scene i { position: absolute; display: block; }
+.harbor-sun { width: 62px; height: 62px; border-radius: 50%; background: #ffbf84; bottom: 38%; right: 18%; }
+.harbor-water { inset: 58% 0 0; background: repeating-linear-gradient(177deg, transparent 0 14px, #86c9bb70 15px, transparent 16px 25px), #377f7d; }
+.harbor-island { inset: 65% -10% -15% 10%; background: #082e37; clip-path: polygon(0 100%, 42% 54%, 54% 30%, 63% 29%, 69% 19%, 82% 24%, 100% 0, 100% 100%); }
+.harbor-tower { bottom: 21%; right: 28%; width: 18px; height: 72px; background: linear-gradient(#ffbf84 0 8%, #ffe5ad 8% 20%, #183e44 20% 24%, #fff2d6 24% 51%, #e07f60 51% 68%, #fff2d6 68%); clip-path: polygon(50% 0, 90% 8%, 78% 9%, 78% 20%, 94% 20%, 94% 24%, 74% 24%, 100% 100%, 0 100%, 26% 24%, 6% 24%, 6% 20%, 22% 20%, 22% 9%, 10% 8%); }
+.harbor-form { min-width: 0; padding: 40px 36px; background: #fffefa; }
+.harbor-tabs.MuiTabs-root { margin-bottom: 24px; padding: 4px; min-height: 0; background: #eef2ed; border-radius: 12px; }
+.harbor-tabs .MuiTab-root { min-height: 38px; padding: 6px 10px; border-radius: 9px; }
+.harbor-tabs .Mui-selected { background: white; box-shadow: 0 1px 5px #193d3820; }
+.harbor-tabs .MuiTabs-indicator { display: none; }
+.harbor-form .MuiButton-contained { min-height: 46px; background: #174e50; border-radius: 12px; }
+@media (max-width: 640px) {
+  .harbor-layout { display: block; }
+  .harbor-cover { padding: 20px 24px; }
+  .harbor-cover p { font-size: 25px; margin: 12px 0 0; }
+  .harbor-scene { width: 42%; left: auto; right: 0; height: 100%; min-height: 0; }
+  .harbor-sun { width: 36px; height: 36px; }
+  .harbor-tower { height: 46px; width: 13px; }
+  .harbor-form { padding: 22px 24px 26px; }
+}
