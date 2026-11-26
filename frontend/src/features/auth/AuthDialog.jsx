@@ -62,7 +62,7 @@ export default function AuthDialog() {
         <Stack spacing={0.5} sx={{ alignItems: 'center', mb: 2 }}>
           <Logo size={24} />
           <Typography variant="body2" color="text.secondary">
-            나의 항구를 찾을 때까지.
+            내 항구를 찾는 그날까지.
           </Typography>
         </Stack>
 
