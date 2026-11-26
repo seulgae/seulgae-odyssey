@@ -7,6 +7,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -22,6 +23,7 @@ import com.seulgae.odyssey.ingest.dto.ImportPayloadDTO;
 import com.seulgae.odyssey.ingest.dto.ImportPreviewDTO;
 import com.seulgae.odyssey.ingest.dto.ImportResultDTO;
 import com.seulgae.odyssey.ingest.dto.ImportRowDTO;
+import com.seulgae.odyssey.ingest.dto.ImportTarget;
 import com.seulgae.odyssey.ingest.dto.JobImportItemDTO;
 import com.seulgae.odyssey.ingest.dto.StudyImportItemDTO;
 import com.seulgae.odyssey.ingest.dto.TodoImportItemDTO;
@@ -63,7 +65,7 @@ public class ImportServiceImpl implements ImportService {
     private final StudyRepository studyRepository;
     private final JobApplicationRepository jobApplicationRepository;
     private final ImportHistoryRepository importHistoryRepository;
-    private final String prompt;
+    private final Map<ImportTarget, String> prompts = new EnumMap<>(ImportTarget.class);
 
     public ImportServiceImpl(ImportPayloadParser parser, TodoRepository todoRepository,
                              StudyRepository studyRepository, JobApplicationRepository jobApplicationRepository,
@@ -73,23 +75,25 @@ public class ImportServiceImpl implements ImportService {
         this.studyRepository = studyRepository;
         this.jobApplicationRepository = jobApplicationRepository;
         this.importHistoryRepository = importHistoryRepository;
-        this.prompt = loadPrompt();
+        for (ImportTarget target : ImportTarget.values()) {
+            prompts.put(target, loadPrompt(target.promptPath()));
+        }
     }
 
     @Override
-    public String chatGptPrompt() {
-        return prompt;
+    public String chatGptPrompt(ImportTarget target) {
+        return prompts.get(target);
     }
 
     @Override
-    public ImportPreviewDTO preview(Long memberId, String rawText) {
-        return plan(memberId, parser.parse(rawText)).toPreview();
+    public ImportPreviewDTO preview(Long memberId, ImportTarget target, String rawText) {
+        return plan(memberId, target, parser.parse(rawText)).toPreview();
     }
 
     @Override
     @Transactional
-    public ImportResultDTO apply(Long memberId, String rawText) {
-        Plan plan = plan(memberId, parser.parse(rawText));
+    public ImportResultDTO apply(Long memberId, ImportTarget target, String rawText) {
+        Plan plan = plan(memberId, target, parser.parse(rawText));
         if (!plan.errors.isEmpty()) {
             throw new InvalidRequestException("붙여넣은 내용에 오류가 있어 아무것도 저장하지 않았습니다.", plan.errors);
         }
@@ -98,15 +102,32 @@ public class ImportServiceImpl implements ImportService {
         }
         plan.steps.forEach(step -> step.action().run());
         ImportHistory history = importHistoryRepository.save(
-                new ImportHistory(memberId, rawText, plan.count(CREATE), plan.count(UPDATE)));
+                new ImportHistory(memberId, target, rawText, plan.count(CREATE), plan.count(UPDATE)));
         return new ImportResultDTO(history.getId(), plan.count(CREATE), plan.count(UPDATE));
     }
 
-    private Plan plan(Long memberId, ImportPayloadDTO payload) {
+    /** 화면(target)의 항목만 계획한다. 다른 항목이 섞여 있으면 오류로 알린다. (엉뚱한 화면에 저장 방지) */
+    private Plan plan(Long memberId, ImportTarget target, ImportPayloadDTO payload) {
         Plan plan = new Plan();
-        planTodos(memberId, payload.todosOrEmpty(), plan);
-        planStudies(memberId, payload.studiesOrEmpty(), plan);
-        planJobs(memberId, payload.jobApplicationsOrEmpty(), plan);
+        Map<ImportTarget, Integer> sizes = new EnumMap<>(ImportTarget.class);
+        sizes.put(ImportTarget.TODO, payload.todosOrEmpty().size());
+        sizes.put(ImportTarget.STUDY, payload.studiesOrEmpty().size());
+        sizes.put(ImportTarget.JOB_APPLICATION, payload.jobApplicationsOrEmpty().size());
+        sizes.forEach((other, size) -> {
+            if (other != target && size > 0) {
+                plan.errors.add("이 화면에서는 " + target.label() + "만 등록할 수 있습니다. "
+                        + other.jsonKey() + " " + size + "건은 " + other.label() + " 화면에서 붙여넣어 주세요.");
+            }
+        });
+        if (sizes.get(target) == 0) {
+            plan.errors.add(target.jsonKey() + " 항목이 없습니다. "
+                    + target.label() + " 전용 프롬프트로 받은 답변인지 확인해 주세요.");
+        }
+        switch (target) {
+            case TODO -> planTodos(memberId, payload.todosOrEmpty(), plan);
+            case STUDY -> planStudies(memberId, payload.studiesOrEmpty(), plan);
+            case JOB_APPLICATION -> planJobs(memberId, payload.jobApplicationsOrEmpty(), plan);
+        }
         return plan;
     }
 
@@ -334,9 +355,9 @@ public class ImportServiceImpl implements ImportService {
         }
     }
 
-    private static String loadPrompt() {
+    private static String loadPrompt(String path) {
         try {
-            return new ClassPathResource("prompts/chatgpt-import-prompt.md").getContentAsString(StandardCharsets.UTF_8);
+            return new ClassPathResource(path).getContentAsString(StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new UncheckedIOException("ChatGPT 프롬프트 파일을 읽을 수 없습니다.", e);
         }

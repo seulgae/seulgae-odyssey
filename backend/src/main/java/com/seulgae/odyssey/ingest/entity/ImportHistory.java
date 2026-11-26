@@ -1,8 +1,11 @@
 package com.seulgae.odyssey.ingest.entity;
 
 import com.seulgae.odyssey.global.entity.BaseTimeEntity;
+import com.seulgae.odyssey.ingest.dto.ImportTarget;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -21,6 +24,11 @@ public class ImportHistory extends BaseTimeEntity {
     @Column(name = "member_id", nullable = false, updatable = false)
     private Long memberId;
 
+    /** 붙여넣은 화면 (V2 시절 행은 null) */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "target", length = 20)
+    private ImportTarget target;
+
     @Column(name = "raw_text", nullable = false, columnDefinition = "text")
     private String rawText;
 
@@ -33,8 +41,9 @@ public class ImportHistory extends BaseTimeEntity {
     protected ImportHistory() {
     }
 
-    public ImportHistory(Long memberId, String rawText, int createdCount, int updatedCount) {
+    public ImportHistory(Long memberId, ImportTarget target, String rawText, int createdCount, int updatedCount) {
         this.memberId = memberId;
+        this.target = target;
         this.rawText = rawText;
         this.createdCount = createdCount;
         this.updatedCount = updatedCount;
@@ -46,6 +55,10 @@ public class ImportHistory extends BaseTimeEntity {
 
     public Long getMemberId() {
         return memberId;
+    }
+
+    public ImportTarget getTarget() {
+        return target;
     }
 
     public String getRawText() {
