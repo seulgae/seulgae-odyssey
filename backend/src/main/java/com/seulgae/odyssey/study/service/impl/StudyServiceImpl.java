@@ -11,6 +11,13 @@ import com.seulgae.odyssey.study.service.StudyService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * 학습 진도 서비스 구현.
+ *
+ * @author seulgae
+ * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @see com.seulgae.odyssey.study.service.StudyService
+ */
 @Service
 @Transactional(readOnly = true)
 public class StudyServiceImpl implements StudyService {

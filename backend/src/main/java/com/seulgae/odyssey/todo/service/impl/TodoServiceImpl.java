@@ -11,6 +11,13 @@ import com.seulgae.odyssey.todo.service.TodoService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * 해야 할 일 서비스 구현.
+ *
+ * @author seulgae
+ * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @see com.seulgae.odyssey.todo.service.TodoService
+ */
 @Service
 @Transactional(readOnly = true)
 public class TodoServiceImpl implements TodoService {

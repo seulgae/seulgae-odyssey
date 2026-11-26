@@ -21,6 +21,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * 해야 할 일 API. 로그인 회원의 할 일만 다룬다.
+ *
+ * @author seulgae
+ * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @see com.seulgae.odyssey.todo.service.TodoService
+ */
 @RestController
 @RequestMapping("/api/v1/todos")
 public class TodoController {
@@ -31,29 +38,64 @@ public class TodoController {
         this.todoService = todoService;
     }
 
+    /**
+     * GET /api/v1/todos — 할 일 목록 (미완료 → 마감일 빠른 순).
+     *
+     * @param me (LoginMember) 로그인 회원 (세션)
+     * @return 할 일 목록
+     */
     @GetMapping
     public List<TodoViewDTO> list(@AuthenticationPrincipal LoginMember me) {
         return todoService.findAll(me.memberId());
     }
 
+    /**
+     * POST /api/v1/todos — 할 일을 추가한다.
+     *
+     * @param me (LoginMember) 로그인 회원 (세션)
+     * @param request (TodoRequestDTO) 할 일 내용
+     * @return 201 + 추가된 할 일
+     */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public TodoViewDTO create(@AuthenticationPrincipal LoginMember me, @Valid @RequestBody TodoRequestDTO request) {
         return todoService.create(me.memberId(), request);
     }
 
+    /**
+     * PUT /api/v1/todos/{todoId} — 할 일을 수정한다.
+     *
+     * @param me (LoginMember) 로그인 회원 (세션)
+     * @param todoId (Long) 할 일 ID
+     * @param request (TodoRequestDTO) 수정 내용
+     * @return 수정된 할 일
+     */
     @PutMapping("/{todoId}")
     public TodoViewDTO update(@AuthenticationPrincipal LoginMember me, @PathVariable Long todoId,
                            @Valid @RequestBody TodoRequestDTO request) {
         return todoService.update(me.memberId(), todoId, request);
     }
 
+    /**
+     * PATCH /api/v1/todos/{todoId}/completed — 완료 / 완료 취소.
+     *
+     * @param me (LoginMember) 로그인 회원 (세션)
+     * @param todoId (Long) 할 일 ID
+     * @param request (TodoCompletedRequestDTO) 완료 여부
+     * @return 변경된 할 일
+     */
     @PatchMapping("/{todoId}/completed")
     public TodoViewDTO changeCompleted(@AuthenticationPrincipal LoginMember me, @PathVariable Long todoId,
                                     @Valid @RequestBody TodoCompletedRequestDTO request) {
         return todoService.changeCompleted(me.memberId(), todoId, request.completed());
     }
 
+    /**
+     * DELETE /api/v1/todos/{todoId} — 할 일을 삭제한다.
+     *
+     * @param me (LoginMember) 로그인 회원 (세션)
+     * @param todoId (Long) 할 일 ID
+     */
     @DeleteMapping("/{todoId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@AuthenticationPrincipal LoginMember me, @PathVariable Long todoId) {

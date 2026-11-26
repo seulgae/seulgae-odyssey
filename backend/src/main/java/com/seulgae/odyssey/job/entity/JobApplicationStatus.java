@@ -1,6 +1,12 @@
 package com.seulgae.odyssey.job.entity;
 
-/** tb_odsy_job_application.status (ck_odsy_job_application_status 와 값이 같아야 한다) */
+/**
+ * 지원 진행 단계. DB 체크 제약(ck_odsy_job_application_status)과 값이 같아야 한다.
+ *
+ * @author seulgae
+ * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @see "tb_odsy_job_application.status"
+ */
 public enum JobApplicationStatus {
     /** 관심 */
     INTERESTED,

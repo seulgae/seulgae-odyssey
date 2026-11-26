@@ -7,11 +7,30 @@ import com.seulgae.odyssey.todo.entity.Todo;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
+/**
+ * 할 일 조회·저장 (Spring Data JPA).
+ *
+ * @author seulgae
+ * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @see com.seulgae.odyssey.todo.entity.Todo
+ */
 public interface TodoRepository extends JpaRepository<Todo, Long> {
 
+    /**
+     * 회원의 할 일 하나를 찾는다. 다른 회원의 것이면 찾지 못한다.
+     *
+     * @param id (Long) 할 일 ID
+     * @param memberId (Long) 로그인 회원 ID
+     * @return 할 일 (없으면 empty)
+     */
     Optional<Todo> findByIdAndMemberId(Long id, Long memberId);
 
-    /** 미완료 먼저, 마감일 빠른 순(마감일 없는 항목은 뒤), 최근 등록 순 */
+    /**
+     * 회원의 할 일 목록. 미완료 먼저, 마감일 빠른 순(마감일 없는 항목은 뒤), 최근 등록 순.
+     *
+     * @param memberId (Long) 로그인 회원 ID
+     * @return 정렬된 할 일 목록
+     */
     @Query("""
             select t from Todo t
             where t.memberId = :memberId

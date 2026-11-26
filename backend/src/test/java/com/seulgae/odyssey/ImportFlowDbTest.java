@@ -24,6 +24,10 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 화면별 ChatGPT 붙여넣기 → 미리보기 → 저장 → 다시 붙여넣기(수정) 흐름을 실제 DB 에서 확인한다.
  * 트랜잭션 롤백으로 개발 DB 에 데이터가 남지 않는다.
+ *
+ * @author seulgae
+ * @version 1.1, ChatGPT 붙여넣기 (화면별 프롬프트)
+ * @see com.seulgae.odyssey.ingest.service.ImportService
  */
 @Tag("db")
 @SpringBootTest

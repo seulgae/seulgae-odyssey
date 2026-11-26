@@ -14,8 +14,12 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * 해야 할 일 (tb_odsy_todo)
+ * 해야 할 일 엔티티.
  * 회원과는 연관관계 대신 member_id 값만 가진다. (조회 조건으로만 쓰고, 회원 엔티티를 함께 읽을 일이 없다)
+ *
+ * @author seulgae
+ * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @see "tb_odsy_todo"
  */
 @Entity
 @Table(name = "tb_odsy_todo")
@@ -56,6 +60,14 @@ public class Todo extends BaseTimeEntity {
         update(title, memo, dueDate, priority);
     }
 
+    /**
+     * 내용을 수정한다. 중요도가 없으면 MEDIUM 으로 둔다.
+     *
+     * @param title (String) 할 일
+     * @param memo (String) 메모
+     * @param dueDate (LocalDate) 마감일
+     * @param priority (TodoPriority) 중요도
+     */
     public void update(String title, String memo, LocalDate dueDate, TodoPriority priority) {
         this.title = title;
         this.memo = memo;
@@ -63,7 +75,11 @@ public class Todo extends BaseTimeEntity {
         this.priority = priority == null ? TodoPriority.MEDIUM : priority;
     }
 
-    /** 완료 처리 시각을 함께 기록하고, 완료 취소 시 지운다. */
+    /**
+     * 완료 여부를 바꾼다. 완료하면 시각을 기록하고, 완료 취소하면 지운다.
+     *
+     * @param completed (boolean) 완료 여부
+     */
     public void changeCompleted(boolean completed) {
         if (this.completed == completed) {
             return;

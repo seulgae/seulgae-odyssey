@@ -25,6 +25,10 @@ import org.springframework.test.context.ActiveProfiles;
 /**
  * 실제 PostgreSQL(local 프로파일) 연결 검증. 읽기 전용 SQL(SELECT 1)만 실행한다.
  * 기본 test 태스크에서는 제외되며 `gradlew dbTest` 로만 실행된다.
+ *
+ * @author seulgae
+ * @version 1.0, Phase 01 초기 환경 구성
+ * @see "application-local.yml"
  */
 @Tag("db")
 @SpringBootTest

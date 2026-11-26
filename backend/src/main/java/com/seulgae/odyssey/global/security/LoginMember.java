@@ -12,10 +12,20 @@ import org.springframework.security.core.userdetails.UserDetails;
  * 세션에 저장되는 로그인 회원 정보.
  * 컨트롤러에서는 @AuthenticationPrincipal LoginMember 로 꺼내 memberId 를 사용한다.
  * 세션 직렬화 대상이므로 엔티티 대신 필요한 값만 복사해 둔다.
+ *
+ * @author seulgae
+ * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @see LoginMemberDetailsService
  */
 public record LoginMember(Long memberId, String loginId, String nickname, String passwordHash)
         implements UserDetails {
 
+    /**
+     * 회원 엔티티에서 세션용 값만 복사한다.
+     *
+     * @param member (Member) 회원 엔티티
+     * @return 로그인 회원 정보
+     */
     public static LoginMember from(Member member) {
         return new LoginMember(member.getId(), member.getLoginId(), member.getNickname(), member.getPasswordHash());
     }
@@ -35,7 +45,11 @@ public record LoginMember(Long memberId, String loginId, String nickname, String
         return loginId;
     }
 
-    /** 인증이 끝난 뒤에는 해시를 세션에 들고 다닐 필요가 없다. */
+    /**
+     * 인증이 끝난 뒤 비밀번호 해시를 뺀 사본을 만든다. (세션에 해시를 들고 다니지 않기 위해)
+     *
+     * @return 해시가 없는 로그인 회원 정보
+     */
     public LoginMember withoutPassword() {
         return new LoginMember(memberId, loginId, nickname, null);
     }

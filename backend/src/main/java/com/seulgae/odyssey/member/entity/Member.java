@@ -8,7 +8,13 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** 회원 (tb_odsy_member) */
+/**
+ * 회원 엔티티.
+ *
+ * @author seulgae
+ * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @see "tb_odsy_member"
+ */
 @Entity
 @Table(name = "tb_odsy_member")
 public class Member extends BaseTimeEntity {

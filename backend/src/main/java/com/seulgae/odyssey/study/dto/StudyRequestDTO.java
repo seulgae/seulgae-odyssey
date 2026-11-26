@@ -7,7 +7,13 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-/** 학습 항목 등록·수정 요청 */
+/**
+ * 학습 항목 등록·수정 요청.
+ *
+ * @author seulgae
+ * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @see com.seulgae.odyssey.study.controller.StudyController
+ */
 public record StudyRequestDTO(
         @NotBlank(message = "학습 이름을 입력해 주세요.")
         @Size(max = 200, message = "학습 이름은 200자 이하입니다.")
@@ -26,6 +32,11 @@ public record StudyRequestDTO(
         @Size(max = 2000, message = "메모는 2000자 이하입니다.")
         String memo) {
 
+    /**
+     * 진도가 비어 있으면 0 으로 본다.
+     *
+     * @return 현재 진도 (없으면 0)
+     */
     public int currentAmountOrZero() {
         return currentAmount == null ? 0 : currentAmount;
     }

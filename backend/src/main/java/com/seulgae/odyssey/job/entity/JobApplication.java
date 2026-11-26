@@ -12,7 +12,13 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** 회사 지원 현황 (tb_odsy_job_application) */
+/**
+ * 회사 지원 현황 엔티티.
+ *
+ * @author seulgae
+ * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @see "tb_odsy_job_application"
+ */
 @Entity
 @Table(name = "tb_odsy_job_application")
 public class JobApplication extends BaseTimeEntity {
@@ -60,6 +66,18 @@ public class JobApplication extends BaseTimeEntity {
         update(companyName, positionTitle, status, channel, postingUrl, appliedDate, deadlineDate, memo);
     }
 
+    /**
+     * 내용을 수정한다. 단계가 없으면 INTERESTED(관심)로 둔다.
+     *
+     * @param companyName (String) 회사 이름
+     * @param positionTitle (String) 포지션
+     * @param status (JobApplicationStatus) 진행 단계
+     * @param channel (String) 지원 경로
+     * @param postingUrl (String) 공고 주소
+     * @param appliedDate (LocalDate) 지원일
+     * @param deadlineDate (LocalDate) 공고 마감일
+     * @param memo (String) 메모
+     */
     public void update(String companyName, String positionTitle, JobApplicationStatus status, String channel,
                        String postingUrl, LocalDate appliedDate, LocalDate deadlineDate, String memo) {
         this.companyName = companyName;
@@ -72,7 +90,11 @@ public class JobApplication extends BaseTimeEntity {
         changeStatus(status == null ? JobApplicationStatus.INTERESTED : status);
     }
 
-    /** 처음 '지원' 이후 단계로 바뀔 때 지원일이 비어 있으면 오늘로 채운다. */
+    /**
+     * 진행 단계를 바꾼다. 처음 '지원' 이후 단계로 바뀔 때 지원일이 비어 있으면 오늘로 채운다.
+     *
+     * @param status (JobApplicationStatus) 새 단계
+     */
     public void changeStatus(JobApplicationStatus status) {
         this.status = status;
         if (appliedDate == null && status != JobApplicationStatus.INTERESTED) {

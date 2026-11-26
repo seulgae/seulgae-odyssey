@@ -24,6 +24,10 @@ import org.springframework.transaction.annotation.Transactional;
  * 실제 PostgreSQL 에서 Flyway 마이그레이션 → 회원가입/로그인 → 각 API → 대시보드 집계까지 확인한다.
  * 테스트 메서드마다 트랜잭션을 롤백하므로 개발 DB 에 데이터가 남지 않는다.
  * 기본 test 태스크에서는 제외되며 `gradlew dbTest` 로만 실행된다.
+ *
+ * @author seulgae
+ * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @see com.seulgae.odyssey.dashboard.controller.DashboardController
  */
 @Tag("db")
 @SpringBootTest

@@ -12,6 +12,13 @@ import com.seulgae.odyssey.job.service.JobApplicationService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * 회사 지원 현황 서비스 구현.
+ *
+ * @author seulgae
+ * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @see com.seulgae.odyssey.job.service.JobApplicationService
+ */
 @Service
 @Transactional(readOnly = true)
 public class JobApplicationServiceImpl implements JobApplicationService {

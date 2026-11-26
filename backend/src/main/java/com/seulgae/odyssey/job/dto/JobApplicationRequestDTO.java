@@ -7,7 +7,13 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/** 지원 현황 등록·수정 요청 */
+/**
+ * 지원 현황 등록·수정 요청.
+ *
+ * @author seulgae
+ * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @see com.seulgae.odyssey.job.controller.JobApplicationController
+ */
 public record JobApplicationRequestDTO(
         @NotBlank(message = "회사 이름을 입력해 주세요.")
         @Size(max = 100, message = "회사 이름은 100자 이하입니다.")

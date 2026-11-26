@@ -9,6 +9,13 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * 회원가입 구현. 비밀번호는 해시로만 저장한다.
+ *
+ * @author seulgae
+ * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @see com.seulgae.odyssey.member.service.AuthService
+ */
 @Service
 public class AuthServiceImpl implements AuthService {
 
@@ -21,7 +28,6 @@ public class AuthServiceImpl implements AuthService {
     }
 
     /**
-     * 비밀번호는 해시만 저장한다.
      * 아이디 중복은 먼저 조회로 막고, 동시 가입은 DB UNIQUE 제약(uk_odsy_member_login_id)이 최종 방어한다.
      */
     @Override

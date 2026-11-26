@@ -28,7 +28,11 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 /**
  * 보안 규칙 검증 (DB 없이 실행).
- * - 로그인 전 401, CSRF 토큰 없는 변경 요청 403, 정상 요청 2xx
+ * 로그인 전 401, CSRF 토큰 없는 변경 요청 403, 정상 요청 2xx 를 확인한다.
+ *
+ * @author seulgae
+ * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @see com.seulgae.odyssey.global.config.SecurityConfig
  */
 @WebMvcTest(controllers = {TodoController.class, AuthController.class})
 @Import(SecurityConfig.class)

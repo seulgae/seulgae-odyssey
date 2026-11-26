@@ -12,10 +12,14 @@ import com.seulgae.odyssey.todo.entity.TodoPriority;
 /**
  * 붙여넣기 값 하나하나를 검사·변환한다.
  * 문제가 있으면 예외 대신 errors 목록에 "어느 항목의 어느 값이 왜" 를 쌓는다. (한 번에 모두 보여주기 위해)
+ *
+ * @author seulgae
+ * @version 1.1, ChatGPT 붙여넣기 (화면별 프롬프트)
+ * @see ImportServiceImpl
  */
 final class ImportValues {
 
-    /** 영문 코드 외에 사람이 흔히 쓰는 한글 표현도 받아준다. */
+    // 영문 코드 외에 사람이 흔히 쓰는 한글 표현도 받아준다.
     private static final Map<String, TodoPriority> PRIORITY_ALIASES = Map.of(
             "낮음", TodoPriority.LOW, "보통", TodoPriority.MEDIUM, "중간", TodoPriority.MEDIUM,
             "높음", TodoPriority.HIGH, "중요", TodoPriority.HIGH, "긴급", TodoPriority.HIGH);

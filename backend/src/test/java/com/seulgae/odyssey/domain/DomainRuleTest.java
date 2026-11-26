@@ -13,7 +13,13 @@ import com.seulgae.odyssey.todo.entity.Todo;
 import com.seulgae.odyssey.todo.entity.TodoPriority;
 import org.junit.jupiter.api.Test;
 
-/** 엔티티에 들어 있는 규칙만 검증하는 순수 단위 테스트 (Spring 없이 실행) */
+/**
+ * 엔티티에 들어 있는 규칙만 검증하는 순수 단위 테스트 (Spring 없이 실행).
+ *
+ * @author seulgae
+ * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @see com.seulgae.odyssey.study.entity.Study
+ */
 class DomainRuleTest {
 
     @Test

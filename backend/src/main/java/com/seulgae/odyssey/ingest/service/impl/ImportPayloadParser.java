@@ -16,6 +16,10 @@ import tools.jackson.databind.json.JsonMapper;
  * - ```json 코드 블록이나 앞뒤 설명 문장 → 첫 '{' 부터 마지막 '}' 까지만 사용
  * - 끝에 붙은 쉼표, // 주석 → 허용
  * - 모르는 필드 → 무시
+ *
+ * @author seulgae
+ * @version 1.1, ChatGPT 붙여넣기 (화면별 프롬프트)
+ * @see com.seulgae.odyssey.ingest.dto.ImportPayloadDTO
  */
 @Component
 public class ImportPayloadParser {
@@ -28,6 +32,13 @@ public class ImportPayloadParser {
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
             .build();
 
+    /**
+     * 붙여넣은 원문에서 JSON 을 꺼내 해석한다.
+     *
+     * @param rawText (String) 붙여넣은 원문
+     * @return 해석된 붙여넣기 내용
+     * @exception InvalidRequestException JSON 이 없거나 형식이 틀렸거나, 비어 있거나, 100건을 넘을 때
+     */
     public ImportPayloadDTO parse(String rawText) {
         String json = extractJsonObject(rawText);
         ImportPayloadDTO payload;

@@ -36,6 +36,19 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// 소스·주석은 UTF-8 (Windows 기본 인코딩 MS949 로 읽으면 한글 주석이 깨지거나 javadoc 이 실패한다)
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// 문서 주석(/** */)을 HTML API 문서로 만든다: gradlew javadoc → build/docs/javadoc/index.html
+tasks.named('javadoc', Javadoc) {
+    options.encoding = 'UTF-8'
+    options.charSet = 'UTF-8'
+    options.docEncoding = 'UTF-8'
+    options.addStringOption('Xdoclint:all,-missing', '-quiet')
+}
+
 // 기본 테스트: 외부 DB 없이 실행된다. (@Tag("db") 테스트 제외)
 tasks.named('test') {
     useJUnitPlatform {

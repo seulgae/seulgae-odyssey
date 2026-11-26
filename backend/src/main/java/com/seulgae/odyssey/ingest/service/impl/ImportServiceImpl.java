@@ -43,11 +43,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
+ * 붙여넣기 서비스 구현.
  * 같은 항목 판단 기준 (공백·대소문자 무시)
  * - 할 일: 같은 title 의 "미완료" 할 일
  * - 학습: 같은 title
  * - 지원 현황: 같은 companyName (+ positionTitle 이 있으면 같은 포지션)
  * 같은 항목이 있으면 붙여넣은 값 중 null 이 아닌 값만 덮어쓴다. (UPDATE)
+ *
+ * @author seulgae
+ * @version 1.1, ChatGPT 붙여넣기 (화면별 프롬프트)
+ * @see com.seulgae.odyssey.ingest.service.ImportService
  */
 @Service
 @Transactional(readOnly = true)
@@ -106,7 +111,7 @@ public class ImportServiceImpl implements ImportService {
         return new ImportResultDTO(history.getId(), plan.count(CREATE), plan.count(UPDATE));
     }
 
-    /** 화면(target)의 항목만 계획한다. 다른 항목이 섞여 있으면 오류로 알린다. (엉뚱한 화면에 저장 방지) */
+    // 화면(target)의 항목만 계획한다. 다른 항목이 섞여 있으면 오류로 알린다. (엉뚱한 화면에 저장 방지)
     private Plan plan(Long memberId, ImportTarget target, ImportPayloadDTO payload) {
         Plan plan = new Plan();
         Map<ImportTarget, Integer> sizes = new EnumMap<>(ImportTarget.class);
@@ -337,7 +342,7 @@ public class ImportServiceImpl implements ImportService {
         return (int) ((long) current * 100 / total);
     }
 
-    /** 화면 표시용 값 목록. null 값은 뺀다. (key, value, key, value ...) */
+    // 화면 표시용 값 목록. null 값은 뺀다. (key, value, key, value ...)
     private static Map<String, String> fields(Object... keyValues) {
         Map<String, String> map = new LinkedHashMap<>();
         for (int i = 0; i < keyValues.length; i += 2) {
@@ -363,7 +368,7 @@ public class ImportServiceImpl implements ImportService {
         }
     }
 
-    /** 미리보기 행 + (저장 시 실행할) 동작 */
+    // 미리보기 행 + (저장 시 실행할) 동작
     private record Step(ImportRowDTO row, Runnable action) {
     }
 
