@@ -1,17 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
-import Button from '@mui/material/Button'
-import Card from '@mui/material/Card'
-import CardActions from '@mui/material/CardActions'
-import CardContent from '@mui/material/CardContent'
-import Chip from '@mui/material/Chip'
-import Stack from '@mui/material/Stack'
+import Box from '@mui/material/Box'
+import ButtonBase from '@mui/material/ButtonBase'
 import Typography from '@mui/material/Typography'
+import { alpha } from '@mui/material/styles'
 import { getHealth } from '../../api/health.js'
+import { tokens } from '../../app/theme.js'
 
 const STATUS_VIEW = {
-  loading: { label: '확인 중', color: 'default' },
-  up: { label: '연결됨', color: 'success' },
-  error: { label: '연결 실패', color: 'error' },
+  loading: { label: '확인 중', color: tokens.muted },
+  up: { label: '정상 연결', color: '#16a34a' },
+  error: { label: '연결 실패', color: '#dc2626' },
 }
 
 // 'up' | 'error' | null(취소됨). 상태 변경 없이 결과만 반환한다.
@@ -25,17 +23,15 @@ async function fetchStatus(signal) {
 }
 
 /**
- * GET /api/v1/health 를 호출해 프론트엔드 → 백엔드 HTTP 통신 여부를 표시한다.
- * (DB 상태는 표시하지 않는다.)
+ * 사이드바 하단의 서버 연결 표시. (GET /api/v1/health, DB 상태는 포함하지 않음)
+ * 누르면 다시 확인한다.
  */
 export default function BackendStatusCard() {
   const [status, setStatus] = useState('loading')
-  const [checkedAt, setCheckedAt] = useState(null)
 
   const applyResult = useCallback((result) => {
     if (result === null) return // 요청 취소
     setStatus(result)
-    setCheckedAt(new Date())
   }, [])
 
   useEffect(() => {
@@ -53,28 +49,26 @@ export default function BackendStatusCard() {
   const view = STATUS_VIEW[status]
 
   return (
-    <Card variant="outlined">
-      <CardContent>
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-          <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-            백엔드 연결 상태
-          </Typography>
-          <Chip size="small" label={view.label} color={view.color} />
-        </Stack>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          GET /api/v1/health
+    <ButtonBase
+      onClick={handleRetry}
+      disabled={status === 'loading'}
+      sx={{
+        width: '100%',
+        justifyContent: 'flex-start',
+        gap: 1.5,
+        p: 2,
+        borderRadius: `${tokens.radiusBlock}px`,
+        bgcolor: alpha(tokens.accent, 0.06),
+        textAlign: 'left',
+      }}
+    >
+      <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: view.color, flexShrink: 0 }} />
+      <Box>
+        <Typography variant="subtitle2">서버 {view.label}</Typography>
+        <Typography variant="caption" color="text.secondary">
+          눌러서 다시 확인
         </Typography>
-        {checkedAt && (
-          <Typography variant="caption" color="text.secondary">
-            마지막 확인: {checkedAt.toLocaleTimeString('ko-KR')}
-          </Typography>
-        )}
-      </CardContent>
-      <CardActions>
-        <Button size="small" onClick={handleRetry} disabled={status === 'loading'}>
-          다시 확인
-        </Button>
-      </CardActions>
-    </Card>
+      </Box>
+    </ButtonBase>
   )
 }

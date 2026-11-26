@@ -1,0 +1,93 @@
+import Box from '@mui/material/Box'
+import ButtonBase from '@mui/material/ButtonBase'
+import Typography from '@mui/material/Typography'
+import { alpha } from '@mui/material/styles'
+import { Link as RouterLink } from 'react-router-dom'
+import { tokens } from '../../app/theme.js'
+
+const TONES = {
+  teal: {
+    background: `linear-gradient(135deg, ${tokens.accent} 0%, ${tokens.accentLight} 130%)`,
+    color: '#fff',
+    sub: alpha('#fff', 0.8),
+    iconBg: alpha('#000', 0.15),
+    circle: alpha('#fff', 0.12),
+  },
+  navy: {
+    background: `linear-gradient(135deg, ${tokens.navy} 0%, #334155 120%)`,
+    color: '#fff',
+    sub: alpha('#fff', 0.75),
+    iconBg: alpha('#fff', 0.12),
+    circle: alpha(tokens.accentLight, 0.18),
+  },
+  light: {
+    background: tokens.surface,
+    color: tokens.text,
+    sub: tokens.muted,
+    iconBg: alpha(tokens.accent, 0.1),
+    circle: alpha(tokens.accent, 0.07),
+  },
+}
+
+/**
+ * 대시보드 상단 요약 카드 (관리자 대시보드의 큰 숫자 카드 + 반투명 원 장식)
+ * 누르면 해당 메뉴로 이동한다.
+ */
+export default function SummaryCard({ tone = 'teal', icon: Icon, title, value, unit, caption, to }) {
+  const t = TONES[tone]
+  return (
+    <ButtonBase
+      component={RouterLink}
+      to={to}
+      sx={{
+        position: 'relative',
+        overflow: 'hidden',
+        display: 'block',
+        width: '100%',
+        height: '100%',
+        textAlign: 'left',
+        p: { xs: 2, md: 2.5 },
+        borderRadius: `${tokens.radiusCard}px`,
+        background: t.background,
+        color: t.color,
+        border: tone === 'light' ? `1px solid ${tokens.line}` : 'none',
+        transition: 'transform 0.15s ease, box-shadow 0.15s ease',
+        '&:hover': { transform: 'translateY(-2px)', boxShadow: '0 6px 20px #191f2814' },
+        '&::before, &::after': {
+          content: '""',
+          position: 'absolute',
+          borderRadius: '50%',
+          background: t.circle,
+          pointerEvents: 'none',
+        },
+        '&::before': { width: 180, height: 180, top: -90, right: -60 },
+        '&::after': { width: 140, height: 140, top: -30, right: -100 },
+      }}
+    >
+      <Box
+        sx={{
+          width: 40,
+          height: 40,
+          borderRadius: 2.5,
+          display: 'grid',
+          placeItems: 'center',
+          bgcolor: t.iconBg,
+          color: tone === 'light' ? 'primary.main' : 'inherit',
+          mb: { xs: 1.5, md: 2 },
+        }}
+      >
+        {Icon && <Icon fontSize="small" />}
+      </Box>
+      <Typography sx={{ fontSize: { xs: 26, md: 32 }, fontWeight: 800, lineHeight: 1.1, letterSpacing: '-0.02em' }}>
+        {value}
+        {unit && (
+          <Typography component="span" sx={{ fontSize: 16, fontWeight: 700, ml: 0.5 }}>
+            {unit}
+          </Typography>
+        )}
+      </Typography>
+      <Typography sx={{ mt: 0.5, fontWeight: 600, color: t.sub, fontSize: 14 }}>{title}</Typography>
+      {caption && <Typography sx={{ mt: 0.25, color: t.sub, fontSize: 12.5 }}>{caption}</Typography>}
+    </ButtonBase>
+  )
+}

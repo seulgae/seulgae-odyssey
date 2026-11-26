@@ -1,0 +1,109 @@
+import { useState } from 'react'
+import WorkOutlineOutlined from '@mui/icons-material/WorkOutlineOutlined'
+import Box from '@mui/material/Box'
+import Card from '@mui/material/Card'
+import Chip from '@mui/material/Chip'
+import Stack from '@mui/material/Stack'
+import { createJob, deleteJob, fetchJobs, setJobStatus, updateJob } from '../api/odyssey.js'
+import EmptyState from '../components/common/EmptyState.jsx'
+import LoadState from '../components/common/LoadState.jsx'
+import PageHeader from '../components/common/PageHeader.jsx'
+import JobCard from '../features/job/JobCard.jsx'
+import JobFormDialog from '../features/job/JobFormDialog.jsx'
+import { JOB_STATUS, JOB_STATUS_KEYS } from '../features/job/jobMeta.js'
+import useApiData from '../hooks/useApiData.js'
+
+export default function JobsPage() {
+  const { data, error, loading, reload } = useApiData(fetchJobs)
+  const [filter, setFilter] = useState('ALL')
+  const [editing, setEditing] = useState(null)
+
+  const jobs = (data ?? []).filter((job) => filter === 'ALL' || job.status === filter)
+  const countOf = (status) => (data ?? []).filter((job) => job.status === status).length
+
+  const changeStatus = async (job, status) => {
+    await setJobStatus(job.id, status)
+    reload()
+  }
+
+  const save = async (form) => {
+    if (editing.id) await updateJob(editing.id, form)
+    else await createJob(form)
+    setEditing(null)
+    reload()
+  }
+
+  const remove = async () => {
+    await deleteJob(editing.id)
+    setEditing(null)
+    reload()
+  }
+
+  return (
+    <>
+      <PageHeader
+        title="회사 지원 현황"
+        description="단계 칩을 눌러 진행 상황을 바로 바꿀 수 있습니다."
+        addLabel="지원 내역 추가"
+        onAdd={() => setEditing({})}
+      />
+
+      {/* 단계 필터: 모바일에서는 옆으로 넘겨서 선택 */}
+      <Stack
+        direction="row"
+        spacing={1}
+        sx={{ mb: 2, overflowX: 'auto', pb: 0.5, mx: { xs: -2, sm: 0 }, px: { xs: 2, sm: 0 }, scrollbarWidth: 'none' }}
+      >
+        <Chip
+          label={`전체 ${data?.length ?? ''}`}
+          color={filter === 'ALL' ? 'primary' : 'default'}
+          variant={filter === 'ALL' ? 'filled' : 'outlined'}
+          onClick={() => setFilter('ALL')}
+        />
+        {JOB_STATUS_KEYS.map((key) => (
+          <Chip
+            key={key}
+            label={`${JOB_STATUS[key].label} ${data ? countOf(key) : ''}`}
+            color={filter === key ? 'primary' : 'default'}
+            variant={filter === key ? 'filled' : 'outlined'}
+            onClick={() => setFilter(key)}
+          />
+        ))}
+      </Stack>
+
+      <LoadState loading={loading} error={error} data={data} onRetry={reload} />
+
+      {data &&
+        (jobs.length === 0 ? (
+          <Card>
+            <EmptyState
+              icon={WorkOutlineOutlined}
+              title={filter === 'ALL' ? '기록한 지원 내역이 없어요' : '이 단계의 지원 내역이 없어요'}
+              description={filter === 'ALL' ? '관심 있는 회사부터 추가해 보세요.' : undefined}
+            />
+          </Card>
+        ) : (
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' },
+              gap: { xs: 1.5, md: 2 },
+            }}
+          >
+            {jobs.map((job) => (
+              <JobCard key={job.id} job={job} onEdit={setEditing} onStatusChange={changeStatus} />
+            ))}
+          </Box>
+        ))}
+
+      {editing && (
+        <JobFormDialog
+          job={editing.id ? editing : null}
+          onClose={() => setEditing(null)}
+          onSave={save}
+          onDelete={remove}
+        />
+      )}
+    </>
+  )
+}
