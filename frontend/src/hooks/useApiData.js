@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { DATA_CHANGED_EVENT } from '../api/client.js'
 
 /**
  * 목록·대시보드 조회용 훅.
@@ -21,6 +22,12 @@ export default function useApiData(load) {
   }, [load, version])
 
   const reload = useCallback(() => setVersion((v) => v + 1), [])
+
+  // 다른 곳(ChatGPT 붙여넣기 등)에서 데이터가 바뀌면 다시 불러온다.
+  useEffect(() => {
+    window.addEventListener(DATA_CHANGED_EVENT, reload)
+    return () => window.removeEventListener(DATA_CHANGED_EVENT, reload)
+  }, [reload])
 
   return { ...state, reload }
 }

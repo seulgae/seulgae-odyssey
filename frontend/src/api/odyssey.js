@@ -31,3 +31,8 @@ export const createJob = (form) => apiPost('/api/v1/job-applications', form)
 export const updateJob = (id, form) => apiPut(`/api/v1/job-applications/${id}`, form)
 export const setJobStatus = (id, status) => apiPatch(`/api/v1/job-applications/${id}/status`, { status })
 export const deleteJob = (id) => apiDelete(`/api/v1/job-applications/${id}`)
+
+// ChatGPT 결과 붙여넣기
+export const fetchImportPrompt = () => apiGet('/api/v1/imports/prompt')
+export const previewImport = (rawText) => apiPost('/api/v1/imports/preview', { rawText })
+export const applyImport = (rawText) => apiPost('/api/v1/imports', { rawText })

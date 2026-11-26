@@ -9,16 +9,20 @@
  */
 
 export class ApiError extends Error {
-  constructor(status, message, errors) {
+  constructor(status, message, errors, details) {
     super(message)
     this.name = 'ApiError'
     this.status = status
-    this.errors = errors ?? {}
+    this.errors = errors ?? {} // 필드별 검증 오류 { field: message }
+    this.details = details ?? [] // 여러 건 오류 목록 (붙여넣기 등)
   }
 }
 
 /** 로그인이 풀렸을 때(401) 화면이 로그인 팝업으로 돌아가도록 알린다. */
 export const UNAUTHORIZED_EVENT = 'odyssey:unauthorized'
+
+/** 붙여넣기 등으로 여러 화면의 데이터가 바뀌었을 때 목록·대시보드가 다시 불러오도록 알린다. */
+export const DATA_CHANGED_EVENT = 'odyssey:data-changed'
 
 function readCookie(name) {
   const found = document.cookie.split('; ').find((row) => row.startsWith(`${name}=`))
@@ -37,10 +41,12 @@ async function ensureCsrfToken() {
 async function toApiError(response) {
   let message = `요청에 실패했습니다. (HTTP ${response.status})`
   let errors
+  let details
   try {
     const body = await response.json()
     if (body?.detail) message = body.detail
     errors = body?.errors
+    details = body?.details
   } catch {
     // 본문이 JSON 이 아니면 기본 메시지를 사용한다.
   }
@@ -50,7 +56,7 @@ async function toApiError(response) {
   if (response.status === 403 && message.startsWith('요청에 실패')) {
     message = '요청이 거부되었습니다. 새로고침 후 다시 시도해 주세요.'
   }
-  return new ApiError(response.status, message, errors)
+  return new ApiError(response.status, message, errors, details)
 }
 
 /**
