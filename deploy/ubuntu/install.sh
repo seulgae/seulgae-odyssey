@@ -7,14 +7,39 @@ cd -- "$(dirname -- "$0")"
 
 readonly config_dir=/etc/odyssey
 readonly postgres=postgres-postgres-1
+readonly github_repo_api=https://api.github.com/repos/seulgae/seulgae-odyssey
 install -d -m 0700 "$config_dir"
 
+github_status() {
+    printf 'Authorization: Bearer %s\n' "$github_token" |
+        curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}' \
+            --header @- "$github_repo_api/$1"
+}
+
 if [[ ! -s $config_dir/github-token ]]; then
-    read -rsp 'Odyssey GitHub fine-grained token: ' github_token </dev/tty
-    printf '\n'
-    [[ $github_token == github_pat_* ]] || { echo "A fine-grained token is required." >&2; exit 1; }
-    printf '%s\n' "$github_token" >"$config_dir/github-token"
-    unset github_token
+    echo 'Create a fine-grained token at https://github.com/settings/personal-access-tokens/new'
+    echo 'Select seulgae/seulgae-odyssey with Contents: Read and Actions: Read.'
+    while true; do
+        read -rsp 'Paste the github_pat_ token (input is hidden, Ctrl+C cancels): ' github_token </dev/tty
+        printf '\n'
+        if [[ ! $github_token =~ ^[[:space:]]*(github_pat_[[:alnum:]_]+)[[:space:]]*$ ]]; then
+            echo 'Paste the full generated token beginning with github_pat_.' >&2
+            continue
+        fi
+        github_token=${BASH_REMATCH[1]}
+        if ! contents_status=$(github_status 'git/ref/heads/main') ||
+            ! actions_status=$(github_status 'actions/workflows?per_page=1'); then
+            echo 'Could not reach the GitHub API. Re-run the installer after checking connectivity.' >&2
+            exit 1
+        fi
+        if [[ $contents_status == 200 && $actions_status == 200 ]]; then
+            printf '%s\n' "$github_token" >"$config_dir/github-token"
+            unset github_token BASH_REMATCH
+            break
+        fi
+        echo "GitHub denied the check (Contents HTTP $contents_status, Actions HTTP $actions_status)." >&2
+        echo 'Check the token expiry, selected repository, and read permissions, then paste the token again.' >&2
+    done
 fi
 
 # 새 Nginx 설치에서는 패키지 기본 사이트가 모든 인터페이스의 80 포트를 열지 않게 한다.

@@ -6,8 +6,8 @@ GitHub Actions는 `develop`과 `main`을 검증하고, `main` 푸시가 성공�
 
 Ubuntu 24.04와 로컬에 게시된 `postgres-postgres-1` 컨테이너를 기준으로 한다. 기존 Tailscale Funnel은 443에서 운영 중이며 Odyssey는 Tailscale 전용 HTTPS 8443을 사용한다. Ubuntu 내부에서는 Nginx가 `127.0.0.1:18083`, Spring Boot가 `127.0.0.1:8080`을 사용한다.
 
-1. `seulgae/seulgae-odyssey` 저장소 전용 fine-grained PAT를 발급하고 `Actions: Read` 및 `Contents: Read` 권한을 부여한다.
-2. 이 디렉터리의 파일을 Ubuntu에 복사하고 해당 디렉터리에서 `sudo bash install.sh`를 실행한다. 토큰은 설치 프로그램에 직접 입력한다. 설치 프로그램은 운영 DB가 없으면 생성하고, 새 설치에서 앱 및 Flyway 계정 비밀번호를 생성해 root 전용으로 저장한다. 운영 DB가 이미 서비스 중이면 기존 접속 설정을 `/etc/odyssey/odyssey.env`에 먼저 제공해야 한다.
+1. `seulgae/seulgae-odyssey` 저장소 전용 fine-grained PAT를 발급하고 `Actions: Read` 및 `Contents: Read` 권한을 부여한다. 생성 직후 표시되는 `github_pat_`로 시작하는 값을 복사한다. [Fine-grained 토큰 만들기](https://github.com/settings/personal-access-tokens/new)
+2. 이 디렉터리의 파일을 Ubuntu에 복사하고 해당 디렉터리에서 `sudo bash install.sh`를 실행한다. 입력창에 토큰을 붙여넣고 Enter를 누른다. 토큰 값은 화면에 표시되지 않으며, GitHub에서 권한이 확인된 경우에만 서버에 저장된다. 설치 프로그램은 운영 DB가 없으면 생성하고, 새 설치에서 앱 및 Flyway 계정 비밀번호를 생성해 root 전용으로 저장한다. 운영 DB가 이미 서비스 중이면 기존 접속 설정을 `/etc/odyssey/odyssey.env`에 먼저 제공해야 한다.
 3. GitHub에서 `main`의 `CI`가 성공하고 `odyssey-<SHA>` 산출물이 표시되면 최초 배포 및 상태 확인을 수행한다.
 
 ```bash
