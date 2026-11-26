@@ -91,15 +91,18 @@ export default function AuthDialog() {
   return (
     <main className="auth-page">
       <section className="auth-panel" aria-labelledby="auth-title">
-        <header className="auth-bar">
-          {isSignup && <button type="button" className="auth-icon" aria-label="로그인으로 돌아가기"
-            disabled={submitting} onClick={() => switchMode('login')}><ArrowBackRounded /></button>}
-          <span className="auth-brand"><ExploreRounded aria-hidden="true" />odyssey<span>(home);</span></span>
+        <header className={isSignup ? 'auth-hero auth-hero--signup' : 'auth-hero'}>
+          <div className="auth-bar">
+            {isSignup && <button type="button" className="auth-icon auth-back" aria-label="로그인으로 돌아가기"
+              disabled={submitting} onClick={() => switchMode('login')}><ArrowBackRounded /></button>}
+            <span className="auth-brand">odyssey<span>(home);</span></span>
+            <span className="auth-brand-mark"><ExploreRounded aria-hidden="true" /></span>
+          </div>
+          <div className="auth-intro">
+            <h1 ref={title} tabIndex={-1} id="auth-title">{isSignup ? '계정 만들기' : '로그인'}</h1>
+            <p>{isSignup ? '오디세이에서 사용할 정보를 입력해 주세요.' : '내 항구를 찾는 그날까지.'}</p>
+          </div>
         </header>
-        <div className="auth-intro">
-          <h1 ref={title} tabIndex={-1} id="auth-title">{isSignup ? '계정 만들기' : '로그인'}</h1>
-          <p>{isSignup ? '오디세이에서 사용할 정보를 입력해 주세요.' : '내 항구를 찾는 그날까지.'}</p>
-        </div>
         <form className="auth-form" onSubmit={submit}>
           {error && <Alert severity="error">{error}</Alert>}
           {field('loginId', '아이디', isSignup ? '영문 소문자·숫자·밑줄 4~30자' : '아이디 입력', 'username')}
