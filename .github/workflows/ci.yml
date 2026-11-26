@@ -10,9 +10,39 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26.13.0'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: docker build -t odyssey-frontend:ci .
+      - run: docker run --rm --cap-drop ALL odyssey-frontend:ci nginx -t
+
+  backend:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: ci-postgres
+        ports: ['127.0.0.1:5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -21,28 +51,91 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - run: ./gradlew --no-daemon test bootJar
-        working-directory: backend
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '26.13.0'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: |
-          npm ci
-          npm run lint
-          npm run build
-        working-directory: frontend
-      - name: Package release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - name: Prepare disposable integration database
+        env:
+          PGPASSWORD: ci-postgres
         run: |
-          mkdir release
-          cp backend/build/libs/odyssey-*.jar release/app.jar
-          cp -a frontend/dist release/web
-      - uses: actions/upload-artifact@v6
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+          sed 's/odyssey_prod/odyssey_dev/g' deploy/ubuntu/create-production-db.sql |
+            psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          ALTER ROLE odyssey_dev_app PASSWORD 'ci-app';
+          ALTER ROLE odyssey_dev_migrator PASSWORD 'ci-migrator';
+          SQL
+      - run: ./gradlew --no-daemon test dbTest bootJar
+        working-directory: backend
+        env:
+          DB_URL: jdbc:postgresql://127.0.0.1:5432/odyssey_dev
+          DB_USERNAME: odyssey_dev_app
+          DB_PASSWORD: ci-app
+          DB_MIGRATOR_USERNAME: odyssey_dev_migrator
+          DB_MIGRATOR_PASSWORD: ci-migrator
+      - run: docker build -t odyssey-backend:ci backend
+
+  operations:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
         with:
-          name: odyssey-${{ github.sha }}
-          path: release/
+          persist-credentials: false
+      - run: |
+          for script in deploy/ubuntu/*.sh; do bash -n "$script"; done
+          export BACKEND_IMAGE=odyssey-backend:ci FRONTEND_IMAGE=odyssey-frontend:ci
+          export ODYSSEY_DB_ENV="$PWD/deploy/ubuntu/odyssey.env.example"
+          docker compose -f deploy/ubuntu/compose.images.yml config --quiet
+
+  publish:
+    needs: [frontend, backend, operations]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        id: backend
+        with:
+          context: backend
+          push: true
+          tags: ghcr.io/${{ github.repository }}-backend:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=odyssey-backend
+          cache-to: type=gha,mode=max,scope=odyssey-backend
+      - uses: docker/build-push-action@v6
+        id: frontend
+        with:
+          context: frontend
+          push: true
+          tags: ghcr.io/${{ github.repository }}-frontend:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=odyssey-frontend
+          cache-to: type=gha,mode=max,scope=odyssey-frontend
+      - name: Record immutable image references
+        env:
+          BACKEND_DIGEST: ${{ steps.backend.outputs.digest }}
+          FRONTEND_DIGEST: ${{ steps.frontend.outputs.digest }}
+        run: |
+          jq -n --arg sha "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" \
+            --arg backend "ghcr.io/$GITHUB_REPOSITORY-backend@$BACKEND_DIGEST" \
+            --arg frontend "ghcr.io/$GITHUB_REPOSITORY-frontend@$FRONTEND_DIGEST" \
+            '{sha:$sha, run_id:$run, backend:$backend, frontend:$frontend}' > images.json
+      - uses: actions/upload-artifact@v6
+        with:
+          name: odyssey-images-${{ github.sha }}
+          path: images.json
           if-no-files-found: error
           retention-days: 30

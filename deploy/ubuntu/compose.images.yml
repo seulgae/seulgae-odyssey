@@ -1,0 +1,19 @@
+services:
+  backend:
+    image: ${BACKEND_IMAGE:?backend image digest required}
+    network_mode: host
+    env_file:
+      - path: ${ODYSSEY_DB_ENV:-/etc/odyssey/odyssey.env}
+        format: raw
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_PORT: '18085'
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+  frontend:
+    image: ${FRONTEND_IMAGE:?frontend image digest required}
+    network_mode: host
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
