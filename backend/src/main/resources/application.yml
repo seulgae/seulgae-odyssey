@@ -11,10 +11,26 @@ spring:
   sql:
     init:
       mode: never
+  flyway:
+    # 테이블은 Flyway 마이그레이션(db/migration)으로만 만든다.
+    schemas: odyssey
+    default-schema: odyssey
+    create-schemas: false
+
+server:
+  servlet:
+    session:
+      # 모바일에서 자주 쓰므로 비활동 7일까지 로그인 유지 (서버 재시작 시에는 다시 로그인)
+      timeout: 7d
+      cookie:
+        http-only: true
+        same-site: lax
 
 mybatis:
   configuration:
     map-underscore-to-camel-case: true
+    # record DTO 를 생성자 인자 이름(-parameters)으로 매핑한다. (컬럼 순서에 의존하지 않도록)
+    arg-name-based-constructor-auto-mapping: true
 
 management:
   endpoints:

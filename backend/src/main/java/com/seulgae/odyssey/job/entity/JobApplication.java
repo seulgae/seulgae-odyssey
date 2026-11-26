@@ -1,0 +1,122 @@
+package com.seulgae.odyssey.job.entity;
+
+import java.time.LocalDate;
+
+import com.seulgae.odyssey.global.entity.BaseTimeEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+/** 회사 지원 현황 (tb_odsy_job_application) */
+@Entity
+@Table(name = "tb_odsy_job_application")
+public class JobApplication extends BaseTimeEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "job_application_id")
+    private Long id;
+
+    @Column(name = "member_id", nullable = false, updatable = false)
+    private Long memberId;
+
+    @Column(name = "company_name", nullable = false, length = 100)
+    private String companyName;
+
+    @Column(name = "position_title", length = 100)
+    private String positionTitle;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 20)
+    private JobApplicationStatus status;
+
+    @Column(name = "channel", length = 50)
+    private String channel;
+
+    @Column(name = "posting_url", length = 500)
+    private String postingUrl;
+
+    @Column(name = "applied_date")
+    private LocalDate appliedDate;
+
+    @Column(name = "deadline_date")
+    private LocalDate deadlineDate;
+
+    @Column(name = "memo", length = 2000)
+    private String memo;
+
+    protected JobApplication() {
+    }
+
+    public JobApplication(Long memberId, String companyName, String positionTitle, JobApplicationStatus status,
+                          String channel, String postingUrl, LocalDate appliedDate, LocalDate deadlineDate,
+                          String memo) {
+        this.memberId = memberId;
+        update(companyName, positionTitle, status, channel, postingUrl, appliedDate, deadlineDate, memo);
+    }
+
+    public void update(String companyName, String positionTitle, JobApplicationStatus status, String channel,
+                       String postingUrl, LocalDate appliedDate, LocalDate deadlineDate, String memo) {
+        this.companyName = companyName;
+        this.positionTitle = positionTitle;
+        this.channel = channel;
+        this.postingUrl = postingUrl;
+        this.appliedDate = appliedDate;
+        this.deadlineDate = deadlineDate;
+        this.memo = memo;
+        changeStatus(status == null ? JobApplicationStatus.INTERESTED : status);
+    }
+
+    /** 처음 '지원' 이후 단계로 바뀔 때 지원일이 비어 있으면 오늘로 채운다. */
+    public void changeStatus(JobApplicationStatus status) {
+        this.status = status;
+        if (appliedDate == null && status != JobApplicationStatus.INTERESTED) {
+            this.appliedDate = LocalDate.now();
+        }
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public Long getMemberId() {
+        return memberId;
+    }
+
+    public String getCompanyName() {
+        return companyName;
+    }
+
+    public String getPositionTitle() {
+        return positionTitle;
+    }
+
+    public JobApplicationStatus getStatus() {
+        return status;
+    }
+
+    public String getChannel() {
+        return channel;
+    }
+
+    public String getPostingUrl() {
+        return postingUrl;
+    }
+
+    public LocalDate getAppliedDate() {
+        return appliedDate;
+    }
+
+    public LocalDate getDeadlineDate() {
+        return deadlineDate;
+    }
+
+    public String getMemo() {
+        return memo;
+    }
+}
