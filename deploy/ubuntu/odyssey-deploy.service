@@ -1,0 +1,19 @@
+[Unit]
+Description=Deploy the verified Seulgae Odyssey main build
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+LoadCredential=github-token:/etc/odyssey/github-token
+RuntimeDirectory=odyssey-deploy
+Environment=GH_CONFIG_DIR=/run/odyssey-deploy
+Environment=GH_PROMPT_DISABLED=1
+ExecStart=/bin/bash /usr/local/lib/odyssey/odyssey-deploy.sh
+TimeoutStartSec=10min
+UMask=0022
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/srv/odyssey
+ProtectHome=true
+PrivateTmp=true
