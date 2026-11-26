@@ -37,6 +37,7 @@ export default function StudyFormDialog({ study, onClose, onSave, onDelete }) {
       onClose={onClose}
       onSubmit={submit}
       onDelete={study ? onDelete : undefined}
+      chatGptTarget={study ? undefined : 'STUDY'}
     >
       <TextField label="학습 이름" placeholder="예) 토비의 스프링, 인프런 JPA 강의" value={form.title} onChange={change('title')} required autoFocus />
       <Stack direction="row" spacing={1.5}>

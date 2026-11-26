@@ -32,7 +32,7 @@ export const updateJob = (id, form) => apiPut(`/api/v1/job-applications/${id}`, 
 export const setJobStatus = (id, status) => apiPatch(`/api/v1/job-applications/${id}/status`, { status })
 export const deleteJob = (id) => apiDelete(`/api/v1/job-applications/${id}`)
 
-// ChatGPT 결과 붙여넣기
-export const fetchImportPrompt = () => apiGet('/api/v1/imports/prompt')
-export const previewImport = (rawText) => apiPost('/api/v1/imports/preview', { rawText })
-export const applyImport = (rawText) => apiPost('/api/v1/imports', { rawText })
+// ChatGPT 결과 붙여넣기 (target: TODO / STUDY / JOB_APPLICATION — 화면별 전용 프롬프트)
+export const fetchImportPrompt = (target) => apiGet(`/api/v1/imports/prompt?target=${target}`)
+export const previewImport = (target, rawText) => apiPost(`/api/v1/imports/preview?target=${target}`, { rawText })
+export const applyImport = (target, rawText) => apiPost(`/api/v1/imports?target=${target}`, { rawText })

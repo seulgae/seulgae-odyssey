@@ -72,19 +72,12 @@ export default function DashboardPage() {
 
       {data && (
         <>
-          {/* 요약 카드: 모바일은 옆으로 넘기기, 데스크톱은 3열 */}
+          {/* 요약 카드: 모바일은 세로로 한 줄씩, sm 이상은 3열 */}
           <Box
             sx={{
               display: 'grid',
-              gridTemplateColumns: { xs: 'repeat(3, 72%)', sm: 'repeat(3, 1fr)' },
+              gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
               gap: { xs: 1.5, md: 2.5 },
-              overflowX: { xs: 'auto', sm: 'visible' },
-              scrollSnapType: 'x mandatory',
-              mx: { xs: -2, sm: 0 },
-              px: { xs: 2, sm: 0 },
-              pb: { xs: 0.5, sm: 0 },
-              '& > *': { scrollSnapAlign: 'start' },
-              scrollbarWidth: 'none',
             }}
           >
             <SummaryCard

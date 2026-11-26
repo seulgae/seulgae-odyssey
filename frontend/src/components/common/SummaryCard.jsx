@@ -64,30 +64,43 @@ export default function SummaryCard({ tone = 'teal', icon: Icon, title, value, u
         '&::after': { width: 140, height: 140, top: -30, right: -100 },
       }}
     >
+      {/* 모바일: 아이콘 | 숫자·제목 한 줄 배치 (슬라이드 카드 높이를 낮게), sm 이상: 세로 배치 */}
       <Box
         sx={{
-          width: 40,
-          height: 40,
-          borderRadius: 2.5,
-          display: 'grid',
-          placeItems: 'center',
-          bgcolor: t.iconBg,
-          color: tone === 'light' ? 'primary.main' : 'inherit',
-          mb: { xs: 1.5, md: 2 },
+          display: 'flex',
+          flexDirection: { xs: 'row', sm: 'column' },
+          alignItems: { xs: 'center', sm: 'flex-start' },
+          gap: { xs: 2, sm: 0 },
         }}
       >
-        {Icon && <Icon fontSize="small" />}
-      </Box>
-      <Typography sx={{ fontSize: { xs: 26, md: 32 }, fontWeight: 800, lineHeight: 1.1, letterSpacing: '-0.02em' }}>
-        {value}
-        {unit && (
-          <Typography component="span" sx={{ fontSize: 16, fontWeight: 700, ml: 0.5 }}>
-            {unit}
+        <Box
+          sx={{
+            width: { xs: 48, sm: 40 },
+            height: { xs: 48, sm: 40 },
+            flexShrink: 0,
+            borderRadius: 2.5,
+            display: 'grid',
+            placeItems: 'center',
+            bgcolor: t.iconBg,
+            color: tone === 'light' ? 'primary.main' : 'inherit',
+            mb: { sm: 2 },
+          }}
+        >
+          {Icon && <Icon />}
+        </Box>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography sx={{ fontSize: { xs: 28, md: 32 }, fontWeight: 800, lineHeight: 1.1, letterSpacing: '-0.02em' }}>
+            {value}
+            {unit && (
+              <Typography component="span" sx={{ fontSize: 16, fontWeight: 700, ml: 0.5 }}>
+                {unit}
+              </Typography>
+            )}
           </Typography>
-        )}
-      </Typography>
-      <Typography sx={{ mt: 0.5, fontWeight: 600, color: t.sub, fontSize: 14 }}>{title}</Typography>
-      {caption && <Typography sx={{ mt: 0.25, color: t.sub, fontSize: 12.5 }}>{caption}</Typography>}
+          <Typography sx={{ mt: 0.5, fontWeight: 600, color: t.sub, fontSize: 14 }}>{title}</Typography>
+          {caption && <Typography sx={{ mt: 0.25, color: t.sub, fontSize: 12.5 }}>{caption}</Typography>}
+        </Box>
+      </Box>
     </ButtonBase>
   )
 }

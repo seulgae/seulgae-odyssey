@@ -25,6 +25,7 @@ export default function TodoFormDialog({ todo, onClose, onSave, onDelete }) {
         onSave({ ...form, title: form.title.trim(), dueDate: form.dueDate || null, memo: form.memo || null })
       }
       onDelete={todo ? onDelete : undefined}
+      chatGptTarget={todo ? undefined : 'TODO'}
     >
       <TextField label="할 일" value={form.title} onChange={change('title')} required autoFocus />
       <TextField

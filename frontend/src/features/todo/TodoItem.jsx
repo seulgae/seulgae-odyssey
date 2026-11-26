@@ -8,7 +8,10 @@ import { tokens } from '../../app/theme.js'
 import { dDay } from '../../utils/date.js'
 import { PRIORITY } from './todoMeta.js'
 
-/** 할 일 한 줄: 체크박스로 바로 완료 처리, 나머지 영역을 누르면 수정 팝업 */
+/**
+ * 할 일 한 줄: 왼쪽 내용(누르면 수정 팝업), 오른쪽 큰 체크박스(누르면 바로 완료)
+ * 체크박스를 오른쪽에 크게 두어 모바일에서 엄지로 누르기 쉽게 한다.
+ */
 export default function TodoItem({ todo, onToggle, onEdit, divider = true }) {
   const due = todo.completed ? null : dDay(todo.dueDate)
   const priority = PRIORITY[todo.priority]
@@ -17,23 +20,18 @@ export default function TodoItem({ todo, onToggle, onEdit, divider = true }) {
     <Box
       sx={{
         display: 'flex',
-        alignItems: 'flex-start',
-        gap: 0.5,
+        alignItems: 'center',
+        gap: 1,
         py: 1,
+        pl: 0.5,
         borderBottom: divider ? `1px solid ${tokens.line}` : 'none',
         '&:last-of-type': { borderBottom: 'none' },
       }}
     >
-      <Checkbox
-        checked={todo.completed}
-        onChange={(event) => onToggle(todo, event.target.checked)}
-        slotProps={{ input: { 'aria-label': `${todo.title} 완료` } }}
-        sx={{ mt: -0.5 }}
-      />
       <ButtonBase
         onClick={() => onEdit?.(todo)}
         disabled={!onEdit}
-        sx={{ flex: 1, minWidth: 0, display: 'block', textAlign: 'left', borderRadius: 1, py: 0.25 }}
+        sx={{ flex: 1, minWidth: 0, display: 'block', textAlign: 'left', borderRadius: 1, py: 0.5 }}
       >
         <Typography
           sx={{
@@ -65,6 +63,12 @@ export default function TodoItem({ todo, onToggle, onEdit, divider = true }) {
           </Stack>
         )}
       </ButtonBase>
+      <Checkbox
+        checked={todo.completed}
+        onChange={(event) => onToggle(todo, event.target.checked)}
+        slotProps={{ input: { 'aria-label': `${todo.title} 완료` } }}
+        sx={{ flexShrink: 0, p: 1, '& .MuiSvgIcon-root': { fontSize: 32 } }}
+      />
     </Box>
   )
 }

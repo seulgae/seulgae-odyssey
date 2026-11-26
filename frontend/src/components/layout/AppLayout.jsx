@@ -1,16 +1,12 @@
 import { useState } from 'react'
-import ContentPasteGoRounded from '@mui/icons-material/ContentPasteGoRounded'
 import MenuRounded from '@mui/icons-material/MenuRounded'
 import AppBar from '@mui/material/AppBar'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
-import Stack from '@mui/material/Stack'
 import Toolbar from '@mui/material/Toolbar'
 import { alpha } from '@mui/material/styles'
 import { Link as RouterLink, Outlet } from 'react-router-dom'
 import { tokens } from '../../app/theme.js'
-import ImportDialog from '../../features/import/ImportDialog.jsx'
 import Logo from '../common/Logo.jsx'
 import MobileNav from './MobileNav.jsx'
 import Sidebar from './Sidebar.jsx'
@@ -23,7 +19,6 @@ import UserMenu from './UserMenu.jsx'
  */
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(true)
-  const [importOpen, setImportOpen] = useState(false)
 
   return (
     <Box sx={{ minHeight: '100%', bgcolor: 'background.paper' }}>
@@ -58,26 +53,9 @@ export default function AppLayout() {
           >
             <MenuRounded fontSize="small" />
           </IconButton>
-          <Stack direction="row" spacing={1} sx={{ ml: 'auto', alignItems: 'center' }}>
-            {/* ChatGPT 답변 붙여넣기: 어느 화면에서든 바로 열 수 있게 헤더에 둔다 */}
-            <Button
-              variant="contained"
-              size="small"
-              startIcon={<ContentPasteGoRounded />}
-              onClick={() => setImportOpen(true)}
-              sx={{ display: { xs: 'none', sm: 'inline-flex' } }}
-            >
-              ChatGPT 붙여넣기
-            </Button>
-            <IconButton
-              onClick={() => setImportOpen(true)}
-              aria-label="ChatGPT 붙여넣기"
-              sx={{ display: { xs: 'inline-flex', sm: 'none' }, color: 'primary.main', bgcolor: alpha(tokens.accent, 0.08) }}
-            >
-              <ContentPasteGoRounded fontSize="small" />
-            </IconButton>
+          <Box sx={{ ml: 'auto' }}>
             <UserMenu />
-          </Stack>
+          </Box>
         </Toolbar>
       </AppBar>
 
@@ -124,8 +102,6 @@ export default function AppLayout() {
       </Box>
 
       <MobileNav />
-
-      {importOpen && <ImportDialog onClose={() => setImportOpen(false)} />}
     </Box>
   )
 }
