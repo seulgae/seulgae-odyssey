@@ -1,20 +1,21 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Alert from '@mui/material/Alert'
-import Button from '@mui/material/Button'
-import Dialog from '@mui/material/Dialog'
-import DialogContent from '@mui/material/DialogContent'
-import Stack from '@mui/material/Stack'
-import Tab from '@mui/material/Tab'
-import Tabs from '@mui/material/Tabs'
-import TextField from '@mui/material/TextField'
-import Typography from '@mui/material/Typography'
+import ExploreRounded from '@mui/icons-material/ExploreRounded'
+import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded'
+import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined'
+import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined'
 import { useAuth } from '../../auth/authContext.js'
-import Logo from '../../components/common/Logo.jsx'
+import ArrowForwardRounded from '@mui/icons-material/ArrowForwardRounded'
+import './auth-dialog.css'
 
 const EMPTY = { loginId: '', password: '', passwordConfirm: '', nickname: '' }
 
 /**
- * 첫 화면의 로그인 / 회원가입 팝업. 로그인 전에는 닫을 수 없다.
+ * 모바일 화면에서 로그인과 계정 생성을 각각 독립된 양식으로 제공한다.
+ * @author seulgae
+ * @version 1.0, 모바일 인증 버튼 배치와 입력 흐름 개편
+ * @see "LandingPage"
+ * @returns {React.JSX.Element} 인증 대화상자
  */
 export default function AuthDialog() {
   const { login, signup } = useAuth()
@@ -24,16 +25,24 @@ export default function AuthDialog() {
   const [fieldErrors, setFieldErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
+  const [visible, setVisible] = useState(false)
+  const title = useRef(null)
   const isSignup = mode === 'signup'
 
+  /** 지정한 필드의 입력값을 갱신할 이벤트 핸들러를 반환한다. */
   const change = (field) => (event) => setForm((prev) => ({ ...prev, [field]: event.target.value }))
 
-  const switchMode = (_, next) => {
+  /** 인증 방식을 변경하고 이전 양식의 오류를 지운다. */
+  const switchMode = (next) => {
+    setForm({ ...EMPTY, loginId: form.loginId })
+    setVisible(false)
+    title.current?.focus()
     setMode(next)
     setError(null)
     setFieldErrors({})
   }
 
+  /** 현재 양식을 검증하고 선택한 인증 요청을 보낸다. */
   const submit = async (event) => {
     event.preventDefault()
     setError(null)
@@ -56,67 +65,57 @@ export default function AuthDialog() {
     }
   }
 
+  /** 레이블과 오류 안내를 연결하고 비밀번호에는 표시 전환을 제공한다. */
+  const field = (name, label, placeholder, autoComplete, hint) => {
+    const password = name === 'password' || name === 'passwordConfirm'
+    const message = fieldErrors[name] || hint
+    return (
+      <div className="auth-field">
+        <label htmlFor={name}>{label}</label>
+        <div className="auth-input">
+          <input id={name} name={name} value={form[name]} onChange={change(name)}
+            type={password && !visible ? 'password' : 'text'} autoComplete={autoComplete}
+            autoCapitalize="none" placeholder={placeholder} required
+            aria-invalid={Boolean(fieldErrors[name])} aria-describedby={message ? name + '-hint' : undefined} />
+          {name === 'password' && <button type="button" className="auth-icon"
+            aria-label={visible ? '비밀번호 숨기기' : '비밀번호 표시'} aria-pressed={visible}
+            onClick={() => setVisible(!visible)}>
+            {visible ? <VisibilityOffOutlined /> : <VisibilityOutlined />}
+          </button>}
+        </div>
+        {message && <small id={name + '-hint'} className={fieldErrors[name] ? 'auth-error' : ''}>{message}</small>}
+      </div>
+    )
+  }
+
   return (
-    <Dialog open maxWidth="xs" fullWidth slotProps={{ backdrop: { sx: { backdropFilter: 'blur(4px)', bgcolor: 'rgba(25, 31, 40, 0.18)' } } }}>
-      <DialogContent sx={{ p: { xs: 3, sm: 4 } }}>
-        <Stack spacing={0.5} sx={{ alignItems: 'center', mb: 2 }}>
-          <Logo size={24} />
-          <Typography variant="body2" color="text.secondary">
-            내 항구를 찾는 그날까지.
-          </Typography>
-        </Stack>
-
-        <Tabs value={mode} onChange={switchMode} variant="fullWidth" sx={{ mb: 3 }}>
-          <Tab value="login" label="로그인" />
-          <Tab value="signup" label="회원가입" />
-        </Tabs>
-
-        <Stack component="form" spacing={2} onSubmit={submit} noValidate>
+    <main className="auth-page">
+      <section className="auth-panel" aria-labelledby="auth-title">
+        <header className="auth-bar">
+          {isSignup && <button type="button" className="auth-icon" aria-label="로그인으로 돌아가기"
+            disabled={submitting} onClick={() => switchMode('login')}><ArrowBackRounded /></button>}
+          <span className="auth-brand"><ExploreRounded aria-hidden="true" />odyssey<span>(home);</span></span>
+        </header>
+        <div className="auth-intro">
+          <h1 ref={title} tabIndex={-1} id="auth-title">{isSignup ? '계정 만들기' : '로그인'}</h1>
+          <p>{isSignup ? '오디세이에서 사용할 정보를 입력해 주세요.' : '내 항구를 찾는 그날까지.'}</p>
+        </div>
+        <form className="auth-form" onSubmit={submit}>
           {error && <Alert severity="error">{error}</Alert>}
-          <TextField
-            label="아이디"
-            value={form.loginId}
-            onChange={change('loginId')}
-            autoComplete="username"
-            autoCapitalize="none"
-            autoFocus
-            error={Boolean(fieldErrors.loginId)}
-            helperText={fieldErrors.loginId ?? (isSignup ? '영문 소문자·숫자·밑줄 4~30자' : undefined)}
-          />
-          {isSignup && (
-            <TextField
-              label="닉네임"
-              value={form.nickname}
-              onChange={change('nickname')}
-              error={Boolean(fieldErrors.nickname)}
-              helperText={fieldErrors.nickname}
-            />
-          )}
-          <TextField
-            label="비밀번호"
-            type="password"
-            value={form.password}
-            onChange={change('password')}
-            autoComplete={isSignup ? 'new-password' : 'current-password'}
-            error={Boolean(fieldErrors.password)}
-            helperText={fieldErrors.password ?? (isSignup ? '8자 이상' : undefined)}
-          />
-          {isSignup && (
-            <TextField
-              label="비밀번호 확인"
-              type="password"
-              value={form.passwordConfirm}
-              onChange={change('passwordConfirm')}
-              autoComplete="new-password"
-              error={Boolean(fieldErrors.passwordConfirm)}
-              helperText={fieldErrors.passwordConfirm}
-            />
-          )}
-          <Button type="submit" variant="contained" size="large" disabled={submitting}>
-            {isSignup ? '가입하고 시작하기' : '로그인'}
-          </Button>
-        </Stack>
-      </DialogContent>
-    </Dialog>
+          {field('loginId', '아이디', isSignup ? '영문 소문자·숫자·밑줄 4~30자' : '아이디 입력', 'username')}
+          {isSignup && field('nickname', '닉네임', '사용할 닉네임 입력', 'nickname')}
+          {field('password', '비밀번호', isSignup ? '8자 이상 입력' : '비밀번호 입력', isSignup ? 'new-password' : 'current-password')}
+          {isSignup && field('passwordConfirm', '비밀번호 확인', '비밀번호 다시 입력', 'new-password')}
+          <footer className="auth-actions">
+            <button className="auth-submit" disabled={submitting} type="submit">
+              {submitting ? '처리 중…' : isSignup ? '가입하고 시작하기' : '로그인'}<ArrowForwardRounded />
+            </button>
+            {!isSignup && <div className="auth-secondary">처음 오셨나요?
+              <button type="button" onClick={() => switchMode('signup')} disabled={submitting}>회원가입</button>
+            </div>}
+          </footer>
+        </form>
+      </section>
+    </main>
   )
 }
