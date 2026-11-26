@@ -1,0 +1,52 @@
+# ===== IntelliJ IDEA (개인 설정) =====
+# 공유 가능한 .idea 파일은 유지하고, 개인 작업 상태만 제외한다.
+.idea/workspace.xml
+.idea/usage.statistics.xml
+.idea/shelf/
+.idea/dataSources/
+.idea/dataSources.local.xml
+.idea/httpRequests/
+*.iws
+out/
+
+# ===== VS Code =====
+.vscode/
+
+# ===== Claude Code (로컬 worktree) =====
+.claude/worktrees/
+.claude/settings.local.json
+
+# ===== Backend (Gradle) =====
+backend/.gradle/
+backend/build/
+backend/bin/
+# Gradle Wrapper JAR는 반드시 커밋 대상이다.
+!backend/gradle/wrapper/gradle-wrapper.jar
+
+# ===== Frontend (npm / Vite) =====
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+*.local
+
+# ===== 환경변수 / 비밀정보 =====
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+*.pfx
+id_rsa*
+id_ed25519*
+
+# ===== 로그 =====
+logs/
+*.log
+npm-debug.log*
+
+# ===== OS 임시 파일 =====
+.DS_Store
+Thumbs.db
+desktop.ini

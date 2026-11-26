@@ -1,0 +1,27 @@
+# 공통 설정 (모든 프로파일)
+# 기본 활성 프로파일은 지정하지 않는다. 실행 시 반드시 --spring.profiles.active=local 등으로 명시한다.
+# DB 접속 정보는 프로파일별 파일에서 환경변수로만 주입한다.
+spring:
+  application:
+    name: odyssey
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+  sql:
+    init:
+      mode: never
+
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      show-components: never

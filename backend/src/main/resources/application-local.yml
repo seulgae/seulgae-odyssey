@@ -1,0 +1,15 @@
+# 로컬 개발 환경 (SSH Tunnel → 홈서버 PostgreSQL 개발 DB odyssey_dev, 계정 odyssey_dev_app)
+# 환경변수 DB_URL / DB_USERNAME / DB_PASSWORD 가 없으면 기본값 없이 기동에 실패한다. (의도된 동작)
+server:
+  address: 127.0.0.1
+  port: 8080
+
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      pool-name: odyssey-hikari
+      # odyssey_dev_app CONNECTION LIMIT 8 = bootRun(4) + dbTest(4)
+      maximum-pool-size: 4

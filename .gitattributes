@@ -1,0 +1,21 @@
+# 기본: 텍스트 파일은 저장소에 LF로 저장한다.
+* text=auto eol=lf
+
+# Windows 전용 스크립트는 CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Unix 셸 스크립트 (gradlew 포함)
+*.sh text eol=lf
+gradlew text eol=lf
+
+# 바이너리
+*.jar binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
