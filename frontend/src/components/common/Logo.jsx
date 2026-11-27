@@ -7,7 +7,7 @@ import { tokens } from '../../app/theme.js'
  * @version 1.0, 페이지 이름을 괄호 안에 표시
  * @see AppLayout
  */
-export default function Logo({ page = 'home', size = 22, color = 'text.primary' }) {
+export default function Logo({ page = '홈', size = 22, color = 'text.primary' }) {
   return (
     <Typography
       component="span"

@@ -25,7 +25,6 @@ export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const { pathname } = useLocation()
   const currentPage = navItems.find(({ path }) => isActivePath(path, pathname))
-  const logoPage = currentPage?.path === '/' ? 'home' : currentPage?.label
 
   return (
     <Box sx={{ minHeight: '100%', bgcolor: 'background.paper' }}>
@@ -46,7 +45,7 @@ export default function AppLayout() {
             aria-label="홈으로 이동"
             sx={{ textDecoration: 'none', minWidth: { md: tokens.sidebarWidth - 40 }, flexShrink: 0 }}
           >
-            <Logo page={logoPage} size={{ xs: 'clamp(14px, 4vw, 18px)', md: 20 }} />
+            <Logo page={currentPage?.label} size={{ xs: 'clamp(14px, 4vw, 18px)', md: 20 }} />
           </Box>
           <IconButton
             onClick={() => setSidebarOpen((open) => !open)}
