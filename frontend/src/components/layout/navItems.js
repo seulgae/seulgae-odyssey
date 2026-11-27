@@ -1,3 +1,4 @@
+import LibraryBooksOutlined from '@mui/icons-material/LibraryBooksOutlined'
 import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined'
 import SpaceDashboardOutlined from '@mui/icons-material/SpaceDashboardOutlined'
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined'
@@ -16,6 +17,7 @@ export const navGroups = [
     title: '기록',
     items: [
       { label: '해야 할 일', short: '할 일', path: '/todos', icon: TaskAltOutlined },
+      { label: '학습 목록', short: '문제집', path: '/books', icon: LibraryBooksOutlined },
       { label: '학습 진도', short: '학습', path: '/studies', icon: MenuBookOutlined },
       { label: '회사 지원 현황', short: '지원', path: '/jobs', icon: WorkOutlineOutlined },
     ],
