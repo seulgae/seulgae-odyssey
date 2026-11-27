@@ -51,7 +51,9 @@ export default function JobPostingCard({ posting, onChanged }) {
 
   const apply = (status) => run(() => applyJobPosting(posting.id, status))
   const unapply = () => {
-    if (window.confirm('회사 지원 현황에서 이 공고를 지울까요?')) run(() => unapplyJobPosting(posting.id))
+    const message =
+      '체크를 풀까요?\n공고에서 만든 기록은 회사 지원 현황에서도 지워지고, 직접 넣어 둔 기록은 연결만 끊깁니다.'
+    if (window.confirm(message)) run(() => unapplyJobPosting(posting.id))
   }
   const remove = () => {
     if (window.confirm('공고를 삭제할까요? 지원 현황에 담은 기록은 남습니다.')) run(() => deleteJobPosting(posting.id))
