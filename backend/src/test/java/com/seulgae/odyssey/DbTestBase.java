@@ -100,6 +100,15 @@ abstract class DbTestBase {
         return mvc.get().uri(uri).with(user(as)).exchange();
     }
 
+    // 쿼리 파라미터를 이름·값 쌍으로 넘긴다 (URL 문자열에 직접 쓰면 인코딩이 꼬일 수 있다)
+    protected MvcTestResult getWithParams(String uri, LoginMember as, String... nameValues) {
+        var request = mvc.get().uri(uri).with(user(as));
+        for (int i = 0; i < nameValues.length; i += 2) {
+            request = request.param(nameValues[i], nameValues[i + 1]);
+        }
+        return request.exchange();
+    }
+
     protected MvcTestResult send(String method, String uri, LoginMember as, String body) {
         var request = switch (method) {
             case "POST" -> mvc.post().uri(uri);

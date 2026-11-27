@@ -57,4 +57,15 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
      * @return 연결 안 된 지원 현황
      */
     List<JobApplication> findByMemberIdAndJobPostingIdIsNull(Long memberId);
+
+    /**
+     * 공고와의 연결을 모두 끊는다. (공고 삭제 직전, 지원 기록은 남긴다)
+     *
+     * @param jobPostingId (Long) 공고 ID
+     * @return 바뀐 행 수
+     */
+    @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true, clearAutomatically = true)
+    @org.springframework.data.jpa.repository.Query(
+            "update JobApplication a set a.jobPostingId = null where a.jobPostingId = :jobPostingId")
+    int unlinkPosting(Long jobPostingId);
 }
