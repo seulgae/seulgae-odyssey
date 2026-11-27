@@ -21,7 +21,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * 문제집 DB 테스트 공통 도우미. 회원 가입, 요청 보내기, 샘플 md를 제공한다.
+ * DB 테스트 공통 도우미 (문제집·채용 공고). 회원 가입, 요청 보내기, 샘플 md를 제공한다.
  *
  * @author seulgae
  * @version 1.0, 문제집 서재
@@ -32,7 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
 @Transactional
-abstract class BookDbTestBase {
+abstract class DbTestBase {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 

@@ -9,12 +9,13 @@ import com.seulgae.odyssey.job.entity.JobApplicationStatus;
  * 지원 현황 응답.
  *
  * @author seulgae
- * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @version 1.1, 연결된 채용 공고 ID 추가
  * @see com.seulgae.odyssey.job.entity.JobApplication
  */
 public record JobApplicationViewDTO(Long id, String companyName, String positionTitle,
                                     JobApplicationStatus status, String channel, String postingUrl,
-                                    LocalDate appliedDate, LocalDate deadlineDate, String memo) {
+                                    LocalDate appliedDate, LocalDate deadlineDate, String memo,
+                                    Long jobPostingId) {
 
     /**
      * 엔티티를 응답 형식으로 바꾼다.
@@ -25,6 +26,6 @@ public record JobApplicationViewDTO(Long id, String companyName, String position
     public static JobApplicationViewDTO from(JobApplication job) {
         return new JobApplicationViewDTO(job.getId(), job.getCompanyName(), job.getPositionTitle(),
                 job.getStatus(), job.getChannel(), job.getPostingUrl(), job.getAppliedDate(),
-                job.getDeadlineDate(), job.getMemo());
+                job.getDeadlineDate(), job.getMemo(), job.getJobPostingId());
     }
 }

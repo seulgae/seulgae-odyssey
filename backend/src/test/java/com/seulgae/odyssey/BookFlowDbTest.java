@@ -14,7 +14,7 @@ import tools.jackson.databind.JsonNode;
  * @version 1.0, 문제집 서재
  * @see com.seulgae.odyssey.book.controller.BookController
  */
-class BookFlowDbTest extends BookDbTestBase {
+class BookFlowDbTest extends DbTestBase {
 
     @Test
     void promptIsServed() {
