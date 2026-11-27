@@ -1,4 +1,5 @@
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded'
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined'
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined'
 import WorkOutlineOutlined from '@mui/icons-material/WorkOutlineOutlined'
@@ -32,11 +33,17 @@ const EMPTY_DASHBOARD = {
   recentJobApplications: [],
 }
 
+/**
+ * 대시보드의 목록을 제목 및 전체 보기 링크와 함께 표시한다.
+ * @author seulgae
+ * @version 1.0, 목록 제목의 가독성 개선
+ * @see DashboardPage
+ */
 function Section({ title, to, children }) {
   return (
     <Card sx={{ p: { xs: 2, md: 2.5 }, height: '100%' }}>
       <Stack direction="row" sx={{ alignItems: 'center', mb: 1 }}>
-        <Typography variant="h6" sx={{ fontSize: 17 }}>
+        <Typography variant="h6" component="h2" sx={{ fontSize: 18 }}>
           {title}
         </Typography>
         <Button
@@ -54,11 +61,18 @@ function Section({ title, to, children }) {
   )
 }
 
+/**
+ * 오늘의 할 일과 학습 진도, 지원 현황을 한눈에 보여준다.
+ * @author seulgae
+ * @version 1.0, 한글 본문과 상태 설명의 글꼴 및 행간 개선
+ * @see SummaryCard
+ */
 export default function DashboardPage() {
   const { member, openLogin } = useAuth()
   const { data, error, loading, reload, isGuest } = useMemberData(fetchDashboard, EMPTY_DASHBOARD)
   const guestAction = isGuest ? <Button variant="outlined" size="small" onClick={openLogin}>로그인하고 시작하기</Button> : null
 
+  /** 할 일의 완료 상태를 저장한 뒤 대시보드를 갱신한다. */
   const toggleTodo = async (todo, completed) => {
     await setTodoCompleted(todo.id, completed)
     reload()
@@ -69,7 +83,11 @@ export default function DashboardPage() {
   const totalJobs = JOB_STATUS_KEYS.reduce((sum, key) => sum + (jobCounts[key] ?? 0), 0)
 
   return (
-    <Stack spacing={{ xs: 2.5, md: 3 }}>
+    <Stack spacing={{ xs: 2.5, md: 3 }} sx={{
+      fontVariantNumeric: 'tabular-nums',
+      '& .MuiTypography-body2': { fontSize: '0.9375rem', lineHeight: 1.6 },
+      '& .MuiTypography-caption': { fontSize: '0.875rem', lineHeight: 1.5 },
+    }}>
       <Box>
         <Typography variant="body2" color="text.secondary">
           {formatToday()}
