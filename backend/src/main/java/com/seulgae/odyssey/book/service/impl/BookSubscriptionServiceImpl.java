@@ -90,7 +90,7 @@ public class BookSubscriptionServiceImpl implements BookSubscriptionService {
             return new UnsubscribeResultDTO(true);
         }
         book.decreaseSubscribers();
-        if (book.isHidden() && book.getSubscriberCount() == 0) {
+        if (book.isHidden() && !subscriptionRepository.existsByBookId(bookId)) {
             bookRepository.delete(book);
             return new UnsubscribeResultDTO(true);
         }

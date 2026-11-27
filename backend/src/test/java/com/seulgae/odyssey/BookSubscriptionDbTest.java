@@ -188,6 +188,22 @@ class BookSubscriptionDbTest extends BookDbTestBase {
     }
 
     @Test
+    void deleteChecksRealSubscriptionsNotCounter() {
+        LoginMember owner = signup("sub_h5");
+        LoginMember reader = signup("sub_h6");
+        long bookId = createBook(owner, "카운터 어긋남", "LEARNING", false);
+        send("POST", "/api/v1/books/" + bookId + "/subscription", reader, null);
+        count("SELECT 1");
+        jdbc.update("UPDATE tb_odsy_book SET subscriber_count = 0 WHERE book_id = ?", bookId);
+        entityManager.clear();
+
+        assertThat(send("DELETE", "/api/v1/books/" + bookId, owner, null)).hasStatus(204);
+
+        assertThat(count("SELECT count(*) FROM tb_odsy_book WHERE book_id = ? AND hidden", bookId)).isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM tb_odsy_book_subscription WHERE book_id = ?", bookId)).isEqualTo(1);
+    }
+
+    @Test
     void hiddenBookCannotBeNewlySubscribed() {
         LoginMember owner = signup("sub_h3");
         LoginMember other = signup("sub_h4");

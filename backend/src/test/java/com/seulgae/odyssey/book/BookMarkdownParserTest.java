@@ -223,6 +223,25 @@ class BookMarkdownParserTest {
     }
 
     @Test
+    void unclosedCodeFenceIsError() {
+        ParsedBookDTO book = parser.parse("""
+                # 제목
+                ## 1장
+                ```question
+                {"type": "choice", "question": "q", "options": ["a", "b"], "answer": 1}
+                ```
+                ```java
+                int a = 1;
+                ## 2장
+                ```question
+                {"type": "choice", "question": "q2", "options": ["a", "b"], "answer": 1}
+                """);
+
+        assertThat(book.valid()).isFalse();
+        assertThat(book.errors()).anyMatch(e -> e.startsWith("1장: 코드 블록(```java)이 닫히지 않았습니다"));
+    }
+
+    @Test
     void outerMarkdownFenceIsUnwrapped() {
         ParsedBookDTO plain = parser.parse(SAMPLE);
         ParsedBookDTO wrapped = parser.parse("````md\n" + SAMPLE + "````\n");

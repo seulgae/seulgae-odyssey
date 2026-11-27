@@ -195,6 +195,10 @@ public class BookMarkdownParser {
                 errors.add(questionLocation(currentChapterSeq(), nextQuestionNo()) + ": 코드 블록이 닫히지 않았습니다");
             } else if ("book".equals(fenceInfo)) {
                 errors.add("책: book 블록이 닫히지 않았습니다");
+            } else {
+                // 닫히지 않은 코드 블록은 뒤의 챕터·문제를 모두 본문으로 삼켜 버리므로 오류로 알린다
+                String where = chapters.isEmpty() ? "책" : currentChapterSeq() + "장";
+                errors.add(where + ": 코드 블록(" + fence + fenceInfo + ")이 닫히지 않았습니다");
             }
         }
 

@@ -61,6 +61,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class BookServiceImpl implements BookService {
 
     private static final String PROMPT_PATH = "prompts/book.md";
+    private static final int MAX_TAGS_LENGTH = 500;
 
     private final BookRepository bookRepository;
     private final BookChapterRepository chapterRepository;
@@ -183,6 +184,10 @@ public class BookServiceImpl implements BookService {
         }
         String description = r.description() == null ? book.getDescription() : r.description();
         List<String> tags = r.tags() == null ? book.tagList() : r.tags();
+        if (String.join(",", tags.stream().filter(java.util.Objects::nonNull).map(String::strip).toList()).length()
+                > MAX_TAGS_LENGTH) {
+            throw new IllegalArgumentException("태그는 모두 합쳐 500자 이하여야 합니다.");
+        }
         book.changeInfo(title, description, tags);
         if (r.hidden() != null) {
             book.changeHidden(r.hidden());
@@ -194,7 +199,8 @@ public class BookServiceImpl implements BookService {
     @Transactional
     public void delete(Long memberId, Long bookId) {
         Book book = ownedBook(memberId, bookId);
-        if (book.getSubscriberCount() == 0) {
+        // 카운터는 동시 구독에서 어긋날 수 있으므로, 남의 기록을 지우지 않도록 실제 구독 행으로 판단한다
+        if (!subscriptionRepository.existsByBookId(bookId)) {
             bookRepository.delete(book);
         } else {
             book.changeHidden(true);

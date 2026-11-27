@@ -26,6 +26,14 @@ public interface BookSubscriptionRepository extends JpaRepository<BookSubscripti
     Optional<BookSubscription> findByBookIdAndMemberId(Long bookId, Long memberId);
 
     /**
+     * 책에 구독이 하나라도 있는지 확인한다. (삭제 여부는 카운터가 아니라 실제 구독으로 판단)
+     *
+     * @param bookId (Long) 책 ID
+     * @return 구독이 있으면 true
+     */
+    boolean existsByBookId(Long bookId);
+
+    /**
      * 학습 진도에 연결된 구독을 찾는다.
      *
      * @param studyId (Long) 학습 진도 ID

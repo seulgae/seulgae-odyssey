@@ -137,6 +137,23 @@ class BookFlowDbTest extends BookDbTestBase {
     }
 
     @Test
+    void longTagsRejectedWithMessage() {
+        LoginMember owner = signup("book_t1");
+        long bookId = createBook(owner, "태그 길이", "LEARNING", false);
+        String longTag = "t".repeat(60);
+        StringBuilder tags = new StringBuilder("[");
+        for (int i = 0; i < 10; i++) {
+            tags.append(i == 0 ? "" : ",").append("\"").append(longTag).append(i).append("\"");
+        }
+        tags.append("]");
+
+        MvcTestResult result = send("PATCH", "/api/v1/books/" + bookId, owner, "{\"tags\":" + tags + "}");
+
+        assertThat(result).hasStatus(400);
+        assertThat(json(result).get("detail").asString()).contains("태그");
+    }
+
+    @Test
     void hiddenBookInvisibleToOthers() {
         LoginMember owner = signup("book_h1");
         LoginMember other = signup("book_h2");
