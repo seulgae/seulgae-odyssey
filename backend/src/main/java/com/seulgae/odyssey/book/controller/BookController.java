@@ -11,9 +11,13 @@ import com.seulgae.odyssey.book.dto.BookMarkdownRequestDTO;
 import com.seulgae.odyssey.book.dto.BookPageDTO;
 import com.seulgae.odyssey.book.dto.BookPreviewDTO;
 import com.seulgae.odyssey.book.dto.ChapterViewDTO;
+import com.seulgae.odyssey.book.dto.GradeResultDTO;
+import com.seulgae.odyssey.book.dto.GradesRequestDTO;
+import com.seulgae.odyssey.book.dto.GradingPromptDTO;
 import com.seulgae.odyssey.book.dto.MyAnswerDTO;
 import com.seulgae.odyssey.book.dto.UnsubscribeResultDTO;
 import com.seulgae.odyssey.book.entity.BookCategory;
+import com.seulgae.odyssey.book.service.BookGradingService;
 import com.seulgae.odyssey.book.service.BookService;
 import com.seulgae.odyssey.book.service.BookSubscriptionService;
 import com.seulgae.odyssey.global.security.LoginMember;
@@ -45,10 +49,13 @@ public class BookController {
 
     private final BookService bookService;
     private final BookSubscriptionService subscriptionService;
+    private final BookGradingService gradingService;
 
-    public BookController(BookService bookService, BookSubscriptionService subscriptionService) {
+    public BookController(BookService bookService, BookSubscriptionService subscriptionService,
+                          BookGradingService gradingService) {
         this.bookService = bookService;
         this.subscriptionService = subscriptionService;
+        this.gradingService = gradingService;
     }
 
     /**
@@ -194,5 +201,33 @@ public class BookController {
     public MyAnswerDTO submit(@AuthenticationPrincipal LoginMember me, @PathVariable Long questionId,
                               @Valid @RequestBody AnswerRequestDTO request) {
         return subscriptionService.submit(me.memberId(), questionId, request);
+    }
+
+    /**
+     * 채점을 기다리는 내 서술형 답안으로 GPT 채점 프롬프트를 만든다.
+     *
+     * @param me (LoginMember) 로그인 회원
+     * @param bookId (Long) 책 ID
+     * @param chapter (Integer) 이 챕터만 (없으면 책 전체)
+     * @return 프롬프트와 대기 답안 수
+     */
+    @GetMapping("/{bookId}/grading-prompt")
+    public GradingPromptDTO gradingPrompt(@AuthenticationPrincipal LoginMember me, @PathVariable Long bookId,
+                                          @RequestParam(required = false) Integer chapter) {
+        return gradingService.prompt(me.memberId(), bookId, chapter);
+    }
+
+    /**
+     * GPT 채점 결과를 저장한다.
+     *
+     * @param me (LoginMember) 로그인 회원
+     * @param bookId (Long) 책 ID
+     * @param request (GradesRequestDTO) GPT 답변 원문
+     * @return 저장한 답안 수
+     */
+    @PostMapping("/{bookId}/grades")
+    public GradeResultDTO applyGrades(@AuthenticationPrincipal LoginMember me, @PathVariable Long bookId,
+                                      @Valid @RequestBody GradesRequestDTO request) {
+        return gradingService.apply(me.memberId(), bookId, request.rawText());
     }
 }
