@@ -12,6 +12,7 @@ import java.time.OffsetDateTime;
 import com.seulgae.odyssey.global.security.LoginMember;
 import com.seulgae.odyssey.member.controller.AuthController;
 import com.seulgae.odyssey.member.service.AuthService;
+import com.seulgae.odyssey.member.service.KakaoLoginService;
 import com.seulgae.odyssey.todo.controller.TodoController;
 import com.seulgae.odyssey.todo.dto.TodoViewDTO;
 import com.seulgae.odyssey.todo.entity.TodoPriority;
@@ -38,7 +39,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 @Import(SecurityConfig.class)
 class SecurityConfigTest {
 
-    private static final LoginMember ME = new LoginMember(1L, "seulgae", "슬개", null);
+    private static final LoginMember ME = new LoginMember(1L, "seulgae", "슬개", null, LoginMember.LoginType.PASSWORD);
 
     @Autowired
     private MockMvcTester mvc;
@@ -48,6 +49,9 @@ class SecurityConfigTest {
 
     @MockitoBean
     private AuthService authService;
+
+    @MockitoBean
+    private KakaoLoginService kakaoLoginService;
 
     @MockitoBean
     private TodoService todoService;

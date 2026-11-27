@@ -9,7 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
  * 회원 조회·저장 (Spring Data JPA).
  *
  * @author seulgae
- * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @version 1.1, 카카오 로그인 회원 추가
  * @see com.seulgae.odyssey.member.entity.Member
  */
 public interface MemberRepository extends JpaRepository<Member, Long> {
@@ -29,4 +29,12 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
      * @return 사용 중이면 true
      */
     boolean existsByLoginId(String loginId);
+
+    /**
+     * 카카오 회원번호로 회원을 찾는다.
+     *
+     * @param kakaoId (Long) 카카오 회원번호
+     * @return 카카오 회원 (처음 로그인이면 empty)
+     */
+    Optional<Member> findByKakaoId(Long kakaoId);
 }
