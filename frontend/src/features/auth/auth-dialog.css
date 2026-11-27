@@ -128,7 +128,7 @@
 /* 팝업으로 띄울 때: 페이지 배경 없이 카드만 (대시보드가 뒤에 보이도록) */
 .auth-page--modal { min-height: 0; display: block; padding: 0; background: transparent; }
 .auth-page--modal .auth-panel { width: 100%; }
-.auth-page .auth-close { margin-right: -6px; color: #eefaf0; }
+.auth-page .auth-close { padding: 0; border-radius: 50%; color: #eefaf0; }
 
 @media (max-width: 600px) {
   .auth-page, .auth-page--modal { display: block; padding: 0; background: #fff; }
