@@ -11,11 +11,11 @@ LoadCredential=ghcr-token:/etc/odyssey/ghcr-token
 RuntimeDirectory=odyssey-images-deploy
 Environment=GH_CONFIG_DIR=/run/odyssey-images-deploy
 Environment=GH_PROMPT_DISABLED=1
-ExecStart=/bin/bash /usr/local/lib/odyssey/odyssey-images-deploy.sh
+ExecStart=/bin/bash /opt/homeserver/apps/seulgae-odyssey/odyssey-images-deploy.sh
 TimeoutStartSec=10min
 UMask=0077
 NoNewPrivileges=true
 ProtectSystem=strict
-ReadWritePaths=/srv/odyssey/images
+ReadWritePaths=/opt/homeserver/apps/seulgae-odyssey/images
 ProtectHome=true
 PrivateTmp=true
