@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  * 프론트엔드는 detail 을 그대로 사용자에게 보여준다.
  *
  * @author seulgae
- * @version 1.1, 여러 건 오류(details) 응답 추가
+ * @version 1.2, 403(ForbiddenException) 응답 추가
  * @see org.springframework.http.ProblemDetail
  */
 @RestControllerAdvice
@@ -30,6 +30,17 @@ public class ApiExceptionHandler {
     @ExceptionHandler(NotFoundException.class)
     public ProblemDetail handleNotFound(NotFoundException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    /**
+     * 공유 데이터에 대한 권한 없음 → 403.
+     *
+     * @param e (ForbiddenException) 발생한 예외
+     * @return 403 ProblemDetail
+     */
+    @ExceptionHandler(ForbiddenException.class)
+    public ProblemDetail handleForbidden(ForbiddenException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());
     }
 
     /**
