@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 #
-# odyssey_prod 정기 백업 (pg_dump custom 형식)
+# odyssey_prod 수동 백업 (pg_dump custom 형식)
 #
 # 설치 위치 : /opt/homeserver/backups/bin/backup-odyssey-prod.sh
-# 실행 계정 : seulgae (docker 그룹) — crontab 매일 03:30
+# 실행 계정 : seulgae (docker 그룹)
+# 실행 방법 : 필요할 때 직접 실행 (서버가 24시간 켜져 있지 않아 정기 예약은 쓰지 않는다)
+#             예) 배포 전, 큰 데이터 변경 전: /opt/homeserver/backups/bin/backup-odyssey-prod.sh
 # 저장 위치 : /opt/homeserver/backups/odyssey_prod/odyssey_prod_YYYYMMDD-HHMMSS.dump (+ .sha256)
-# 보관 기간 : KEEP_DAYS 일 (기본 30일), 그보다 오래된 백업은 자동 삭제
+# 보관 기간 : KEEP_DAYS 일 (기본 30일), 실행할 때 그보다 오래된 백업을 정리한다
 #
 # 동작 순서
 #   1) 컨테이너 안의 pg_dump 로 custom 형식(압축, pg_restore 로 선택 복원 가능) 덤프 → .tmp 파일

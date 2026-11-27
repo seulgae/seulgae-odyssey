@@ -10,15 +10,22 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 /**
  * 세션에 저장되는 로그인 회원 정보.
- * 컨트롤러에서는 @AuthenticationPrincipal LoginMember 로 꺼내 memberId 를 사용한다.
- * 세션 직렬화 대상이므로 엔티티 대신 필요한 값만 복사해 둔다.
+ * 컨트롤러에서는 {@code @AuthenticationPrincipal LoginMember} 로 꺼내 memberId 를 사용한다.
+ * 세션은 DB(tb_odsy_session)에 Java 직렬화로 저장되므로 엔티티 대신 필요한 값만 복사해 둔다.
  *
  * @author seulgae
- * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @version 1.1, 카카오 로그인 회원 추가
  * @see LoginMemberDetailsService
  */
-public record LoginMember(Long memberId, String loginId, String nickname, String passwordHash)
+public record LoginMember(Long memberId, String loginId, String nickname, String passwordHash, LoginType loginType)
         implements UserDetails {
+
+    /**
+     * 로그인 수단. 화면이 "아이디 계정 / 카카오 계정" 을 구분해 보여줄 때 쓴다.
+     */
+    public enum LoginType {
+        PASSWORD, KAKAO
+    }
 
     /**
      * 회원 엔티티에서 세션용 값만 복사한다.
@@ -27,7 +34,8 @@ public record LoginMember(Long memberId, String loginId, String nickname, String
      * @return 로그인 회원 정보
      */
     public static LoginMember from(Member member) {
-        return new LoginMember(member.getId(), member.getLoginId(), member.getNickname(), member.getPasswordHash());
+        return new LoginMember(member.getId(), member.getLoginId(), member.getNickname(), member.getPasswordHash(),
+                member.isKakaoMember() ? LoginType.KAKAO : LoginType.PASSWORD);
     }
 
     @Override
@@ -40,9 +48,14 @@ public record LoginMember(Long memberId, String loginId, String nickname, String
         return passwordHash;
     }
 
+    /**
+     * 세션 테이블의 principal_name 에 저장되는 이름. 카카오 회원은 아이디가 없으므로 "kakao:회원ID" 로 쓴다.
+     *
+     * @return 로그인 아이디 또는 "kakao:회원ID"
+     */
     @Override
     public String getUsername() {
-        return loginId;
+        return loginId != null ? loginId : "kakao:" + memberId;
     }
 
     /**
@@ -51,6 +64,6 @@ public record LoginMember(Long memberId, String loginId, String nickname, String
      * @return 해시가 없는 로그인 회원 정보
      */
     public LoginMember withoutPassword() {
-        return new LoginMember(memberId, loginId, nickname, null);
+        return new LoginMember(memberId, loginId, nickname, null, loginType);
     }
 }

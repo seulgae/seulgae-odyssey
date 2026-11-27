@@ -11,6 +11,11 @@ spring:
   sql:
     init:
       mode: never
+  session:
+    jdbc:
+      # 로그인 세션을 DB 에 저장한다. (배포·재시작 후에도 로그인 유지) 테이블은 Flyway V5 가 만든다.
+      table-name: tb_odsy_session
+      initialize-schema: never
   flyway:
     # 테이블은 Flyway 마이그레이션(db/migration)으로만 만든다.
     schemas: odyssey
@@ -20,11 +25,20 @@ spring:
 server:
   servlet:
     session:
-      # 모바일에서 자주 쓰므로 비활동 7일까지 로그인 유지 (서버 재시작 시에는 다시 로그인)
+      # 모바일에서 자주 쓰므로 비활동 7일까지 로그인 유지 (세션은 DB 저장이라 재시작·배포 후에도 유지)
       timeout: 7d
       cookie:
         http-only: true
         same-site: lax
+
+# 카카오 로그인 (값이 없으면 카카오 버튼을 숨긴다)
+# KAKAO_CLIENT_SECRET 은 카카오 콘솔에서 Client Secret 을 "사용함" 으로 둔 경우에만 넣는다.
+odyssey:
+  auth:
+    kakao:
+      client-id: ${KAKAO_CLIENT_ID:}
+      client-secret: ${KAKAO_CLIENT_SECRET:}
+      redirect-uri: ${KAKAO_REDIRECT_URI:}
 
 mybatis:
   configuration:

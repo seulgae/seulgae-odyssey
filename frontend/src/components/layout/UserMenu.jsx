@@ -49,7 +49,7 @@ export default function UserMenu() {
         <Box sx={{ px: 2, py: 1 }}>
           <Typography variant="subtitle2">{member?.nickname} 님</Typography>
           <Typography variant="caption" color="text.secondary">
-            @{member?.loginId}
+            {member?.loginType === 'KAKAO' ? '카카오 계정' : `@${member?.loginId}`}
           </Typography>
         </Box>
         <Divider />

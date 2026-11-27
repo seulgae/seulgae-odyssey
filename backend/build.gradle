@@ -24,6 +24,8 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     implementation 'org.springframework.boot:spring-boot-starter-security'
+    // 로그인 세션을 DB(tb_odsy_session)에 저장: 배포·재시작 후에도 로그인 유지
+    implementation 'org.springframework.boot:spring-boot-starter-session-jdbc'
     // DB 스키마 변경 이력 관리 (src/main/resources/db/migration)
     implementation 'org.springframework.boot:spring-boot-starter-flyway'
     runtimeOnly 'org.flywaydb:flyway-database-postgresql'

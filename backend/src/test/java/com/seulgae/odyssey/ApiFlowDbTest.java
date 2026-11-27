@@ -125,7 +125,7 @@ class ApiFlowDbTest {
     }
 
     private LoginMember member(long memberId) {
-        return new LoginMember(memberId, "tester" + memberId, "테스터", null);
+        return new LoginMember(memberId, "tester" + memberId, "테스터", null, LoginMember.LoginType.PASSWORD);
     }
 
     private MvcTestResult post(String uri, LoginMember as, String json) {

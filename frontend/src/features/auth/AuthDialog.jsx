@@ -5,6 +5,8 @@ import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded'
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined'
 import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined'
 import { useAuth } from '../../auth/authContext.js'
+import useApiData from '../../hooks/useApiData.js'
+import { fetchAuthProviders, kakaoRedirectNotice, startKakaoLogin } from './kakaoLogin.js'
 import ArrowForwardRounded from '@mui/icons-material/ArrowForwardRounded'
 import './auth-dialog.css'
 
@@ -12,8 +14,9 @@ const EMPTY = { loginId: '', password: '', passwordConfirm: '', nickname: '' }
 
 /**
  * 모바일 화면에서 로그인과 계정 생성을 각각 독립된 양식으로 제공한다.
+ * 카카오 로그인이 켜져 있으면 양식 위에 "카카오로 시작하기" 버튼을 둔다. (처음이면 자동 가입)
  * @author seulgae
- * @version 1.0, 모바일 인증 버튼 배치와 입력 흐름 개편
+ * @version 1.1, 카카오 로그인 버튼 추가
  * @see "LandingPage"
  * @returns {React.JSX.Element} 인증 대화상자
  */
@@ -21,7 +24,10 @@ export default function AuthDialog() {
   const { login, signup } = useAuth()
   const [mode, setMode] = useState('login')
   const [form, setForm] = useState(EMPTY)
-  const [error, setError] = useState(null)
+  const [error, setError] = useState(
+    kakaoRedirectNotice === 'kakao-failed' ? '카카오 로그인에 실패했습니다. 다시 시도하거나 아이디로 로그인해 주세요.' : null)
+  const providers = useApiData(fetchAuthProviders)
+  const kakaoEnabled = providers.data?.kakao === true
   const [fieldErrors, setFieldErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
@@ -105,6 +111,13 @@ export default function AuthDialog() {
         </header>
         <form className="auth-form" onSubmit={submit}>
           {error && <Alert severity="error">{error}</Alert>}
+          {kakaoEnabled && <>
+            <button type="button" className="auth-kakao" onClick={startKakaoLogin} disabled={submitting}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6.48 3 2 6.48 2 10.77c0 2.77 1.86 5.2 4.66 6.57l-.95 3.48c-.08.3.26.54.52.37l4.1-2.72c.55.07 1.1.11 1.67.11 5.52 0 10-3.48 10-7.81S17.52 3 12 3z" /></svg>
+              카카오로 시작하기
+            </button>
+            <div className="auth-divider" role="separator"><span>또는 {isSignup ? '아이디로 가입' : '아이디로 로그인'}</span></div>
+          </>}
           {field('loginId', '아이디', isSignup ? '영문 소문자·숫자·밑줄 4~30자' : '아이디 입력', 'username')}
           {isSignup && field('nickname', '닉네임', '사용할 닉네임 입력', 'nickname')}
           {field('password', '비밀번호', isSignup ? '8자 이상 입력' : '비밀번호 입력', isSignup ? 'new-password' : 'current-password')}

@@ -44,6 +44,7 @@ public class SecurityConfig {
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/api/v1/health", "/api/v1/auth/csrf", "/api/v1/auth/me",
+                                "/api/v1/auth/providers", "/api/v1/auth/kakao/login", "/api/v1/auth/kakao/callback",
                                 "/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/signup", "/api/v1/auth/login").permitAll()
                         .anyRequest().authenticated())
