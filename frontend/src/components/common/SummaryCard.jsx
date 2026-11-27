@@ -7,9 +7,9 @@ import { tokens } from '../../app/theme.js'
 
 const TONES = {
   teal: {
-    background: `linear-gradient(135deg, ${tokens.accent} 0%, ${tokens.accentLight} 130%)`,
+    background: `linear-gradient(135deg, ${tokens.accentInk}, ${tokens.accent})`,
     color: '#fff',
-    sub: alpha('#fff', 0.8),
+    sub: alpha('#fff', 0.94),
     iconBg: alpha('#000', 0.15),
     circle: alpha('#fff', 0.12),
   },
@@ -32,6 +32,9 @@ const TONES = {
 /**
  * 대시보드 상단 요약 카드 (관리자 대시보드의 큰 숫자 카드 + 반투명 원 장식)
  * 누르면 해당 메뉴로 이동한다.
+ * @author seulgae
+ * @version 1.0, 요약 수치와 설명의 크기 및 대비 조정
+ * @see "None"
  */
 export default function SummaryCard({ tone = 'teal', icon: Icon, title, value, unit, caption, to }) {
   const t = TONES[tone]
@@ -89,7 +92,7 @@ export default function SummaryCard({ tone = 'teal', icon: Icon, title, value, u
           {Icon && <Icon />}
         </Box>
         <Box sx={{ minWidth: 0 }}>
-          <Typography sx={{ fontSize: { xs: 28, md: 32 }, fontWeight: 800, lineHeight: 1.1, letterSpacing: '-0.02em' }}>
+          <Typography sx={{ fontSize: { xs: 28, md: 32 }, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-0.02em' }}>
             {value}
             {unit && (
               <Typography component="span" sx={{ fontSize: 16, fontWeight: 700, ml: 0.5 }}>
@@ -97,8 +100,8 @@ export default function SummaryCard({ tone = 'teal', icon: Icon, title, value, u
               </Typography>
             )}
           </Typography>
-          <Typography sx={{ mt: 0.5, fontWeight: 600, color: t.sub, fontSize: 14 }}>{title}</Typography>
-          {caption && <Typography sx={{ mt: 0.25, color: t.sub, fontSize: 12.5 }}>{caption}</Typography>}
+          <Typography sx={{ mt: 0.5, fontWeight: 600, fontSize: '1rem' }}>{title}</Typography>
+          {caption && <Typography sx={{ mt: 0.25, color: t.sub, fontSize: '0.875rem', lineHeight: 1.5 }}>{caption}</Typography>}
         </Box>
       </Box>
     </ButtonBase>

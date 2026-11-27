@@ -9,7 +9,7 @@ import AuthDialog from './AuthDialog.jsx'
  * 모바일에서는 전체 화면, 데스크톱에서는 대시보드 위에 카드로 뜬다.
  * 열 때마다 새로 그려서 이전 입력값·오류가 남지 않는다.
  * @author seulgae
- * @version 1.0, 둘러보기 후 필요할 때 로그인
+ * @version 1.0, 데스크톱 인증 팝업 폭 확대
  * @see "AuthProvider.requireLogin"
  * @returns {React.JSX.Element} 로그인 팝업
  */
@@ -25,7 +25,15 @@ export default function LoginModal() {
       fullScreen={fullScreen}
       maxWidth={false}
       slotProps={{
-        paper: { sx: { background: 'transparent', boxShadow: 'none', m: { sm: 2 }, overflow: 'visible' } },
+        paper: {
+          sx: {
+            width: { sm: 'min(520px, calc(100% - 32px))' },
+            background: 'transparent',
+            boxShadow: 'none',
+            m: { sm: 2 },
+            overflow: 'visible',
+          },
+        },
         backdrop: { sx: { backdropFilter: 'blur(3px)', bgcolor: 'rgba(18, 59, 51, 0.28)' } },
       }}
     >
