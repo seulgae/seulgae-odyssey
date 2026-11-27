@@ -5,6 +5,7 @@ import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded'
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined'
 import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined'
 import { useAuth } from '../../auth/authContext.js'
+import Logo from '../../components/common/Logo.jsx'
 import useApiData from '../../hooks/useApiData.js'
 import { fetchAuthProviders, startKakaoLogin } from './kakaoLogin.js'
 import ArrowForwardRounded from '@mui/icons-material/ArrowForwardRounded'
@@ -18,7 +19,7 @@ const EMPTY = { loginId: '', password: '', passwordConfirm: '', nickname: '' }
  * 카카오 로그인이 켜져 있으면 양식 위에 "카카오로 시작하기" 버튼을 둔다. (처음이면 자동 가입)
  * 로그인 팝업(LoginModal) 안에서 쓰이며, onClose 가 있으면 오른쪽 위에 닫기 버튼을 보여준다.
  * @author seulgae
- * @version 1.2, 둘러보기 중 로그인 팝업으로 사용
+ * @version 1.3, 현재 페이지 이름을 인증 팝업 로고에 표시
  * @see "LoginModal"
  * @returns {React.JSX.Element} 인증 대화상자
  */
@@ -102,7 +103,7 @@ export default function AuthDialog({ onClose }) {
           <div className="auth-bar">
             {isSignup && <button type="button" className="auth-icon auth-back" aria-label="로그인으로 돌아가기"
               disabled={submitting} onClick={() => switchMode('login')}><ArrowBackRounded /></button>}
-            <span className="auth-brand">odyssey<span>(home);</span></span>
+            <Logo color="inherit" accent="#bce9cb" />
             <span className="auth-brand-mark"><ExploreRounded aria-hidden="true" /></span>
             {onClose && <button type="button" className="auth-icon auth-close" aria-label="로그인 닫기"
               disabled={submitting} onClick={onClose}><CloseRounded /></button>}
