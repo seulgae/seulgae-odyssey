@@ -31,7 +31,3 @@ export function formatDate(value) {
   if (!value) return ''
   return toDate(value).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })
 }
-
-export function formatToday() {
-  return new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })
-}
