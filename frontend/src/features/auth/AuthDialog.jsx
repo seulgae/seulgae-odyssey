@@ -6,8 +6,9 @@ import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined'
 import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined'
 import { useAuth } from '../../auth/authContext.js'
 import useApiData from '../../hooks/useApiData.js'
-import { fetchAuthProviders, kakaoRedirectNotice, startKakaoLogin } from './kakaoLogin.js'
+import { fetchAuthProviders, startKakaoLogin } from './kakaoLogin.js'
 import ArrowForwardRounded from '@mui/icons-material/ArrowForwardRounded'
+import CloseRounded from '@mui/icons-material/CloseRounded'
 import './auth-dialog.css'
 
 const EMPTY = { loginId: '', password: '', passwordConfirm: '', nickname: '' }
@@ -15,17 +16,17 @@ const EMPTY = { loginId: '', password: '', passwordConfirm: '', nickname: '' }
 /**
  * 모바일 화면에서 로그인과 계정 생성을 각각 독립된 양식으로 제공한다.
  * 카카오 로그인이 켜져 있으면 양식 위에 "카카오로 시작하기" 버튼을 둔다. (처음이면 자동 가입)
+ * 로그인 팝업(LoginModal) 안에서 쓰이며, onClose 가 있으면 오른쪽 위에 닫기 버튼을 보여준다.
  * @author seulgae
- * @version 1.1, 카카오 로그인 버튼 추가
- * @see "LandingPage"
+ * @version 1.2, 둘러보기 중 로그인 팝업으로 사용
+ * @see "LoginModal"
  * @returns {React.JSX.Element} 인증 대화상자
  */
-export default function AuthDialog() {
-  const { login, signup } = useAuth()
+export default function AuthDialog({ onClose }) {
+  const { login, signup, loginNotice } = useAuth()
   const [mode, setMode] = useState('login')
   const [form, setForm] = useState(EMPTY)
-  const [error, setError] = useState(
-    kakaoRedirectNotice === 'kakao-failed' ? '카카오 로그인에 실패했습니다. 다시 시도하거나 아이디로 로그인해 주세요.' : null)
+  const [error, setError] = useState(loginNotice)
   const providers = useApiData(fetchAuthProviders)
   const kakaoEnabled = providers.data?.kakao === true
   const [fieldErrors, setFieldErrors] = useState({})
@@ -95,7 +96,7 @@ export default function AuthDialog() {
   }
 
   return (
-    <main className="auth-page">
+    <div className="auth-page auth-page--modal">
       <section className="auth-panel" aria-labelledby="auth-title">
         <header className={isSignup ? 'auth-hero auth-hero--signup' : 'auth-hero'}>
           <div className="auth-bar">
@@ -103,6 +104,8 @@ export default function AuthDialog() {
               disabled={submitting} onClick={() => switchMode('login')}><ArrowBackRounded /></button>}
             <span className="auth-brand">odyssey<span>(home);</span></span>
             <span className="auth-brand-mark"><ExploreRounded aria-hidden="true" /></span>
+            {onClose && <button type="button" className="auth-icon auth-close" aria-label="로그인 닫기"
+              disabled={submitting} onClick={onClose}><CloseRounded /></button>}
           </div>
           <div className="auth-intro">
             <h1 ref={title} tabIndex={-1} id="auth-title">{isSignup ? '계정 만들기' : '로그인'}</h1>
@@ -132,6 +135,6 @@ export default function AuthDialog() {
           </footer>
         </form>
       </section>
-    </main>
+    </div>
   )
 }

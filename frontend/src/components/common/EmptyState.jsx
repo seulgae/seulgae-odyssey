@@ -3,7 +3,7 @@ import Typography from '@mui/material/Typography'
 import { alpha } from '@mui/material/styles'
 import { tokens } from '../../app/theme.js'
 
-export default function EmptyState({ icon: Icon, title, description, compact = false }) {
+export default function EmptyState({ icon: Icon, title, description, action, compact = false }) {
   return (
     <Box sx={{ textAlign: 'center', py: compact ? 3 : 6, px: 2, color: 'text.secondary' }}>
       {Icon && (
@@ -31,6 +31,7 @@ export default function EmptyState({ icon: Icon, title, description, compact = f
           {description}
         </Typography>
       )}
+      {action && <Box sx={{ mt: 2 }}>{action}</Box>}
     </Box>
   )
 }
