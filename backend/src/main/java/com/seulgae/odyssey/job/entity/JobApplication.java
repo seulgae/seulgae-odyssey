@@ -13,10 +13,10 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * 회사 지원 현황 엔티티.
+ * 회사 지원 현황 엔티티. 공용 채용 공고에서 등록한 행은 jobPostingId 로 그 공고와 연결된다.
  *
  * @author seulgae
- * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @version 1.1, 채용 공고 연결(jobPostingId) 추가
  * @see "tb_odsy_job_application"
  */
 @Entity
@@ -34,7 +34,7 @@ public class JobApplication extends BaseTimeEntity {
     @Column(name = "company_name", nullable = false, length = 100)
     private String companyName;
 
-    @Column(name = "position_title", length = 100)
+    @Column(name = "position_title", length = 200)
     private String positionTitle;
 
     @Enumerated(EnumType.STRING)
@@ -55,6 +55,12 @@ public class JobApplication extends BaseTimeEntity {
 
     @Column(name = "memo", length = 2000)
     private String memo;
+
+    @Column(name = "job_posting_id")
+    private Long jobPostingId;
+
+    @Column(name = "created_from_posting", nullable = false)
+    private boolean createdFromPosting;
 
     protected JobApplication() {
     }
@@ -102,6 +108,38 @@ public class JobApplication extends BaseTimeEntity {
         }
     }
 
+    /**
+     * 공용 채용 공고와 연결한다. (공고에서 "지원 현황에 등록"할 때)
+     *
+     * @param jobPostingId (Long) 공고 ID
+     */
+    public void linkPosting(Long jobPostingId) {
+        this.jobPostingId = jobPostingId;
+    }
+
+    /**
+     * 공고에서 새로 만든 행으로 표시한다. (체크 해제 시 삭제 대상)
+     */
+    public void markCreatedFromPosting() {
+        this.createdFromPosting = true;
+    }
+
+    /**
+     * 공고와의 연결만 끊는다. (직접 넣어 둔 기록은 지우지 않는다)
+     */
+    public void unlinkPosting() {
+        this.jobPostingId = null;
+    }
+
+    /**
+     * 공고에서 등록한 뒤 아직 진행이 없는 단계(관심·지원 완료)인지 확인한다. 이 단계에서만 체크 해제로 지울 수 있다.
+     *
+     * @return 관심 또는 지원 완료면 true
+     */
+    public boolean isEarlyStage() {
+        return status == JobApplicationStatus.INTERESTED || status == JobApplicationStatus.APPLIED;
+    }
+
     public Long getId() {
         return id;
     }
@@ -140,5 +178,13 @@ public class JobApplication extends BaseTimeEntity {
 
     public String getMemo() {
         return memo;
+    }
+
+    public Long getJobPostingId() {
+        return jobPostingId;
+    }
+
+    public boolean isCreatedFromPosting() {
+        return createdFromPosting;
     }
 }

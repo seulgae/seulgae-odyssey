@@ -21,7 +21,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * 문제집 DB 테스트 공통 도우미. 회원 가입, 요청 보내기, 샘플 md를 제공한다.
+ * DB 테스트 공통 도우미 (문제집·채용 공고). 회원 가입, 요청 보내기, 샘플 md를 제공한다.
  *
  * @author seulgae
  * @version 1.0, 문제집 서재
@@ -32,7 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
 @Transactional
-abstract class BookDbTestBase {
+abstract class DbTestBase {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -98,6 +98,15 @@ abstract class BookDbTestBase {
 
     protected MvcTestResult get(String uri, LoginMember as) {
         return mvc.get().uri(uri).with(user(as)).exchange();
+    }
+
+    // 쿼리 파라미터를 이름·값 쌍으로 넘긴다 (URL 문자열에 직접 쓰면 인코딩이 꼬일 수 있다)
+    protected MvcTestResult getWithParams(String uri, LoginMember as, String... nameValues) {
+        var request = mvc.get().uri(uri).with(user(as));
+        for (int i = 0; i < nameValues.length; i += 2) {
+            request = request.param(nameValues[i], nameValues[i + 1]);
+        }
+        return request.exchange();
     }
 
     protected MvcTestResult send(String method, String uri, LoginMember as, String body) {

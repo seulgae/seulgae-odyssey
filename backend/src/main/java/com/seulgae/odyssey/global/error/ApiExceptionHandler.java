@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  * 프론트엔드는 detail 을 그대로 사용자에게 보여준다.
  *
  * @author seulgae
- * @version 1.2, 403(ForbiddenException) 응답 추가
+ * @version 1.3, DB 제약 위반(동시 요청) 409 응답 추가
  * @see org.springframework.http.ProblemDetail
  */
 @RestControllerAdvice
@@ -52,6 +52,17 @@ public class ApiExceptionHandler {
     @ExceptionHandler(ConflictException.class)
     public ProblemDetail handleConflict(ConflictException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    /**
+     * 동시 요청 등으로 DB 고유 제약에 걸림 → 409. (예: 같은 공고를 두 번 누름)
+     *
+     * @param e (org.springframework.dao.DataIntegrityViolationException) 발생한 예외
+     * @return 409 ProblemDetail
+     */
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    public ProblemDetail handleDataIntegrity(org.springframework.dao.DataIntegrityViolationException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "이미 처리된 요청입니다. 화면을 새로고침해 주세요.");
     }
 
     /**

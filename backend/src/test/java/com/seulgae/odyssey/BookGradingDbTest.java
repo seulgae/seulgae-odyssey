@@ -15,7 +15,7 @@ import tools.jackson.databind.json.JsonMapper;
  * @version 1.0, 문제집 서재
  * @see com.seulgae.odyssey.book.service.BookGradingService
  */
-class BookGradingDbTest extends BookDbTestBase {
+class BookGradingDbTest extends DbTestBase {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 

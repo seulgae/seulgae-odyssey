@@ -18,7 +18,7 @@ public record JobApplicationRequestDTO(
         @NotBlank(message = "회사 이름을 입력해 주세요.")
         @Size(max = 100, message = "회사 이름은 100자 이하입니다.")
         String companyName,
-        @Size(max = 100, message = "포지션은 100자 이하입니다.")
+        @Size(max = 200, message = "포지션은 200자 이하입니다.")
         String positionTitle,
         JobApplicationStatus status,
         @Size(max = 50, message = "지원 경로는 50자 이하입니다.")

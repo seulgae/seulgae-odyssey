@@ -51,6 +51,7 @@ export default function JobCard({ job, onEdit, onStatusChange }) {
       <Stack direction="row" spacing={1} sx={{ mt: 1.5, alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
         <JobStatusChip status={job.status} onChange={(status) => onStatusChange(job, status)} />
         {deadline && <Chip size="small" variant="outlined" color={deadline.color} label={`마감 ${deadline.label}`} />}
+        {job.jobPostingId != null && <Chip size="small" label="공고" />}
         {job.appliedDate && (
           <Typography variant="caption" color="text.secondary" sx={{ ml: 'auto !important' }}>
             {formatDate(job.appliedDate)} 지원

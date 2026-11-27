@@ -57,3 +57,13 @@ export const submitAnswer = (questionId, body) => apiPut(`/api/v1/books/question
 export const fetchGradingPrompt = (id, chapter) =>
   apiGet(`/api/v1/books/${id}/grading-prompt${chapter ? `?chapter=${chapter}` : ''}`)
 export const applyGrades = (id, rawText) => apiPost(`/api/v1/books/${id}/grades`, { rawText })
+
+// 채용 공고 (공용)
+export const fetchJobPostings = (params) => apiGet(`/api/v1/job-postings?${params}`)
+export const fetchJobFilter = () => apiGet('/api/v1/job-postings/filter')
+export const createJobPrompt = (filter) => apiPost('/api/v1/job-postings/prompt', filter)
+export const previewJobPostings = (rawText) => apiPost('/api/v1/job-postings/preview', { rawText })
+export const importJobPostings = (rawText) => apiPost('/api/v1/job-postings', { rawText })
+export const deleteJobPosting = (id) => apiDelete(`/api/v1/job-postings/${id}`)
+export const applyJobPosting = (id, status) => apiPost(`/api/v1/job-postings/${id}/application`, { status })
+export const unapplyJobPosting = (id) => apiDelete(`/api/v1/job-postings/${id}/application`)
