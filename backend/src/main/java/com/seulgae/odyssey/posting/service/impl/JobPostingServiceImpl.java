@@ -158,11 +158,16 @@ public class JobPostingServiceImpl implements JobPostingService {
                 .findFirst()
                 .orElse(null);
         if (application != null) {
-            application.changeStatus(status);
+            // 직접 넣어 둔 기록: 진행 단계는 그대로 두고, 관심 → 지원 완료로 올리는 것만 반영한다
+            if (application.getStatus() == JobApplicationStatus.INTERESTED
+                    && status == JobApplicationStatus.APPLIED) {
+                application.changeStatus(status);
+            }
         } else {
             application = applicationRepository.save(new JobApplication(memberId, posting.getCompanyName(),
                     posting.getPositionTitle(), status, posting.getSource(), posting.getPostingUrl(),
                     status == JobApplicationStatus.APPLIED ? today() : null, posting.getDeadlineDate(), null));
+            application.markCreatedFromPosting();
         }
         application.linkPosting(postingId);
         return JobPostingCardDTO.of(posting, memberId, application);
@@ -173,6 +178,11 @@ public class JobPostingServiceImpl implements JobPostingService {
     public void unapply(Long memberId, Long postingId) {
         JobApplication application = applicationRepository.findByMemberIdAndJobPostingId(memberId, postingId)
                 .orElseThrow(() -> new NotFoundException("회사 지원 현황에 등록하지 않은 공고입니다."));
+        if (!application.isCreatedFromPosting()) {
+            // 직접 넣어 둔 기록은 지우지 않고 공고와의 연결만 끊는다
+            application.unlinkPosting();
+            return;
+        }
         if (!application.isEarlyStage()) {
             throw new ConflictException("진행 중인 지원은 회사 지원 현황에서 정리해 주세요.");
         }

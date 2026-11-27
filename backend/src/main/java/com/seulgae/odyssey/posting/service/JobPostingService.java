@@ -81,7 +81,8 @@ public interface JobPostingService {
     void delete(Long memberId, Long postingId);
 
     /**
-     * 공고를 내 회사 지원 현황에 등록한다. 같은 링크로 직접 넣은 행이 있으면 그 행을 연결한다.
+     * 공고를 내 회사 지원 현황에 등록한다. 같은 링크로 직접 넣은 행이 있으면 그 행을 연결하고,
+     * 그 행의 진행 단계는 바꾸지 않는다. (관심 → 지원 완료만 반영)
      *
      * @param memberId (Long) 로그인 회원 ID
      * @param postingId (Long) 공고 ID
@@ -92,7 +93,8 @@ public interface JobPostingService {
     JobPostingCardDTO apply(Long memberId, Long postingId, JobApplicationStatus status);
 
     /**
-     * 체크를 푼다. 관심·지원 완료 단계면 연결된 지원 현황을 지우고, 그 뒤 단계면 거절한다.
+     * 체크를 푼다. 직접 넣어 둔 기록이면 연결만 끊는다.
+     * 공고에서 만든 기록이면 관심·지원 완료 단계일 때 지우고, 그 뒤 단계면 거절한다.
      *
      * @param memberId (Long) 로그인 회원 ID
      * @param postingId (Long) 공고 ID

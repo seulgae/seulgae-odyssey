@@ -85,6 +85,42 @@ class JobPostingApplyDbTest extends DbTestBase {
     }
 
     @Test
+    void linkingKeepsProgressedStatusAndUncheckOnlyUnlinks() {
+        LoginMember me = signup("apply_a3");
+        assertThat(send("POST", "/api/v1/job-applications", me,
+                "{\"companyName\":\"Zr 면접중\",\"postingUrl\":\"https://zr-progressed.example/j/9\","
+                        + "\"status\":\"INTERVIEW\",\"memo\":\"2차 면접 준비\"}")).hasStatus(201);
+        long id = createPosting(me, "Zr 면접중", "https://zr-progressed.example/j/9", null);
+
+        MvcTestResult applied = apply(me, id, "INTERESTED");
+
+        assertThat(json(applied).get("applicationStatus").asString()).isEqualTo("INTERVIEW");
+        assertThat(myApplication(me, "Zr 면접중").get("status").asString()).isEqualTo("INTERVIEW");
+        assertThat(send("DELETE", "/api/v1/job-postings/" + id + "/application", me, null)).hasStatus(204);
+        JsonNode kept = myApplication(me, "Zr 면접중");
+        assertThat(kept).isNotNull();
+        assertThat(kept.get("memo").asString()).isEqualTo("2차 면접 준비");
+        assertThat(kept.get("jobPostingId").isNull()).isTrue();
+    }
+
+    @Test
+    void uncheckLinkedManualRowUnlinksOnly() {
+        LoginMember me = signup("apply_a4");
+        assertThat(send("POST", "/api/v1/job-applications", me,
+                "{\"companyName\":\"Zr 내기록\",\"postingUrl\":\"https://zr-mine.example/j/1\","
+                        + "\"status\":\"INTERESTED\",\"memo\":\"직접 적은 메모\"}")).hasStatus(201);
+        long id = createPosting(me, "Zr 내기록", "https://zr-mine.example/j/1", null);
+        apply(me, id, "APPLIED");
+
+        assertThat(send("DELETE", "/api/v1/job-postings/" + id + "/application", me, null)).hasStatus(204);
+
+        JsonNode kept = myApplication(me, "Zr 내기록");
+        assertThat(kept).isNotNull();
+        assertThat(kept.get("memo").asString()).isEqualTo("직접 적은 메모");
+        assertThat(card(me, "Zr 내기록").get("applicationId").isNull()).isTrue();
+    }
+
+    @Test
     void uncheckDeletesEarlyStage() {
         LoginMember me = signup("apply_b1");
         long id = createPosting(me, "Zr 해제", "https://zr-uncheck.example/1", null);

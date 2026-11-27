@@ -59,6 +59,9 @@ public class JobApplication extends BaseTimeEntity {
     @Column(name = "job_posting_id")
     private Long jobPostingId;
 
+    @Column(name = "created_from_posting", nullable = false)
+    private boolean createdFromPosting;
+
     protected JobApplication() {
     }
 
@@ -115,6 +118,20 @@ public class JobApplication extends BaseTimeEntity {
     }
 
     /**
+     * 공고에서 새로 만든 행으로 표시한다. (체크 해제 시 삭제 대상)
+     */
+    public void markCreatedFromPosting() {
+        this.createdFromPosting = true;
+    }
+
+    /**
+     * 공고와의 연결만 끊는다. (직접 넣어 둔 기록은 지우지 않는다)
+     */
+    public void unlinkPosting() {
+        this.jobPostingId = null;
+    }
+
+    /**
      * 공고에서 등록한 뒤 아직 진행이 없는 단계(관심·지원 완료)인지 확인한다. 이 단계에서만 체크 해제로 지울 수 있다.
      *
      * @return 관심 또는 지원 완료면 true
@@ -165,5 +182,9 @@ public class JobApplication extends BaseTimeEntity {
 
     public Long getJobPostingId() {
         return jobPostingId;
+    }
+
+    public boolean isCreatedFromPosting() {
+        return createdFromPosting;
     }
 }
