@@ -5,13 +5,12 @@ import Box from '@mui/material/Box'
 import IconButton from '@mui/material/IconButton'
 import Toolbar from '@mui/material/Toolbar'
 import { alpha } from '@mui/material/styles'
-import { Link as RouterLink, Outlet, useLocation } from 'react-router-dom'
+import { Link as RouterLink, Outlet } from 'react-router-dom'
 import { tokens } from '../../app/theme.js'
 import Logo from '../common/Logo.jsx'
 import MobileNav from './MobileNav.jsx'
 import Sidebar from './Sidebar.jsx'
 import UserMenu from './UserMenu.jsx'
-import { isActivePath, navItems } from './navItems.js'
 
 /**
  * 상단 헤더와 페이지별로 선택된 메뉴를 표시하는 공통 레이아웃.
@@ -23,8 +22,6 @@ import { isActivePath, navItems } from './navItems.js'
  */
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(true)
-  const { pathname } = useLocation()
-  const currentPage = navItems.find(({ path }) => isActivePath(path, pathname))
 
   return (
     <Box sx={{ minHeight: '100%', bgcolor: 'background.paper' }}>
@@ -45,7 +42,7 @@ export default function AppLayout() {
             aria-label="홈으로 이동"
             sx={{ textDecoration: 'none', minWidth: { md: tokens.sidebarWidth - 40 }, flexShrink: 0 }}
           >
-            <Logo page={currentPage?.label} size={{ xs: 'clamp(14px, 4vw, 18px)', md: 20 }} />
+            <Logo />
           </Box>
           <IconButton
             onClick={() => setSidebarOpen((open) => !open)}

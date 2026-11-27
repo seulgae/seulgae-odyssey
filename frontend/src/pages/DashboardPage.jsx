@@ -1,5 +1,4 @@
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded'
-import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined'
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined'
 import WorkOutlineOutlined from '@mui/icons-material/WorkOutlineOutlined'

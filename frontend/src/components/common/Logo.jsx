@@ -1,20 +1,31 @@
 import Typography from '@mui/material/Typography'
-import { tokens } from '../../app/theme.js'
+import { useLocation } from 'react-router-dom'
+import { isActivePath, navItems } from '../layout/navItems.js'
 
 /**
  * 현재 페이지 이름을 함수 인자처럼 보여주는 워드마크.
  * @author seulgae
- * @version 1.0, 페이지 이름을 괄호 안에 표시
+ * @version 1.0, 상단과 인증 팝업에 같은 페이지 이름과 글꼴 적용
  * @see AppLayout
  */
-export default function Logo({ page = '홈', size = 22, color = 'text.primary' }) {
+export default function Logo({ color = 'text.primary', accent = 'primary.main' }) {
+  const { pathname } = useLocation()
+  const page = navItems.find(({ path }) => isActivePath(path, pathname))?.label ?? '홈'
+
   return (
     <Typography
       component="span"
-      sx={{ fontFamily: tokens.fontMono, fontWeight: 700, fontSize: size, color, letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}
+      sx={{
+        fontWeight: 750,
+        fontSize: { xs: 'clamp(14px, 4vw, 18px)', md: 20 },
+        lineHeight: 1.2,
+        letterSpacing: '-0.015em',
+        color,
+      }}
     >
       odyssey
-      <Typography component="span" sx={{ font: 'inherit', color: 'primary.main' }}>
+      <wbr />
+      <Typography component="span" sx={{ font: 'inherit', color: accent }}>
         ({page})
       </Typography>
       ;
