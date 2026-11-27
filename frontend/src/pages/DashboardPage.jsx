@@ -13,6 +13,7 @@ import { Link as RouterLink } from 'react-router-dom'
 import { fetchDashboard, setTodoCompleted } from '../api/odyssey.js'
 import { tokens } from '../app/theme.js'
 import { useAuth } from '../auth/authContext.js'
+import DashboardAdvice from '../features/advice/DashboardAdvice.jsx'
 import EmptyState from '../components/common/EmptyState.jsx'
 import LoadState from '../components/common/LoadState.jsx'
 import SummaryCard from '../components/common/SummaryCard.jsx'
@@ -63,11 +64,11 @@ function Section({ title, to, children }) {
 /**
  * 오늘의 할 일과 학습 진도, 지원 현황을 한눈에 보여준다.
  * @author seulgae
- * @version 1.0, 한글 본문과 상태 설명의 글꼴 및 행간 개선
+ * @version 1.0, 날짜 아래에 한국어 명언 표시
  * @see SummaryCard
  */
 export default function DashboardPage() {
-  const { member, openLogin } = useAuth()
+  const { openLogin } = useAuth()
   const { data, error, loading, reload, isGuest } = useMemberData(fetchDashboard, EMPTY_DASHBOARD)
   const guestAction = isGuest ? <Button variant="outlined" size="small" onClick={openLogin}>로그인하고 시작하기</Button> : null
 
@@ -88,12 +89,10 @@ export default function DashboardPage() {
       '& .MuiTypography-caption': { fontSize: '0.875rem', lineHeight: 1.5 },
     }}>
       <Box>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" component="h1" color="text.secondary">
           {formatToday()}
         </Typography>
-        <Typography variant="h5" component="h1" sx={{ mt: 0.25 }}>
-          {isGuest ? '오늘도 한 걸음씩' : `${member?.nickname}님, 오늘도 한 걸음씩`}
-        </Typography>
+        <DashboardAdvice />
       </Box>
 
       {isGuest && (
