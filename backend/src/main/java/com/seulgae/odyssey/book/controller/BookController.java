@@ -2,6 +2,7 @@ package com.seulgae.odyssey.book.controller;
 
 import java.util.Map;
 
+import com.seulgae.odyssey.book.dto.AnswerRequestDTO;
 import com.seulgae.odyssey.book.dto.BookCardDTO;
 import com.seulgae.odyssey.book.dto.BookCreateResultDTO;
 import com.seulgae.odyssey.book.dto.BookDetailDTO;
@@ -10,8 +11,11 @@ import com.seulgae.odyssey.book.dto.BookMarkdownRequestDTO;
 import com.seulgae.odyssey.book.dto.BookPageDTO;
 import com.seulgae.odyssey.book.dto.BookPreviewDTO;
 import com.seulgae.odyssey.book.dto.ChapterViewDTO;
+import com.seulgae.odyssey.book.dto.MyAnswerDTO;
+import com.seulgae.odyssey.book.dto.UnsubscribeResultDTO;
 import com.seulgae.odyssey.book.entity.BookCategory;
 import com.seulgae.odyssey.book.service.BookService;
+import com.seulgae.odyssey.book.service.BookSubscriptionService;
 import com.seulgae.odyssey.global.security.LoginMember;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -21,6 +25,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -39,9 +44,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class BookController {
 
     private final BookService bookService;
+    private final BookSubscriptionService subscriptionService;
 
-    public BookController(BookService bookService) {
+    public BookController(BookService bookService, BookSubscriptionService subscriptionService) {
         this.bookService = bookService;
+        this.subscriptionService = subscriptionService;
     }
 
     /**
@@ -149,5 +156,43 @@ public class BookController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@AuthenticationPrincipal LoginMember me, @PathVariable Long bookId) {
         bookService.delete(me.memberId(), bookId);
+    }
+
+    /**
+     * 구독 (학습 진도가 함께 생긴다).
+     *
+     * @param me (LoginMember) 로그인 회원
+     * @param bookId (Long) 책 ID
+     * @return 구독 후 표지
+     */
+    @PostMapping("/{bookId}/subscription")
+    public BookCardDTO subscribe(@AuthenticationPrincipal LoginMember me, @PathVariable Long bookId) {
+        return subscriptionService.subscribe(me.memberId(), bookId);
+    }
+
+    /**
+     * 구독 취소 (학습 진도·답안·채점 기록 삭제).
+     *
+     * @param me (LoginMember) 로그인 회원
+     * @param bookId (Long) 책 ID
+     * @return 책까지 지워졌는지
+     */
+    @DeleteMapping("/{bookId}/subscription")
+    public UnsubscribeResultDTO unsubscribe(@AuthenticationPrincipal LoginMember me, @PathVariable Long bookId) {
+        return subscriptionService.unsubscribe(me.memberId(), bookId);
+    }
+
+    /**
+     * 답 제출 (다시 내면 덮어씀).
+     *
+     * @param me (LoginMember) 로그인 회원
+     * @param questionId (Long) 문제 ID
+     * @param request (AnswerRequestDTO) 객관식 번호 또는 서술형 답안
+     * @return 내 답안
+     */
+    @PutMapping("/questions/{questionId}/answer")
+    public MyAnswerDTO submit(@AuthenticationPrincipal LoginMember me, @PathVariable Long questionId,
+                              @Valid @RequestBody AnswerRequestDTO request) {
+        return subscriptionService.submit(me.memberId(), questionId, request);
     }
 }

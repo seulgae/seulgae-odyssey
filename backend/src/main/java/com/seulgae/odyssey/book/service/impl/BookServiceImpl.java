@@ -35,6 +35,7 @@ import com.seulgae.odyssey.book.repository.BookQuestionRepository;
 import com.seulgae.odyssey.book.repository.BookRepository;
 import com.seulgae.odyssey.book.repository.BookSubscriptionRepository;
 import com.seulgae.odyssey.book.service.BookService;
+import com.seulgae.odyssey.book.service.BookSubscriptionService;
 import com.seulgae.odyssey.global.error.ForbiddenException;
 import com.seulgae.odyssey.global.error.InvalidRequestException;
 import com.seulgae.odyssey.global.error.NotFoundException;
@@ -68,12 +69,14 @@ public class BookServiceImpl implements BookService {
     private final BookAnswerRepository answerRepository;
     private final StudyRepository studyRepository;
     private final BookMarkdownParser parser;
+    private final BookSubscriptionService subscriptionService;
     private final String prompt;
 
     public BookServiceImpl(BookRepository bookRepository, BookChapterRepository chapterRepository,
                            BookQuestionRepository questionRepository,
                            BookSubscriptionRepository subscriptionRepository, BookAnswerRepository answerRepository,
-                           StudyRepository studyRepository, BookMarkdownParser parser) {
+                           StudyRepository studyRepository, BookMarkdownParser parser,
+                           BookSubscriptionService subscriptionService) {
         this.bookRepository = bookRepository;
         this.chapterRepository = chapterRepository;
         this.questionRepository = questionRepository;
@@ -81,6 +84,7 @@ public class BookServiceImpl implements BookService {
         this.answerRepository = answerRepository;
         this.studyRepository = studyRepository;
         this.parser = parser;
+        this.subscriptionService = subscriptionService;
         this.prompt = loadPrompt();
     }
 
@@ -112,6 +116,9 @@ public class BookServiceImpl implements BookService {
             }
         }
         book.replaceCounts(parsed.chapters().size(), questionSeq);
+        if (subscribe) {
+            subscriptionService.subscribe(memberId, book.getId());
+        }
         return new BookCreateResultDTO(book.getId());
     }
 
