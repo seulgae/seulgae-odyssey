@@ -108,9 +108,16 @@ class BookFlowDbTest extends BookDbTestBase {
         createBook(me, "Wq 100% 정리", "LEARNING", false);
         createBook(me, "Wq 100 정리", "LEARNING", false);
 
-        JsonNode found = json(get("/api/v1/books?scope=mine&q=100%25", me));
+        // URL 문자열에 %25 를 직접 쓰면 MockMvc 가 한 번 더 인코딩하므로 파라미터로 넘긴다
+        JsonNode percent = json(mvc.get().uri("/api/v1/books").param("scope", "mine").param("q", "100%")
+                .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(me))
+                .exchange());
+        JsonNode underscore = json(mvc.get().uri("/api/v1/books").param("scope", "mine").param("q", "_")
+                .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(me))
+                .exchange());
 
-        assertThat(found.get("totalElements").asLong()).isEqualTo(1);
+        assertThat(percent.get("totalElements").asLong()).isEqualTo(1);
+        assertThat(underscore.get("totalElements").asLong()).isZero();
     }
 
     @Test
