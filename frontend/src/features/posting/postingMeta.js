@@ -21,7 +21,7 @@ export const COMPANY_TYPE = {
   FOREIGN: '외국계',
 }
 
-export const RATING_OPTIONS = ['', '3.0', '3.5', '4.0', '4.5']
+export const RATING_OPTIONS = ['', '2.0', '2.5', '3.0', '3.5', '4.0', '4.5']
 export const EMPLOYEE_OPTIONS = ['', '10', '50', '100', '300', '1000']
 
 export const POSTING_SORT = [
