@@ -10,6 +10,7 @@ import LoginModal from '../features/auth/LoginModal.jsx'
 import BookReaderPage from '../pages/BookReaderPage.jsx'
 import BooksPage from '../pages/BooksPage.jsx'
 import DashboardPage from '../pages/DashboardPage.jsx'
+import JobPostingsPage from '../pages/JobPostingsPage.jsx'
 import JobsPage from '../pages/JobsPage.jsx'
 import StudiesPage from '../pages/StudiesPage.jsx'
 import TodosPage from '../pages/TodosPage.jsx'
@@ -36,6 +37,7 @@ function AppRoutes() {
           <Route path="books" element={<BooksPage />} />
           <Route path="books/:bookId" element={<BookReaderPage />} />
           <Route path="studies" element={<StudiesPage />} />
+          <Route path="postings" element={<JobPostingsPage />} />
           <Route path="jobs" element={<JobsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
