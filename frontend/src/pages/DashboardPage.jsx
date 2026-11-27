@@ -20,7 +20,7 @@ import { ACTIVE_JOB_STATUSES, JOB_STATUS, JOB_STATUS_KEYS } from '../features/jo
 import JobStatusChip from '../features/job/JobStatusChip.jsx'
 import TodoItem from '../features/todo/TodoItem.jsx'
 import useMemberData from '../hooks/useMemberData.js'
-import { formatDate, formatToday } from '../utils/date.js'
+import { formatDate } from '../utils/date.js'
 
 // 로그인 전(둘러보기)에 보여줄 빈 대시보드
 const EMPTY_DASHBOARD = {
@@ -63,11 +63,11 @@ function Section({ title, to, children }) {
 /**
  * 오늘의 할 일과 학습 진도, 지원 현황을 한눈에 보여준다.
  * @author seulgae
- * @version 1.0, 한글 본문과 상태 설명의 글꼴 및 행간 개선
+ * @version 1.0, 상단 날짜와 명언 영역 제거
  * @see SummaryCard
  */
 export default function DashboardPage() {
-  const { member, openLogin } = useAuth()
+  const { openLogin } = useAuth()
   const { data, error, loading, reload, isGuest } = useMemberData(fetchDashboard, EMPTY_DASHBOARD)
   const guestAction = isGuest ? <Button variant="outlined" size="small" onClick={openLogin}>로그인하고 시작하기</Button> : null
 
@@ -87,15 +87,6 @@ export default function DashboardPage() {
       '& .MuiTypography-body2': { fontSize: '0.9375rem', lineHeight: 1.6 },
       '& .MuiTypography-caption': { fontSize: '0.875rem', lineHeight: 1.5 },
     }}>
-      <Box>
-        <Typography variant="body2" color="text.secondary">
-          {formatToday()}
-        </Typography>
-        <Typography variant="h5" component="h1" sx={{ mt: 0.25 }}>
-          {isGuest ? '오늘도 한 걸음씩' : `${member?.nickname}님, 오늘도 한 걸음씩`}
-        </Typography>
-      </Box>
-
       {isGuest && (
         <Card sx={{ p: { xs: 2, md: 2.5 }, display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap',
           bgcolor: alpha(tokens.accent, 0.06), borderColor: alpha(tokens.accent, 0.25) }}>
