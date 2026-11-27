@@ -1,9 +1,0 @@
-[Unit]
-Description=Check for a successful Seulgae Odyssey main build
-
-[Timer]
-OnBootSec=2min
-OnUnitInactiveSec=2min
-
-[Install]
-WantedBy=timers.target

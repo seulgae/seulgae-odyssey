@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import LogoutOutlined from '@mui/icons-material/LogoutOutlined'
 import Avatar from '@mui/material/Avatar'
+import Button from '@mui/material/Button'
 import Box from '@mui/material/Box'
 import ButtonBase from '@mui/material/ButtonBase'
 import Divider from '@mui/material/Divider'
@@ -13,9 +14,18 @@ import { tokens } from '../../app/theme.js'
 import { useAuth } from '../../auth/authContext.js'
 
 export default function UserMenu() {
-  const { member, logout } = useAuth()
+  const { member, logout, isMember, openLogin } = useAuth()
   const [anchor, setAnchor] = useState(null)
   const initial = member?.nickname?.slice(0, 1) ?? '?'
+
+  // 로그인 전(둘러보기)에는 내 메뉴 대신 로그인 버튼
+  if (!isMember) {
+    return (
+      <Button variant="contained" size="small" onClick={openLogin}>
+        로그인
+      </Button>
+    )
+  }
 
   return (
     <>

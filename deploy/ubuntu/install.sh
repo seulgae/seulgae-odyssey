@@ -9,6 +9,8 @@ readonly config_dir=/etc/odyssey
 readonly postgres=postgres-postgres-1
 readonly github_repo_api=https://api.github.com/repos/seulgae/seulgae-odyssey
 install -d -m 0700 "$config_dir"
+apt-get update
+apt-get install -y gh jq curl openssl
 
 github_status() {
     printf 'Authorization: Bearer %s\n' "$github_token" |
@@ -42,14 +44,6 @@ if [[ ! -s $config_dir/github-token ]]; then
     done
 fi
 
-# 새 Nginx 설치에서는 패키지 기본 사이트가 모든 인터페이스의 80 포트를 열지 않게 한다.
-if ! command -v nginx >/dev/null && [[ ! -e /etc/nginx/sites-enabled/default && ! -L /etc/nginx/sites-enabled/default ]]; then
-    install -d -m 0755 /etc/nginx/sites-enabled
-    ln -s /dev/null /etc/nginx/sites-enabled/default
-fi
-apt-get update
-apt-get install -y openjdk-17-jre-headless nginx gh jq curl openssl
-
 if [[ ! -s $config_dir/odyssey.env ]]; then
     db_admin=$(docker exec "$postgres" printenv POSTGRES_USER)
     psql=(docker exec -i "$postgres" psql -X -v ON_ERROR_STOP=1 -U "$db_admin")
@@ -77,17 +71,4 @@ if [[ ! -s $config_dir/odyssey.env ]]; then
     mv -Tf "$config_dir/.odyssey.env.pending" "$config_dir/odyssey.env"
 fi
 
-if ! id odyssey >/dev/null 2>&1; then
-    useradd --system --user-group --no-create-home --shell /usr/sbin/nologin odyssey
-fi
-install -d -m 0755 /srv/odyssey /srv/odyssey/releases /usr/local/lib/odyssey
-install -m 0755 odyssey-deploy.sh /usr/local/lib/odyssey/odyssey-deploy.sh
-install -m 0644 odyssey.service odyssey-deploy.service odyssey-deploy.timer /etc/systemd/system/
-install -m 0644 nginx-odyssey.conf /etc/nginx/conf.d/odyssey.conf
-nginx -t
-systemctl enable --now nginx
-systemctl reload nginx
-systemctl daemon-reload
-systemctl enable odyssey.service
-
-echo "Installation complete. Start odyssey-deploy.service after the first main build succeeds."
+echo 'Odyssey configuration is ready. Run install-images.sh after the main build succeeds.'

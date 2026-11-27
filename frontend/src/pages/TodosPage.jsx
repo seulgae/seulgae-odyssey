@@ -9,7 +9,9 @@ import LoadState from '../components/common/LoadState.jsx'
 import PageHeader from '../components/common/PageHeader.jsx'
 import TodoFormDialog from '../features/todo/TodoFormDialog.jsx'
 import TodoItem from '../features/todo/TodoItem.jsx'
-import useApiData from '../hooks/useApiData.js'
+import Button from '@mui/material/Button'
+import { useAuth } from '../auth/authContext.js'
+import useMemberData from '../hooks/useMemberData.js'
 
 const FILTERS = {
   open: { label: '진행 중', match: (todo) => !todo.completed },
@@ -17,8 +19,12 @@ const FILTERS = {
   all: { label: '전체', match: () => true },
 }
 
+// 로그인 전(둘러보기)에는 서버에 요청하지 않고 빈 목록을 보여준다.
+const EMPTY_LIST = []
+
 export default function TodosPage() {
-  const { data, error, loading, reload } = useApiData(fetchTodos)
+  const { requireLogin, openLogin } = useAuth()
+  const { data, error, loading, reload, isGuest } = useMemberData(fetchTodos, EMPTY_LIST)
   const [filter, setFilter] = useState('open')
   const [editing, setEditing] = useState(null) // null: 닫힘, {}: 새로 추가, todo: 수정
 
@@ -51,7 +57,7 @@ export default function TodosPage() {
         title="해야 할 일"
         description="마감일이 가까운 순서로 보여줍니다."
         addLabel="할 일 추가"
-        onAdd={() => setEditing({})}
+        onAdd={() => requireLogin() && setEditing({})}
       />
 
       <Tabs value={filter} onChange={(_, value) => setFilter(value)} sx={{ mb: 2 }}>
@@ -67,8 +73,9 @@ export default function TodosPage() {
           {todos.length === 0 ? (
             <EmptyState
               icon={TaskAltOutlined}
-              title={filter === 'done' ? '완료한 할 일이 없어요' : '할 일이 없어요'}
-              description={filter === 'done' ? undefined : '오른쪽 아래 + 버튼으로 추가해 보세요.'}
+              title={isGuest ? '로그인하면 내 할 일을 기록할 수 있어요' : filter === 'done' ? '완료한 할 일이 없어요' : '할 일이 없어요'}
+              description={isGuest || filter === 'done' ? undefined : '오른쪽 아래 + 버튼으로 추가해 보세요.'}
+              action={isGuest ? <Button variant="contained" onClick={openLogin}>로그인하고 시작하기</Button> : null}
             />
           ) : (
             todos.map((todo) => <TodoItem key={todo.id} todo={todo} onToggle={toggle} onEdit={setEditing} />)

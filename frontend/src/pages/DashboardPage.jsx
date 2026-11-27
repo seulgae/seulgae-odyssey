@@ -19,8 +19,18 @@ import SummaryCard from '../components/common/SummaryCard.jsx'
 import { ACTIVE_JOB_STATUSES, JOB_STATUS, JOB_STATUS_KEYS } from '../features/job/jobMeta.js'
 import JobStatusChip from '../features/job/JobStatusChip.jsx'
 import TodoItem from '../features/todo/TodoItem.jsx'
-import useApiData from '../hooks/useApiData.js'
+import useMemberData from '../hooks/useMemberData.js'
 import { formatDate, formatToday } from '../utils/date.js'
+
+// 로그인 전(둘러보기)에 보여줄 빈 대시보드
+const EMPTY_DASHBOARD = {
+  todo: { openCount: 0, dueTodayCount: 0, overdueCount: 0, completedCount: 0 },
+  upcomingTodos: [],
+  study: { totalCount: 0, inProgressCount: 0, completedCount: 0, averageProgress: 0 },
+  activeStudies: [],
+  jobStatusCounts: {},
+  recentJobApplications: [],
+}
 
 function Section({ title, to, children }) {
   return (
@@ -45,8 +55,9 @@ function Section({ title, to, children }) {
 }
 
 export default function DashboardPage() {
-  const { member } = useAuth()
-  const { data, error, loading, reload } = useApiData(fetchDashboard)
+  const { member, openLogin } = useAuth()
+  const { data, error, loading, reload, isGuest } = useMemberData(fetchDashboard, EMPTY_DASHBOARD)
+  const guestAction = isGuest ? <Button variant="outlined" size="small" onClick={openLogin}>로그인하고 시작하기</Button> : null
 
   const toggleTodo = async (todo, completed) => {
     await setTodoCompleted(todo.id, completed)
@@ -64,9 +75,22 @@ export default function DashboardPage() {
           {formatToday()}
         </Typography>
         <Typography variant="h5" component="h1" sx={{ mt: 0.25 }}>
-          {member?.nickname}님, 오늘도 한 걸음씩
+          {isGuest ? '오늘도 한 걸음씩' : `${member?.nickname}님, 오늘도 한 걸음씩`}
         </Typography>
       </Box>
+
+      {isGuest && (
+        <Card sx={{ p: { xs: 2, md: 2.5 }, display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap',
+          bgcolor: alpha(tokens.accent, 0.06), borderColor: alpha(tokens.accent, 0.25) }}>
+          <Box sx={{ flex: 1, minWidth: 200 }}>
+            <Typography sx={{ fontWeight: 700 }}>둘러보는 중이에요</Typography>
+            <Typography variant="body2" color="text.secondary">
+              로그인하면 할 일·학습 진도·지원 현황이 여기에 모여요.
+            </Typography>
+          </Box>
+          <Button variant="contained" onClick={openLogin}>로그인</Button>
+        </Card>
+      )}
 
       <LoadState loading={loading} error={error} data={data} onRetry={reload} />
 
@@ -112,7 +136,7 @@ export default function DashboardPage() {
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '7fr 5fr' }, gap: { xs: 2, md: 2.5 } }}>
             <Section title="다가오는 할 일" to="/todos">
               {data.upcomingTodos.length === 0 ? (
-                <EmptyState compact icon={TaskAltOutlined} title="남은 할 일이 없어요" />
+                <EmptyState compact icon={TaskAltOutlined} title={isGuest ? '로그인하면 내 할 일이 여기에 보여요' : '남은 할 일이 없어요'} action={guestAction} />
               ) : (
                 data.upcomingTodos.map((todo) => <TodoItem key={todo.id} todo={todo} onToggle={toggleTodo} />)
               )}
@@ -120,7 +144,7 @@ export default function DashboardPage() {
 
             <Section title="진행 중인 학습" to="/studies">
               {data.activeStudies.length === 0 ? (
-                <EmptyState compact icon={MenuBookOutlined} title="진행 중인 학습이 없어요" />
+                <EmptyState compact icon={MenuBookOutlined} title={isGuest ? '로그인하면 학습 진도가 여기에 보여요' : '진행 중인 학습이 없어요'} />
               ) : (
                 <Stack spacing={2} sx={{ pt: 0.5 }}>
                   {data.activeStudies.map((study) => (
@@ -171,7 +195,7 @@ export default function DashboardPage() {
               ))}
             </Box>
             {data.recentJobApplications.length === 0 ? (
-              <EmptyState compact icon={WorkOutlineOutlined} title="아직 기록한 지원 내역이 없어요" />
+              <EmptyState compact icon={WorkOutlineOutlined} title={isGuest ? '로그인하면 지원 현황이 여기에 보여요' : '아직 기록한 지원 내역이 없어요'} />
             ) : (
               <Stack divider={<Box sx={{ borderBottom: `1px solid ${tokens.line}` }} />}>
                 {data.recentJobApplications.map((job) => (
