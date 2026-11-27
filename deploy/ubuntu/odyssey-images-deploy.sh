@@ -2,8 +2,9 @@
 set -euo pipefail
 
 readonly repo=seulgae/seulgae-odyssey
-readonly base=/srv/odyssey/images
-readonly compose_file=/usr/local/lib/odyssey/compose.images.yml
+readonly app_dir=/opt/homeserver/apps/seulgae-odyssey
+readonly base=$app_dir/images
+readonly compose_file=$app_dir/compose.images.yml
 export GH_TOKEN
 GH_TOKEN=$(<"${CREDENTIALS_DIRECTORY:?}/github-token")
 [[ -n $GH_TOKEN ]]

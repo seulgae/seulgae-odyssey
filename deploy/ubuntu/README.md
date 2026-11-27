@@ -21,7 +21,9 @@ sudo systemctl enable --now odyssey-images-deploy.timer
 sudo systemctl disable --now odyssey-deploy.timer odyssey.service
 ```
 
-Docker 배포에 실패하면 직전에 확인된 이미지로 복구하고 해당 SHA의 자동 재시도를 멈춘다. 로그는 `journalctl -u odyssey-images-deploy.service`, 컨테이너 상태는 `docker ps --filter label=com.docker.compose.project=odyssey`에서 확인한다. 서버 설정만 수정해서 같은 SHA를 다시 배포할 때는 `sudo rm -f /srv/odyssey/images/failed-sha` 후 배포 서비스를 시작한다.
+Compose 파일과 배포 스크립트는 `/opt/homeserver/apps/seulgae-odyssey`에 설치한다. 서버에 이전 경로의 이미지 배포를 설치한 상태라면 최신 설치 파일을 복사하고 `sudo bash install-images.sh`를 다시 실행한다. 설치기는 타이머를 잠시 멈추고 기존 배포 상태를 복사한 뒤 새 경로에서 배포 서비스와 헬스 체크를 실행한다. 실패하면 기존 서비스 정의를 복원한다. DB 접속 설정과 토큰은 `/etc/odyssey`에서 읽는다.
+
+Docker 배포에 실패하면 직전에 확인된 이미지로 복구하고 해당 SHA의 자동 재시도를 멈춘다. 로그는 `journalctl -u odyssey-images-deploy.service`, 컨테이너 상태는 `docker ps --filter label=com.docker.compose.project=odyssey`에서 확인한다. 서버 설정만 수정해서 같은 SHA를 다시 배포할 때는 `sudo rm -f /opt/homeserver/apps/seulgae-odyssey/images/failed-sha` 후 배포 서비스를 시작한다.
 
 호스트 서비스로 전환해야 할 경우 이전 앱 서비스를 시작하고 8443 Funnel의 대상을 `http://127.0.0.1:18083`으로 변경한다. 이미 반영된 Flyway 마이그레이션은 유지되므로 이전 앱의 스키마 호환성을 확인한다.
 
