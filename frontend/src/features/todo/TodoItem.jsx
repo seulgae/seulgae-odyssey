@@ -9,10 +9,13 @@ import { dDay } from '../../utils/date.js'
 import { PRIORITY } from './todoMeta.js'
 
 /**
- * 할 일 한 줄: 왼쪽 내용(누르면 수정 팝업), 오른쪽 큰 체크박스(누르면 바로 완료)
+ * 왼쪽에 할 일 제목과 미리보기를, 오른쪽에 완료 체크박스를 보여준다.
  * 체크박스를 오른쪽에 크게 두어 모바일에서 엄지로 누르기 쉽게 한다.
+ * @author seulgae
+ * @version 1.0, 항목을 누르면 상세 조회 콜백 실행
+ * @see TodoDetailDialog
  */
-export default function TodoItem({ todo, onToggle, onEdit, divider = true }) {
+export default function TodoItem({ todo, onToggle, onOpen, divider = true }) {
   const due = todo.completed ? null : dDay(todo.dueDate)
   const priority = PRIORITY[todo.priority]
 
@@ -29,8 +32,8 @@ export default function TodoItem({ todo, onToggle, onEdit, divider = true }) {
       }}
     >
       <ButtonBase
-        onClick={() => onEdit?.(todo)}
-        disabled={!onEdit}
+        onClick={onOpen}
+        disabled={!onOpen}
         sx={{ flex: 1, minWidth: 0, display: 'block', textAlign: 'left', borderRadius: 1, py: 0.5 }}
       >
         <Typography
