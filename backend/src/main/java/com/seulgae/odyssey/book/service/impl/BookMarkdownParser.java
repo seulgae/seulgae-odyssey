@@ -91,8 +91,42 @@ public class BookMarkdownParser {
         if (md.startsWith("﻿")) {
             md = md.substring(1);
         }
-        return md.replace("\r\n", "\n").replace('\r', '\n');
+        return unwrapOuterFence(md.replace("\r\n", "\n").replace('\r', '\n'));
     }
+
+    /*
+     * GPT 답변을 코드 블록째(````md ... ````) 붙여넣은 경우 바깥 블록을 벗긴다.
+     * 제목(# ) 보다 앞에 md/markdown 블록이 열리고, 같은 표시로 닫히는 마지막 줄이 있을 때만 적용한다.
+     */
+    private static String unwrapOuterFence(String md) {
+        String[] lines = md.split("\n", -1);
+        int open = -1;
+        String marker = null;
+        for (int i = 0; i < lines.length; i++) {
+            String s = lines[i].strip();
+            if (s.startsWith("# ")) {
+                return md;
+            }
+            java.util.regex.Matcher m = OUTER_FENCE.matcher(s);
+            if (m.matches()) {
+                open = i;
+                marker = m.group(1);
+                break;
+            }
+        }
+        if (open < 0) {
+            return md;
+        }
+        for (int j = lines.length - 1; j > open; j--) {
+            if (lines[j].strip().equals(marker)) {
+                return String.join("\n", java.util.Arrays.copyOfRange(lines, open + 1, j)) + "\n";
+            }
+        }
+        return md;
+    }
+
+    private static final java.util.regex.Pattern OUTER_FENCE =
+            java.util.regex.Pattern.compile("^(`{3,}|~{3,})\\s*(?i:md|markdown)\\s*$");
 
     /* 줄 단위 스캐너. 코드 블록(``` 또는 ~~~) 열림 상태를 추적한다. */
     private final class Scan {

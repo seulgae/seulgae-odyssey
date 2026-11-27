@@ -1,0 +1,153 @@
+package com.seulgae.odyssey.book.controller;
+
+import java.util.Map;
+
+import com.seulgae.odyssey.book.dto.BookCardDTO;
+import com.seulgae.odyssey.book.dto.BookCreateResultDTO;
+import com.seulgae.odyssey.book.dto.BookDetailDTO;
+import com.seulgae.odyssey.book.dto.BookInfoRequestDTO;
+import com.seulgae.odyssey.book.dto.BookMarkdownRequestDTO;
+import com.seulgae.odyssey.book.dto.BookPageDTO;
+import com.seulgae.odyssey.book.dto.BookPreviewDTO;
+import com.seulgae.odyssey.book.dto.ChapterViewDTO;
+import com.seulgae.odyssey.book.entity.BookCategory;
+import com.seulgae.odyssey.book.service.BookService;
+import com.seulgae.odyssey.global.security.LoginMember;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * 문제집 서재 API. 모두 로그인이 필요하다.
+ *
+ * @author seulgae
+ * @version 1.0, 문제집 서재
+ * @see com.seulgae.odyssey.book.service.BookService
+ */
+@RestController
+@RequestMapping("/api/v1/books")
+public class BookController {
+
+    private final BookService bookService;
+
+    public BookController(BookService bookService) {
+        this.bookService = bookService;
+    }
+
+    /**
+     * 서재 목록 (12권씩).
+     *
+     * @param me (LoginMember) 로그인 회원
+     * @param q (String) 검색어
+     * @param category (BookCategory) 분야 (없으면 전체)
+     * @param scope (String) all / subscribed / mine
+     * @param sort (String) latest / popular
+     * @param page (int) 페이지 (0부터)
+     * @return 한 페이지
+     */
+    @GetMapping
+    public BookPageDTO list(@AuthenticationPrincipal LoginMember me, @RequestParam(required = false) String q,
+                            @RequestParam(required = false) BookCategory category,
+                            @RequestParam(defaultValue = "all") String scope,
+                            @RequestParam(defaultValue = "latest") String sort,
+                            @RequestParam(defaultValue = "0") int page) {
+        return bookService.list(me.memberId(), q, category, scope, sort, page);
+    }
+
+    /**
+     * GPT에게 줄 "문제집 만들기" 프롬프트.
+     *
+     * @return {"prompt": "..."}
+     */
+    @GetMapping("/prompt")
+    public Map<String, String> prompt() {
+        return Map.of("prompt", bookService.prompt());
+    }
+
+    /**
+     * md 미리보기 (저장하지 않음).
+     *
+     * @param request (BookMarkdownRequestDTO) md
+     * @return 미리보기 (오류 포함)
+     */
+    @PostMapping("/preview")
+    public BookPreviewDTO preview(@Valid @RequestBody BookMarkdownRequestDTO request) {
+        return bookService.preview(request.markdown());
+    }
+
+    /**
+     * md로 문제집을 등록한다.
+     *
+     * @param me (LoginMember) 로그인 회원
+     * @param request (BookMarkdownRequestDTO) md와 바로 구독 여부
+     * @return 새 책 ID
+     */
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public BookCreateResultDTO create(@AuthenticationPrincipal LoginMember me,
+                                      @Valid @RequestBody BookMarkdownRequestDTO request) {
+        return bookService.create(me.memberId(), request.markdown(), request.subscribeOrFalse());
+    }
+
+    /**
+     * 책 정보와 목차.
+     *
+     * @param me (LoginMember) 로그인 회원
+     * @param bookId (Long) 책 ID
+     * @return 책 정보
+     */
+    @GetMapping("/{bookId}")
+    public BookDetailDTO get(@AuthenticationPrincipal LoginMember me, @PathVariable Long bookId) {
+        return bookService.get(me.memberId(), bookId);
+    }
+
+    /**
+     * 챕터 본문·문제·내 답안.
+     *
+     * @param me (LoginMember) 로그인 회원
+     * @param bookId (Long) 책 ID
+     * @param seq (int) 챕터 순번 (1부터)
+     * @return 챕터
+     */
+    @GetMapping("/{bookId}/chapters/{seq}")
+    public ChapterViewDTO chapter(@AuthenticationPrincipal LoginMember me, @PathVariable Long bookId,
+                                  @PathVariable int seq) {
+        return bookService.chapter(me.memberId(), bookId, seq);
+    }
+
+    /**
+     * 제목·설명·태그·숨김 수정 (등록자만).
+     *
+     * @param me (LoginMember) 로그인 회원
+     * @param bookId (Long) 책 ID
+     * @param request (BookInfoRequestDTO) 바꿀 값
+     * @return 바뀐 표지
+     */
+    @PatchMapping("/{bookId}")
+    public BookCardDTO update(@AuthenticationPrincipal LoginMember me, @PathVariable Long bookId,
+                              @Valid @RequestBody BookInfoRequestDTO request) {
+        return bookService.update(me.memberId(), bookId, request);
+    }
+
+    /**
+     * 책 삭제 (등록자만). 구독자가 있으면 숨김으로 처리한다.
+     *
+     * @param me (LoginMember) 로그인 회원
+     * @param bookId (Long) 책 ID
+     */
+    @DeleteMapping("/{bookId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@AuthenticationPrincipal LoginMember me, @PathVariable Long bookId) {
+        bookService.delete(me.memberId(), bookId);
+    }
+}

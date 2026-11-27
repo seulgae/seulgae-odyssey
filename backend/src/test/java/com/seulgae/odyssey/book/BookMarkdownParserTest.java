@@ -223,6 +223,29 @@ class BookMarkdownParserTest {
     }
 
     @Test
+    void outerMarkdownFenceIsUnwrapped() {
+        ParsedBookDTO plain = parser.parse(SAMPLE);
+        ParsedBookDTO wrapped = parser.parse("````md\n" + SAMPLE + "````\n");
+        ParsedBookDTO wrappedWithChatter = parser.parse("여기 문제집입니다.\n\n````markdown\n" + SAMPLE + "````\n즐거운 공부!");
+
+        assertThat(wrapped).isEqualTo(plain);
+        assertThat(wrappedWithChatter).isEqualTo(plain);
+    }
+
+    @Test
+    void promptExampleParsesWithoutErrors() throws Exception {
+        String prompt = new org.springframework.core.io.ClassPathResource("prompts/book.md")
+                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        String example = prompt.substring(prompt.indexOf("````md"));
+
+        ParsedBookDTO book = parser.parse(example);
+
+        assertThat(book.errors()).isEmpty();
+        assertThat(book.chapters()).hasSize(2);
+        assertThat(book.questionCount()).isEqualTo(3);
+    }
+
+    @Test
     void questionBeforeFirstChapterIsError() {
         ParsedBookDTO book = parser.parse("""
                 # 제목
