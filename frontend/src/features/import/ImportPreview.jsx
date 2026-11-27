@@ -20,7 +20,7 @@ function Row({ row }) {
         p: 1.5,
         borderRadius: `${tokens.radiusBlock}px`,
         border: `1px solid ${tokens.line}`,
-        opacity: row.action === 'UNCHANGED' ? 0.6 : 1,
+        opacity: row.action === 'UNCHANGED' || row.action === 'SKIPPED' ? 0.6 : 1,
       }}
     >
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.75 }}>

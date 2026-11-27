@@ -7,6 +7,8 @@ import AuthProvider from '../auth/AuthProvider.jsx'
 import { useAuth } from '../auth/authContext.js'
 import AppLayout from '../components/layout/AppLayout.jsx'
 import LoginModal from '../features/auth/LoginModal.jsx'
+import BookReaderPage from '../pages/BookReaderPage.jsx'
+import BooksPage from '../pages/BooksPage.jsx'
 import DashboardPage from '../pages/DashboardPage.jsx'
 import JobsPage from '../pages/JobsPage.jsx'
 import StudiesPage from '../pages/StudiesPage.jsx'
@@ -31,6 +33,8 @@ function AppRoutes() {
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />
           <Route path="todos" element={<TodosPage />} />
+          <Route path="books" element={<BooksPage />} />
+          <Route path="books/:bookId" element={<BookReaderPage />} />
           <Route path="studies" element={<StudiesPage />} />
           <Route path="jobs" element={<JobsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />

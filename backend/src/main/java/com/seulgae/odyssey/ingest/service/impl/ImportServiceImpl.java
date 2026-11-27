@@ -17,6 +17,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import com.seulgae.odyssey.book.service.BookSubscriptionService;
 import com.seulgae.odyssey.global.error.InvalidRequestException;
 import com.seulgae.odyssey.ingest.dto.ImportChangeDTO;
 import com.seulgae.odyssey.ingest.dto.ImportPayloadDTO;
@@ -51,7 +52,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 같은 항목이 있으면 붙여넣은 값 중 null 이 아닌 값만 덮어쓴다. (UPDATE)
  *
  * @author seulgae
- * @version 1.1, ChatGPT 붙여넣기 (화면별 프롬프트)
+ * @version 1.2, 문제집 구독 학습은 가져오기에서 제외
  * @see com.seulgae.odyssey.ingest.service.ImportService
  */
 @Service
@@ -64,22 +65,26 @@ public class ImportServiceImpl implements ImportService {
     static final String CREATE = "CREATE";
     static final String UPDATE = "UPDATE";
     static final String UNCHANGED = "UNCHANGED";
+    static final String SKIPPED = "SKIPPED";
 
     private final ImportPayloadParser parser;
     private final TodoRepository todoRepository;
     private final StudyRepository studyRepository;
     private final JobApplicationRepository jobApplicationRepository;
     private final ImportHistoryRepository importHistoryRepository;
+    private final BookSubscriptionService bookSubscriptionService;
     private final Map<ImportTarget, String> prompts = new EnumMap<>(ImportTarget.class);
 
     public ImportServiceImpl(ImportPayloadParser parser, TodoRepository todoRepository,
                              StudyRepository studyRepository, JobApplicationRepository jobApplicationRepository,
-                             ImportHistoryRepository importHistoryRepository) {
+                             ImportHistoryRepository importHistoryRepository,
+                             BookSubscriptionService bookSubscriptionService) {
         this.parser = parser;
         this.todoRepository = todoRepository;
         this.studyRepository = studyRepository;
         this.jobApplicationRepository = jobApplicationRepository;
         this.importHistoryRepository = importHistoryRepository;
+        this.bookSubscriptionService = bookSubscriptionService;
         for (ImportTarget target : ImportTarget.values()) {
             prompts.put(target, loadPrompt(target.promptPath()));
         }
@@ -197,6 +202,7 @@ public class ImportServiceImpl implements ImportService {
     private void planStudies(Long memberId, List<StudyImportItemDTO> items, Plan plan) {
         Map<String, Study> byTitle = studyRepository.findByMemberIdOrderByUpdatedAtDesc(memberId).stream()
                 .collect(Collectors.toMap(study -> key(study.getTitle()), Function.identity(), (a, b) -> a));
+        Set<Long> linkedToBook = bookSubscriptionService.bookIdsByStudy(memberId).keySet();
         Set<String> seen = new HashSet<>();
 
         for (int i = 0; i < items.size(); i++) {
@@ -213,6 +219,14 @@ public class ImportServiceImpl implements ImportService {
                 v.error("같은 title 이 두 번 나옵니다: " + title);
             }
             Study existing = title == null ? null : byTitle.get(key(title));
+            if (existing != null && linkedToBook.contains(existing.getId())) {
+                // 문제집 구독 항목은 진도가 제출 기록으로 정해지므로 가져오기로 바꾸지 않는다
+                plan.add(new ImportRowDTO(STUDY, SKIPPED, existing.getTitle(),
+                        fields("title", existing.getTitle(),
+                                "memo", "문제집 구독 항목이라 제외했습니다. 진도는 문제를 풀면 자동으로 바뀝니다."),
+                        List.of()), null);
+                continue;
+            }
 
             Integer total = item.totalAmount() != null ? item.totalAmount()
                     : existing != null ? Integer.valueOf(existing.getTotalAmount()) : null;

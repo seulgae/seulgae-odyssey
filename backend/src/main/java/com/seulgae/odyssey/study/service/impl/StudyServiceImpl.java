@@ -1,7 +1,10 @@
 package com.seulgae.odyssey.study.service.impl;
 
 import java.util.List;
+import java.util.Map;
 
+import com.seulgae.odyssey.book.service.BookSubscriptionService;
+import com.seulgae.odyssey.global.error.ConflictException;
 import com.seulgae.odyssey.global.error.NotFoundException;
 import com.seulgae.odyssey.study.dto.StudyRequestDTO;
 import com.seulgae.odyssey.study.dto.StudyViewDTO;
@@ -13,9 +16,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 학습 진도 서비스 구현.
+ * 문제집을 구독해 생긴 항목은 분량·진도·단위를 직접 바꿀 수 없고, 지우면 구독이 취소된다.
  *
  * @author seulgae
- * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @version 1.1, 문제집 연결 항목 보호
  * @see com.seulgae.odyssey.study.service.StudyService
  */
 @Service
@@ -23,15 +27,18 @@ import org.springframework.transaction.annotation.Transactional;
 public class StudyServiceImpl implements StudyService {
 
     private final StudyRepository studyRepository;
+    private final BookSubscriptionService bookSubscriptionService;
 
-    public StudyServiceImpl(StudyRepository studyRepository) {
+    public StudyServiceImpl(StudyRepository studyRepository, BookSubscriptionService bookSubscriptionService) {
         this.studyRepository = studyRepository;
+        this.bookSubscriptionService = bookSubscriptionService;
     }
 
     @Override
     public List<StudyViewDTO> findAll(Long memberId) {
+        Map<Long, Long> books = bookSubscriptionService.bookIdsByStudy(memberId);
         return studyRepository.findByMemberIdOrderByUpdatedAtDesc(memberId).stream()
-                .map(StudyViewDTO::from).toList();
+                .map(study -> StudyViewDTO.from(study, books.get(study.getId()))).toList();
     }
 
     @Override
@@ -46,15 +53,25 @@ public class StudyServiceImpl implements StudyService {
     @Transactional
     public StudyViewDTO update(Long memberId, Long studyId, StudyRequestDTO r) {
         Study study = get(memberId, studyId);
-        study.update(r.title().strip(), r.category(), r.unit(), r.totalAmount(), r.currentAmountOrZero(),
-                r.startDate(), r.targetDate(), r.memo());
-        return StudyViewDTO.from(study);
+        Long bookId = bookSubscriptionService.bookIdsByStudy(memberId).get(studyId);
+        if (bookId != null) {
+            // 문제집 항목: 분량·진도·단위는 제출 기록으로 정해지므로 그대로 둔다
+            study.update(r.title().strip(), r.category(), study.getUnit(), study.getTotalAmount(),
+                    study.getCurrentAmount(), r.startDate(), r.targetDate(), r.memo());
+        } else {
+            study.update(r.title().strip(), r.category(), r.unit(), r.totalAmount(), r.currentAmountOrZero(),
+                    r.startDate(), r.targetDate(), r.memo());
+        }
+        return StudyViewDTO.from(study, bookId);
     }
 
     @Override
     @Transactional
     public StudyViewDTO changeProgress(Long memberId, Long studyId, int currentAmount) {
         Study study = get(memberId, studyId);
+        if (bookSubscriptionService.bookIdsByStudy(memberId).containsKey(studyId)) {
+            throw new ConflictException("문제집 진도는 문제를 풀면 자동으로 바뀝니다.");
+        }
         study.changeProgress(currentAmount);
         return StudyViewDTO.from(study);
     }
@@ -62,7 +79,10 @@ public class StudyServiceImpl implements StudyService {
     @Override
     @Transactional
     public void delete(Long memberId, Long studyId) {
-        studyRepository.delete(get(memberId, studyId));
+        Study study = get(memberId, studyId);
+        if (!bookSubscriptionService.unsubscribeByStudy(memberId, studyId)) {
+            studyRepository.delete(study);
+        }
     }
 
     private Study get(Long memberId, Long studyId) {

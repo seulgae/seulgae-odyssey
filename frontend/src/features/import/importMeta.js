@@ -12,6 +12,7 @@ export const IMPORT_ACTION = {
   CREATE: { label: '신규', color: 'primary' },
   UPDATE: { label: '수정', color: 'warning' },
   UNCHANGED: { label: '변경 없음', color: 'default' },
+  SKIPPED: { label: '제외', color: 'default' },
 }
 
 const FIELD_LABEL = {

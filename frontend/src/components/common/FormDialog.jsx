@@ -26,6 +26,7 @@ export default function FormDialog({
   onClose,
   onSubmit,
   onDelete,
+  deleteMessage,
   submitLabel = '저장',
   chatGptTarget,
   children,
@@ -53,7 +54,7 @@ export default function FormDialog({
   }
 
   const remove = () => {
-    if (window.confirm('삭제할까요? 되돌릴 수 없습니다.')) run(onDelete)
+    if (window.confirm(deleteMessage ?? '삭제할까요? 되돌릴 수 없습니다.')) run(onDelete)
   }
 
   return (
