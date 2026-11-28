@@ -58,4 +58,4 @@ Flyway 실패 시 앱 교체를 중단한다. 헬스 실패 시 SQL 디렉터리
 
 - 연구소는 운영 시작 시 DB 관리자 인증 오류를 수정했다. 두 프로젝트 모두 관리자 도구에서 컨테이너에 설정된 자격을 사용하고 TCP를 명시한다. 시크릿 값은 인자로 전달하거나 출력하지 않는다. 오디세이는 Gradle/Spring 기반 DEV Flyway와 운영 전용 Flyway 이미지를 사용하며 연구소의 V25 대신 V8을 검증한다.
 - 신규 PRD에서 오디세이 systemd 단위와 기존 앱 디렉터리는 조회되지 않았다. 구형 Pull 코드와 이전 서버의 인증·Funnel 정리는 신규 운영 검증 후 대상별로 승인받아 진행한다.
-- 공개 이력 검사 범위는 로컬에서 접근 가능한 Git 커밋 90개와 최근 완료 Actions 로그 30개다. 대표 PAT·Tailscale 키·개인 키·비밀번호 포함 PostgreSQL URI 형식의 일치는 없었다.
+- 전환 시작 시 저장소에서 접근 가능한 Git 커밋 90개와 완료된 Actions 로그 60개를 검사했다. 대표 PAT·Tailscale 키·개인 키·비밀번호 포함 PostgreSQL URI 형식의 일치는 없었다. GitHub Secret Scanning은 비활성 상태였다.

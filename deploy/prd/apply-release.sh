@@ -9,6 +9,7 @@ readonly repo=seulgae/seulgae-odyssey
 readonly api=https://api.github.com/repos/$repo
 
 fail() { echo "$*" >&2; exit 1; }
+[[ $EUID == 0 && $(hostname -s) == seulgae-lab ]] || fail 'Run as root on the Odyssey production host.'
 request_run=${1:-}
 request_sha=${2:-}
 mode=${3:-deploy}
@@ -50,9 +51,11 @@ schema=$(jq -er '.schema' "$stage/images.json")
 [[ $schema =~ ^[1-9][0-9]*$ ]] || fail 'Invalid schema version.'
 migrations=$(jq -er '.migrations' "$stage/images.json")
 [[ $migrations =~ ^[0-9a-f]{40}$ ]] || fail 'Invalid migration tree identifier.'
+images=()
 for service in backend frontend migration; do
     ref=$(jq -er --arg service "$service" '.[$service]' "$stage/images.json")
     [[ $ref =~ ^ghcr\.io/seulgae/seulgae-odyssey-$service@sha256:[0-9a-f]{64}$ ]] || fail 'Invalid image digest.'
+    images+=("$ref")
     printf '%s_IMAGE=%s\n' "${service^^}" "$ref" >> "$stage/candidate.env"
 done
 printf 'DEPLOYED_SHA=%s\nSCHEMA_VERSION=%s\nMIGRATION_TREE=%s\n' "$request_sha" "$schema" "$migrations" >> "$stage/candidate.env"
@@ -70,6 +73,10 @@ compose() {
 
 candidate=$stage/candidate.env
 compose "$candidate" --profile migration pull backend frontend migration
+for image in "${images[@]}"; do
+    revision=$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$image")
+    [[ $revision == "$request_sha" ]] || fail 'Image revision differs from the CI commit.'
+done
 [[ $(main_sha) == "$request_sha" ]] || fail 'A newer main commit arrived while pulling.'
 
 if [[ $mode == baseline ]]; then
