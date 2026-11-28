@@ -92,5 +92,14 @@ install_file "$source_dir/apply-release.sh" /usr/local/sbin/odyssey-apply-releas
 install_file "$tmp/sudoers" /etc/sudoers.d/odyssey-deploy 0440
 visudo -c
 install_file "$tmp/authorized_keys" "$home_dir/.ssh/authorized_keys" 0644
-[[ -L $app_link ]] || ln -sT -- "$root" "$app_link"
+if [[ ! -L $app_link ]]; then
+    app_owner=$(stat -c %U /opt/seulgae-lab/apps)
+    if [[ $app_owner == root ]]; then
+        protected_path /opt/seulgae-lab
+        protected_path /opt/seulgae-lab/apps
+        ln -sT -- "$root" "$app_link"
+    else
+        runuser -u "$app_owner" -- ln -sT -- "$root" "$app_link"
+    fi
+fi
 echo 'Odyssey host directories and restricted SSH deployment are ready.'
