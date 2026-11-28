@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 umask 077
+unset BACKEND_IMAGE FRONTEND_IMAGE MIGRATION_IMAGE DOCKER_HOST DOCKER_CONTEXT COMPOSE_PROFILES COMPOSE_PROJECT_NAME
 
 readonly root=/opt/seulgae-lab/apps/seulgae-odyssey
 readonly state=$root/state
@@ -47,12 +48,14 @@ jq -e --arg sha "$request_sha" --arg run "$request_run" '.sha == $sha and .run_i
     fail 'Release manifest does not match CI.'
 schema=$(jq -er '.schema' "$stage/images.json")
 [[ $schema =~ ^[1-9][0-9]*$ ]] || fail 'Invalid schema version.'
+migrations=$(jq -er '.migrations' "$stage/images.json")
+[[ $migrations =~ ^[0-9a-f]{40}$ ]] || fail 'Invalid migration tree identifier.'
 for service in backend frontend migration; do
     ref=$(jq -er --arg service "$service" '.[$service]' "$stage/images.json")
     [[ $ref =~ ^ghcr\.io/seulgae/seulgae-odyssey-$service@sha256:[0-9a-f]{64}$ ]] || fail 'Invalid image digest.'
     printf '%s_IMAGE=%s\n' "${service^^}" "$ref" >> "$stage/candidate.env"
 done
-printf 'DEPLOYED_SHA=%s\nSCHEMA_VERSION=%s\n' "$request_sha" "$schema" >> "$stage/candidate.env"
+printf 'DEPLOYED_SHA=%s\nSCHEMA_VERSION=%s\nMIGRATION_TREE=%s\n' "$request_sha" "$schema" "$migrations" >> "$stage/candidate.env"
 
 if [[ -f $root/secrets/ghcr-token ]]; then
     ghcr_user=$(<"$root/secrets/ghcr-user")
@@ -72,6 +75,25 @@ compose "$candidate" --profile migration pull backend frontend migration
 if [[ $mode == baseline ]]; then
     [[ $schema == 8 && ! -e $state/current.env && ! -e $state/baseline-verified ]] ||
         fail 'Baseline requires a verified V8 release and an uninitialized deployment.'
+    ref_digest=$(jq -er '.reference_sha256' "$stage/images.json")
+    [[ $ref_digest =~ ^[0-9a-f]{64}$ ]] || fail 'Invalid schema reference digest.'
+    curl -fsSL --max-time 30 "https://github.com/$repo/releases/download/$tag/odyssey-reference-schema.sql" \
+        -o "$stage/reference.sql"
+    printf '%s  %s\n' "$ref_digest" "$stage/reference.sql" | sha256sum --check --status ||
+        fail 'Release schema reference does not match its digest.'
+    docker exec postgresql sh -ec '
+        if [ -n "${POSTGRES_PASSWORD_FILE:-}" ]; then
+            PGPASSWORD=$(cat "$POSTGRES_PASSWORD_FILE")
+        else
+            PGPASSWORD=${POSTGRES_PASSWORD:-}
+        fi
+        export PGPASSWORD
+        exec pg_dump -h 127.0.0.1 -w -U "${POSTGRES_USER:-postgres}" -d odyssey \
+            --schema-only --no-owner --no-privileges --schema=odyssey --exclude-table=odyssey.flyway_schema_history
+    ' >"$stage/production.sql"
+    scrub_dump() { sed -E '/^\\(un)?restrict /d; /^-- Dumped (from|by) /d' "$1"; }
+    cmp -s <(scrub_dump "$stage/reference.sql") <(scrub_dump "$stage/production.sql") ||
+        fail 'Production schema differs from the CI V8 reference. Review before baselining.'
     compose "$candidate" run --rm --no-deps migration baseline
     printf '%s\n' "$request_sha" >"$stage/baseline"
     mv -T "$stage/baseline" "$state/baseline-verified"
@@ -107,6 +129,7 @@ if compose "$candidate" up -d --pull never backend frontend && healthy "$candida
     rm -f "$state/recovery-required"
     echo "Deployed $request_sha from GitHub Actions run $request_run."
 elif [[ -f $state/current.env ]] && grep -Fxq "SCHEMA_VERSION=$schema" "$state/current.env" &&
+    grep -Fxq "MIGRATION_TREE=$migrations" "$state/current.env" &&
     compose "$state/current.env" up -d --pull never backend frontend && healthy "$state/current.env"; then
     rm -f "$state/recovery-required"
     fail 'New release failed health checks. Restored the preceding compatible images.'

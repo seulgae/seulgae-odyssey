@@ -86,6 +86,21 @@ jobs:
           docker run --rm --network host --user 10001:10001 --env FLYWAY_URL \
             --mount "type=bind,source=$secret,target=/run/secrets/odyssey_migrator_password,readonly" \
             odyssey-migration:ci deploy
+          # V8 복제본은 운영처럼 서비스 스키마만 있고 Flyway 이력이 없는 상태로 검증한다.
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            -c 'CREATE DATABASE odyssey_baseline_ci TEMPLATE odyssey OWNER odyssey_owner'
+          psql -h 127.0.0.1 -U postgres -d odyssey_baseline_ci -v ON_ERROR_STOP=1 \
+            -c 'DROP TABLE odyssey.flyway_schema_history'
+          docker run --rm --network host --user 10001:10001 \
+            --env 'FLYWAY_URL=jdbc:postgresql://127.0.0.1:5432/odyssey_baseline_ci?currentSchema=odyssey' \
+            --mount "type=bind,source=$secret,target=/run/secrets/odyssey_migrator_password,readonly" \
+            odyssey-migration:ci baseline
+          result=$(psql -h 127.0.0.1 -U postgres -d odyssey_baseline_ci -At -v ON_ERROR_STOP=1 \
+            -c "SELECT version = '8' AND type = 'BASELINE' AND success AND NOT has_table_privilege(
+                'odyssey_app', 'odyssey.flyway_schema_history',
+                'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN')
+                FROM odyssey.flyway_schema_history WHERE version IS NOT NULL")
+          test "$result" = t
           {
             printf 'DB_PASSWORD=%s\n' "$DB_PASSWORD"
             printf 'DB_MIGRATOR_PASSWORD=%s\n' "$DB_MIGRATOR_PASSWORD"
@@ -126,9 +141,15 @@ jobs:
           docker logs --tail 70 odyssey-prod-check
           exit 1
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          POSTGRES_ID: ${{ job.services.postgres.id }}
         run: |
           docker save -o "$RUNNER_TEMP/backend-image.tar" odyssey-backend:ci
           docker save -o "$RUNNER_TEMP/migration-image.tar" odyssey-migration:ci
+          docker exec "$POSTGRES_ID" sh -ec 'export PGPASSWORD="$POSTGRES_PASSWORD"; exec "$@"' sh \
+            pg_dump -h 127.0.0.1 -w -U postgres -d odyssey --schema-only \
+            --no-owner --no-privileges --schema=odyssey --exclude-table=odyssey.flyway_schema_history \
+            > "$RUNNER_TEMP/odyssey-reference-schema.sql"
       - uses: actions/upload-artifact@v6
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
@@ -136,6 +157,7 @@ jobs:
           path: |
             ${{ runner.temp }}/backend-image.tar
             ${{ runner.temp }}/migration-image.tar
+            ${{ runner.temp }}/odyssey-reference-schema.sql
           if-no-files-found: error
           retention-days: 1
 
@@ -181,6 +203,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Push verified images and record digests
         run: |
+          set -euo pipefail
           # Publish the images built and checked by the preceding CI jobs.
           for service in backend frontend migration; do
             docker load -i "$service-image.tar"
@@ -195,14 +218,17 @@ jobs:
           schema=$(find source/backend/src/main/resources/db/migration -name 'V*__*.sql' -printf '%f\n' |
             sed -nE 's/^V([0-9]+)__.*/\1/p' | sort -n | tail -n 1)
           [[ "$schema" =~ ^[1-9][0-9]*$ ]]
+          reference=$(sha256sum odyssey-reference-schema.sql | cut -d ' ' -f 1)
+          migrations=$(git -C source rev-parse HEAD:backend/src/main/resources/db/migration)
           jq -n --arg sha "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" --arg schema "$schema" \
+            --arg reference "$reference" --arg migrations "$migrations" \
             --arg backend "$(<backend.ref)" \
             --arg frontend "$(<frontend.ref)" \
             --arg migration "$(<migration.ref)" \
-            '{sha:$sha, run_id:$run, schema:$schema, backend:$backend, frontend:$frontend, migration:$migration}' > images.json
+            '{sha:$sha, run_id:$run, schema:$schema, migrations:$migrations, reference_sha256:$reference, backend:$backend, frontend:$frontend, migration:$migration}' > images.json
       - name: Publish release manifest
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "odyssey-$GITHUB_SHA" images.json --repo "$GITHUB_REPOSITORY" \
+          gh release create "odyssey-$GITHUB_SHA" images.json odyssey-reference-schema.sql --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --title "Odyssey $GITHUB_SHA" --notes "CI run $GITHUB_RUN_ID" --latest=false
