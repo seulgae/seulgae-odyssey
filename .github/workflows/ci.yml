@@ -4,7 +4,8 @@ on:
   pull_request:
     branches: [develop, main]
   push:
-    branches: [main]
+    branches: [develop, main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -34,10 +35,10 @@ jobs:
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             -t odyssey-frontend:ci .
       - run: docker run --rm --cap-drop ALL odyssey-frontend:ci nginx -t
-      - if: github.event_name == 'push'
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: docker save -o "$RUNNER_TEMP/frontend-image.tar" odyssey-frontend:ci
       - uses: actions/upload-artifact@v6
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
           name: frontend-image
           path: ${{ runner.temp }}/frontend-image.tar
@@ -49,7 +50,7 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:18
+        image: postgres:18.7
         env:
           POSTGRES_PASSWORD: ci-postgres
         ports: ['127.0.0.1:5432:5432']
@@ -69,20 +70,31 @@ jobs:
         env:
           PGPASSWORD: ci-postgres
         run: |
-          sed 's/odyssey_prod/odyssey_dev/g' deploy/ubuntu/create-production-db.sql |
-            psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1
-          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
-          ALTER ROLE odyssey_dev_app PASSWORD 'ci-app';
-          ALTER ROLE odyssey_dev_migrator PASSWORD 'ci-migrator';
-          SQL
+          export DB_PASSWORD="$(openssl rand -hex 24)"
+          export DB_MIGRATOR_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$DB_PASSWORD"
+          echo "::add-mask::$DB_MIGRATOR_PASSWORD"
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f deploy/ci/create-test-db.sql
+          export FLYWAY_URL='jdbc:postgresql://127.0.0.1:5432/odyssey?currentSchema=odyssey'
+          export FLYWAY_USER=odyssey_migrator FLYWAY_PASSWORD="$DB_MIGRATOR_PASSWORD"
+          export FLYWAY_INIT_SQL='SET ROLE odyssey_owner'
+          docker run --rm --network host \
+            --env FLYWAY_URL --env FLYWAY_USER --env FLYWAY_PASSWORD --env FLYWAY_INIT_SQL \
+            --mount "type=bind,source=$PWD/backend/src/main/resources/db/migration,target=/flyway/sql,readonly" \
+            redgate/flyway:12.4.0 -locations=filesystem:/flyway/sql -schemas=odyssey \
+            -defaultSchema=odyssey -createSchemas=false -baselineOnMigrate=false migrate
+          psql -h 127.0.0.1 -U postgres -d odyssey -v ON_ERROR_STOP=1 \
+            -c 'REVOKE ALL ON odyssey.flyway_schema_history FROM PUBLIC, odyssey_app'
+          {
+            printf 'DB_PASSWORD=%s\n' "$DB_PASSWORD"
+            printf 'DB_MIGRATOR_PASSWORD=%s\n' "$DB_MIGRATOR_PASSWORD"
+          } >> "$GITHUB_ENV"
       - run: ./gradlew --no-daemon test dbTest bootJar
         working-directory: backend
         env:
-          DB_URL: jdbc:postgresql://127.0.0.1:5432/odyssey_dev
-          DB_USERNAME: odyssey_dev_app
-          DB_PASSWORD: ci-app
-          DB_MIGRATOR_USERNAME: odyssey_dev_migrator
-          DB_MIGRATOR_PASSWORD: ci-migrator
+          DB_URL: jdbc:postgresql://127.0.0.1:5432/odyssey?currentSchema=odyssey
+          DB_USERNAME: odyssey_app
+          DB_MIGRATOR_USERNAME: odyssey_migrator
       - run: |
           mkdir "$RUNNER_TEMP/backend-image"
           cp backend/build/libs/odyssey-*.jar "$RUNNER_TEMP/backend-image/app.jar"
@@ -90,10 +102,10 @@ jobs:
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             -t odyssey-backend:ci backend
-      - if: github.event_name == 'push'
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: docker save -o "$RUNNER_TEMP/backend-image.tar" odyssey-backend:ci
       - uses: actions/upload-artifact@v6
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
           name: backend-image
           path: ${{ runner.temp }}/backend-image.tar
