@@ -4,6 +4,7 @@ on:
   workflow_run:
     workflows: [CI]
     types: [completed]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -13,8 +14,31 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verify-known-hosts:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: production
+    steps:
+      - name: Verify the production hostname has a pinned SSH key
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          [[ "$DEPLOY_HOST" == seulgae-lab.tail2fcf41.ts.net ]]
+          umask 077
+          known_hosts=$(mktemp)
+          trap 'rm -f -- "$known_hosts"' EXIT
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$known_hosts"
+          if ! ssh-keygen -F "$DEPLOY_HOST" -l -f "$known_hosts" >/dev/null; then
+            echo 'The production known_hosts secret has no key for DEPLOY_HOST.' >&2
+            exit 1
+          fi
+          echo 'The production known_hosts secret contains a key for DEPLOY_HOST.'
+
   deploy:
     if: >-
+      github.event_name == 'workflow_run' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_branch == 'main' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
