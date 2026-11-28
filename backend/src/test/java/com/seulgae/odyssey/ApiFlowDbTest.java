@@ -48,13 +48,14 @@ class ApiFlowDbTest {
     @Test
     void migrationCreatedTablesOwnedByOwnerRoleWithAppDml() {
         assertThat(jdbc.queryForObject(
-                "SELECT success FROM flyway_schema_history WHERE version = '1'", Boolean.class)).isTrue();
+                "SELECT has_table_privilege(current_user, 'odyssey.flyway_schema_history', 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN')",
+                Boolean.class)).isFalse();
 
         for (String table : new String[] {"tb_odsy_member", "tb_odsy_todo", "tb_odsy_study",
                 "tb_odsy_job_application"}) {
             assertThat(jdbc.queryForObject(
                     "SELECT tableowner FROM pg_tables WHERE schemaname = 'odyssey' AND tablename = ?",
-                    String.class, table)).isEqualTo("odyssey_dev_owner");
+                    String.class, table)).isEqualTo("odyssey_owner");
             // Default Privileges 로 앱 계정에 DML 이 자동 부여됐는지 (Phase 01 미검증 항목)
             assertThat(jdbc.queryForObject(
                     "SELECT has_table_privilege(current_user, 'odyssey.' || ?, 'SELECT,INSERT,UPDATE,DELETE')",

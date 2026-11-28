@@ -1,7 +1,4 @@
-# 로컬 개발 환경 (SSH Tunnel → 홈서버 PostgreSQL 개발 DB odyssey_dev)
-# 아래 환경변수가 없으면 기본값 없이 기동에 실패한다. (의도된 동작)
-#   DB_URL / DB_USERNAME / DB_PASSWORD                  → 애플리케이션 계정 odyssey_dev_app (DML 전용)
-#   DB_MIGRATOR_USERNAME / DB_MIGRATOR_PASSWORD         → Flyway 전용 계정 odyssey_dev_migrator (DDL)
+# Local development environment
 server:
   address: 127.0.0.1
   port: 8080
@@ -13,11 +10,9 @@ spring:
     password: ${DB_PASSWORD}
     hikari:
       pool-name: odyssey-hikari
-      # odyssey_dev_app CONNECTION LIMIT 8 = bootRun(4) + dbTest(4)
       maximum-pool-size: 4
   flyway:
-    # 마이그레이션은 앱 계정이 아닌 migrator 계정으로 실행한다. (같은 DB_URL 사용)
     user: ${DB_MIGRATOR_USERNAME}
     password: ${DB_MIGRATOR_PASSWORD}
-    # migrator 는 INHERIT FALSE 이므로 소유자 역할로 전환한 뒤 DDL 을 실행해야 한다.
-    init-sqls: SET ROLE odyssey_dev_owner
+    init-sqls: SET ROLE odyssey_owner
+    baseline-on-migrate: false
