@@ -1,0 +1,13 @@
+*
+!backend/
+!backend/src/
+!backend/src/main/
+!backend/src/main/resources/
+!backend/src/main/resources/db/
+!backend/src/main/resources/db/migration/
+!backend/src/main/resources/db/migration/*.sql
+!deploy/
+!deploy/prd/
+!deploy/prd/migration.sh
+!deploy/prd/migration-callbacks/
+!deploy/prd/migration-callbacks/*.sql

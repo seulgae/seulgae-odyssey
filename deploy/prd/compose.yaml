@@ -1,0 +1,55 @@
+name: odyssey
+
+services:
+  backend:
+    image: ${BACKEND_IMAGE:?verified backend image required}
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://postgresql:5432/odyssey?currentSchema=odyssey
+      DB_USERNAME: odyssey_app
+      KAKAO_CLIENT_ID: ${KAKAO_CLIENT_ID:-}
+      KAKAO_REDIRECT_URI: ${KAKAO_REDIRECT_URI:-}
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=65 -XX:ActiveProcessorCount=2
+    secrets: [DB_PASSWORD, KAKAO_CLIENT_SECRET]
+    networks: [default, lab-infra]
+    mem_limit: ${BACKEND_MEMORY_LIMIT:-768m}
+    cpus: ${BACKEND_CPU_LIMIT:-2.0}
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+
+  frontend:
+    image: ${FRONTEND_IMAGE:?verified frontend image required}
+    ports:
+      - "127.0.0.1:${ODYSSEY_FRONTEND_PORT:-18084}:8080"
+    mem_limit: ${FRONTEND_MEMORY_LIMIT:-128m}
+    cpus: ${FRONTEND_CPU_LIMIT:-0.5}
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+
+  migration:
+    image: ${MIGRATION_IMAGE:?verified migration image required}
+    profiles: [migration]
+    user: "10001:10001"
+    environment:
+      FLYWAY_URL: jdbc:postgresql://postgresql:5432/odyssey?currentSchema=odyssey
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60 -XX:ActiveProcessorCount=1
+    secrets: [odyssey_migrator_password]
+    networks: [lab-infra]
+    mem_limit: ${MIGRATION_MEMORY_LIMIT:-512m}
+    cpus: ${MIGRATION_CPU_LIMIT:-1.0}
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+
+networks:
+  lab-infra:
+    external: true
+
+secrets:
+  DB_PASSWORD:
+    file: ../secrets/odyssey_app.password
+  KAKAO_CLIENT_SECRET:
+    file: ../secrets/kakao-client-secret
+  odyssey_migrator_password:
+    file: ../secrets/odyssey_migrator.password

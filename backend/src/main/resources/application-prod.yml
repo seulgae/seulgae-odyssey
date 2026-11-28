@@ -1,5 +1,5 @@
 server:
-  address: 127.0.0.1
+  address: 0.0.0.0
   port: 8080
   forward-headers-strategy: native
   servlet:
@@ -8,6 +8,8 @@ server:
         secure: true
 
 spring:
+  config:
+    import: configtree:/run/secrets/
   datasource:
     url: ${DB_URL}
     username: ${DB_USERNAME}
@@ -15,6 +17,4 @@ spring:
     hikari:
       maximum-pool-size: 4
   flyway:
-    user: ${DB_MIGRATOR_USERNAME}
-    password: ${DB_MIGRATOR_PASSWORD}
-    init-sqls: SET ROLE odyssey_prod_owner
+    enabled: false

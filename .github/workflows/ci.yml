@@ -70,21 +70,22 @@ jobs:
         env:
           PGPASSWORD: ci-postgres
         run: |
+          docker build -f deploy/prd/migration.Dockerfile \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" -t odyssey-migration:ci .
           export DB_PASSWORD="$(openssl rand -hex 24)"
           export DB_MIGRATOR_PASSWORD="$(openssl rand -hex 24)"
           echo "::add-mask::$DB_PASSWORD"
           echo "::add-mask::$DB_MIGRATOR_PASSWORD"
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f deploy/ci/create-test-db.sql
           export FLYWAY_URL='jdbc:postgresql://127.0.0.1:5432/odyssey?currentSchema=odyssey'
-          export FLYWAY_USER=odyssey_migrator FLYWAY_PASSWORD="$DB_MIGRATOR_PASSWORD"
-          export FLYWAY_INIT_SQL='SET ROLE odyssey_owner'
-          docker run --rm --network host \
-            --env FLYWAY_URL --env FLYWAY_USER --env FLYWAY_PASSWORD --env FLYWAY_INIT_SQL \
-            --mount "type=bind,source=$PWD/backend/src/main/resources/db/migration,target=/flyway/sql,readonly" \
-            redgate/flyway:12.4.0 -locations=filesystem:/flyway/sql -schemas=odyssey \
-            -defaultSchema=odyssey -createSchemas=false -baselineOnMigrate=false migrate
-          psql -h 127.0.0.1 -U postgres -d odyssey -v ON_ERROR_STOP=1 \
-            -c 'REVOKE ALL ON odyssey.flyway_schema_history FROM PUBLIC, odyssey_app'
+          secret=$(mktemp "$RUNNER_TEMP/migrator.XXXXXXXX")
+          trap 'rm -f -- "$secret"' EXIT
+          printf '%s' "$DB_MIGRATOR_PASSWORD" > "$secret"
+          sudo chgrp 10001 "$secret"
+          chmod 0440 "$secret"
+          docker run --rm --network host --user 10001:10001 --env FLYWAY_URL \
+            --mount "type=bind,source=$secret,target=/run/secrets/odyssey_migrator_password,readonly" \
+            odyssey-migration:ci deploy
           {
             printf 'DB_PASSWORD=%s\n' "$DB_PASSWORD"
             printf 'DB_MIGRATOR_PASSWORD=%s\n' "$DB_MIGRATOR_PASSWORD"
@@ -102,13 +103,39 @@ jobs:
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             -t odyssey-backend:ci backend
+      - name: Check the production profile with only application credentials
+        run: |
+          secret=$(mktemp "$RUNNER_TEMP/app.XXXXXXXX")
+          trap 'docker rm -f odyssey-prod-check >/dev/null 2>&1 || true; rm -f -- "$secret"' EXIT
+          printf '%s' "$DB_PASSWORD" > "$secret"
+          sudo chgrp 10001 "$secret"
+          chmod 0440 "$secret"
+          docker run -d --name odyssey-prod-check --network host --cap-drop ALL \
+            --env SPRING_PROFILES_ACTIVE=prod --env SERVER_PORT=18085 \
+            --env 'DB_URL=jdbc:postgresql://127.0.0.1:5432/odyssey?currentSchema=odyssey' \
+            --env DB_USERNAME=odyssey_app \
+            --mount "type=bind,source=$secret,target=/run/secrets/DB_PASSWORD,readonly" \
+            odyssey-backend:ci
+          for attempt in {1..45}; do
+            if curl -fsS --max-time 2 http://127.0.0.1:18085/actuator/health 2>/dev/null |
+                jq -e '.status == "UP"' >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs --tail 70 odyssey-prod-check
+          exit 1
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: docker save -o "$RUNNER_TEMP/backend-image.tar" odyssey-backend:ci
+        run: |
+          docker save -o "$RUNNER_TEMP/backend-image.tar" odyssey-backend:ci
+          docker save -o "$RUNNER_TEMP/migration-image.tar" odyssey-migration:ci
       - uses: actions/upload-artifact@v6
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
           name: backend-image
-          path: ${{ runner.temp }}/backend-image.tar
+          path: |
+            ${{ runner.temp }}/backend-image.tar
+            ${{ runner.temp }}/migration-image.tar
           if-no-files-found: error
           retention-days: 1
 
@@ -121,9 +148,14 @@ jobs:
           persist-credentials: false
       - run: |
           for script in deploy/ubuntu/*.sh; do bash -n "$script"; done
+          for script in deploy/prd/*.sh; do bash -n "$script"; done
+          for command in '' 'id' 'deploy 0 xyz' 'deploy 1 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa baseline'; do
+            if SSH_ORIGINAL_COMMAND="$command" bash deploy/prd/ssh-deploy-gateway.sh; then exit 1; fi
+          done
           export BACKEND_IMAGE=odyssey-backend:ci FRONTEND_IMAGE=odyssey-frontend:ci
           export ODYSSEY_DB_ENV="$PWD/deploy/ubuntu/odyssey.env.example"
           docker compose -f deploy/ubuntu/compose.images.yml config --quiet
+          MIGRATION_IMAGE=odyssey-migration:ci docker compose --profile migration -f deploy/prd/compose.yaml config --quiet
 
   publish:
     needs: [frontend, backend, operations]
@@ -131,9 +163,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
-      contents: read
+      contents: write
       packages: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          path: source
       - uses: actions/download-artifact@v8
         with:
           pattern: '*-image'
@@ -146,7 +182,7 @@ jobs:
       - name: Push verified images and record digests
         run: |
           # Publish the images built and checked by the preceding CI jobs.
-          for service in backend frontend; do
+          for service in backend frontend migration; do
             docker load -i "$service-image.tar"
             image="ghcr.io/$GITHUB_REPOSITORY-$service"
             tag="$image:$GITHUB_SHA"
@@ -156,13 +192,17 @@ jobs:
             [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
             printf '%s\n' "$image@$digest" > "$service.ref"
           done
-          jq -n --arg sha "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" \
+          schema=$(find source/backend/src/main/resources/db/migration -name 'V*__*.sql' -printf '%f\n' |
+            sed -nE 's/^V([0-9]+)__.*/\1/p' | sort -n | tail -n 1)
+          [[ "$schema" =~ ^[1-9][0-9]*$ ]]
+          jq -n --arg sha "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" --arg schema "$schema" \
             --arg backend "$(<backend.ref)" \
             --arg frontend "$(<frontend.ref)" \
-            '{sha:$sha, run_id:$run, backend:$backend, frontend:$frontend}' > images.json
-      - uses: actions/upload-artifact@v6
-        with:
-          name: odyssey-images-${{ github.sha }}
-          path: images.json
-          if-no-files-found: error
-          retention-days: 30
+            --arg migration "$(<migration.ref)" \
+            '{sha:$sha, run_id:$run, schema:$schema, backend:$backend, frontend:$frontend, migration:$migration}' > images.json
+      - name: Publish release manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "odyssey-$GITHUB_SHA" images.json --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "Odyssey $GITHUB_SHA" --notes "CI run $GITHUB_RUN_ID" --latest=false
