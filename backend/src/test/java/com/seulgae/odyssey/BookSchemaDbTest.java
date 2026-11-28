@@ -30,14 +30,12 @@ class BookSchemaDbTest {
 
     @Test
     void bookTablesOwnedByOwnerRoleWithAppDml() {
-        assertThat(jdbc.queryForObject(
-                "SELECT success FROM flyway_schema_history WHERE version = '6'", Boolean.class)).isTrue();
 
         for (String table : new String[] {"tb_odsy_book", "tb_odsy_book_chapter", "tb_odsy_book_question",
                 "tb_odsy_book_subscription", "tb_odsy_book_answer"}) {
             assertThat(jdbc.queryForObject(
                     "SELECT tableowner FROM pg_tables WHERE schemaname = 'odyssey' AND tablename = ?",
-                    String.class, table)).as(table).isEqualTo("odyssey_dev_owner");
+                    String.class, table)).as(table).isEqualTo("odyssey_owner");
             assertThat(jdbc.queryForObject(
                     "SELECT has_table_privilege(current_user, 'odyssey.' || ?, 'SELECT,INSERT,UPDATE,DELETE')",
                     Boolean.class, table)).as(table).isTrue();

@@ -68,11 +68,11 @@ class DatabaseConnectionTest {
                             has_schema_privilege('odyssey', 'CREATE'),
                             has_database_privilege(current_database(), 'CREATE'),
                             has_database_privilege(current_database(), 'TEMP'),
-                            pg_has_role('odyssey_dev_owner', 'MEMBER')
+                            pg_has_role('odyssey_owner', 'MEMBER')
                      """)) {
             assertThat(rs.next()).isTrue();
-            assertThat(rs.getString(1)).isEqualTo("odyssey_dev_app");
-            assertThat(rs.getString(2)).isEqualTo("odyssey_dev");
+            assertThat(rs.getString(1)).isEqualTo("odyssey_app");
+            assertThat(rs.getString(2)).isEqualTo("odyssey");
             assertThat(rs.getString(3)).isEqualTo("odyssey");   // Role 설정 search_path
             assertThat(rs.getBoolean(4)).isFalse();             // 스키마 DDL 불가
             assertThat(rs.getBoolean(5)).isFalse();             // DB에 스키마 생성 불가

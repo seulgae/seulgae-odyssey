@@ -56,7 +56,7 @@ class KakaoSessionDbTest {
     void newTablesAreOwnedByOwnerWithAppDml() {
         for (String table : new String[] {"tb_odsy_session", "tb_odsy_session_attributes"}) {
             assertThat(jdbc.queryForObject("SELECT tableowner FROM pg_tables WHERE schemaname = 'odyssey' AND tablename = ?",
-                    String.class, table)).isEqualTo("odyssey_dev_owner");
+                    String.class, table)).isEqualTo("odyssey_owner");
             assertThat(jdbc.queryForObject("SELECT has_table_privilege(current_user, 'odyssey.' || ?, 'SELECT,INSERT,UPDATE,DELETE')",
                     Boolean.class, table)).isTrue();
         }
