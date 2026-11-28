@@ -2,7 +2,8 @@
 set -euo pipefail
 umask 077
 
-readonly root=/opt/seulgae-lab/apps/seulgae-odyssey
+readonly root=/var/lib/seulgae-odyssey
+readonly app_link=/opt/seulgae-lab/apps/seulgae-odyssey
 readonly account=odyssey-deploy
 readonly home_dir=/home/odyssey-deploy
 source_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
@@ -22,9 +23,15 @@ protected_path() {
     (( (8#$(stat -c %a "$path") & 022) == 0 )) || fail "Non-root writable path: $path"
 }
 
-for path in /opt /opt/seulgae-lab /opt/seulgae-lab/apps /home /usr/local /usr/local/sbin /etc/sudoers.d; do
+for path in /var /var/lib /home /usr/local /usr/local/sbin /etc/sudoers.d; do
     protected_path "$path"
 done
+[[ -d /opt/seulgae-lab/apps && ! -L /opt/seulgae-lab && ! -L /opt/seulgae-lab/apps ]] ||
+    fail 'Review the shared application directory.'
+if [[ -e $app_link || -L $app_link ]]; then
+    [[ -L $app_link && $(readlink "$app_link") == "$root" ]] ||
+        fail 'Existing Odyssey app entry differs; inspect it before continuing.'
+fi
 for path in "$root" "$root/control" "$root/secrets" "$root/state"; do
     if [[ ! -e $path && ! -L $path ]]; then install -d -m 0700 "$path"; fi
     protected_path "$path"
@@ -85,4 +92,5 @@ install_file "$source_dir/apply-release.sh" /usr/local/sbin/odyssey-apply-releas
 install_file "$tmp/sudoers" /etc/sudoers.d/odyssey-deploy 0440
 visudo -c
 install_file "$tmp/authorized_keys" "$home_dir/.ssh/authorized_keys" 0644
+[[ -L $app_link ]] || ln -sT -- "$root" "$app_link"
 echo 'Odyssey host directories and restricted SSH deployment are ready.'

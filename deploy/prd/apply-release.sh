@@ -3,7 +3,7 @@ set -euo pipefail
 umask 077
 unset BACKEND_IMAGE FRONTEND_IMAGE MIGRATION_IMAGE DOCKER_HOST DOCKER_CONTEXT COMPOSE_PROFILES COMPOSE_PROJECT_NAME
 
-readonly root=/opt/seulgae-lab/apps/seulgae-odyssey
+readonly root=/var/lib/seulgae-odyssey
 readonly state=$root/state
 readonly repo=seulgae/seulgae-odyssey
 readonly api=https://api.github.com/repos/$repo

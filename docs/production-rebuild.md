@@ -12,13 +12,16 @@
 
 | 경로 또는 설정 | 역할 |
 |---|---|
-| `/opt/seulgae-lab/apps/seulgae-odyssey/control/` | root가 검토하고 설치한 Compose |
-| `/opt/seulgae-lab/apps/seulgae-odyssey/state/` | 배포 잠금, 검증된 DB 준비 기록과 현재 리비전 |
-| `/opt/seulgae-lab/apps/seulgae-odyssey/.env` | 포트·자원 한도·카카오 공개 설정 |
-| `/opt/seulgae-lab/apps/seulgae-odyssey/secrets/` | App·Migrator 비밀번호와 카카오 시크릿. 컨테이너에 필요한 파일만 마운트 |
+| `/opt/seulgae-lab/apps/seulgae-odyssey` | 공용 앱 목록에서 운영 경로를 가리키는 링크 |
+| `/var/lib/seulgae-odyssey/control/` | root가 검토하고 설치한 Compose |
+| `/var/lib/seulgae-odyssey/state/` | 배포 잠금, 검증된 DB 준비 기록과 현재 리비전 |
+| `/var/lib/seulgae-odyssey/.env` | 포트·자원 한도·카카오 공개 설정 |
+| `/var/lib/seulgae-odyssey/secrets/` | App·Migrator 비밀번호와 카카오 시크릿. 컨테이너에 필요한 파일만 마운트 |
 | `odyssey-deploy` | Docker 그룹 미가입. root 소유의 공개 키 설정으로 지정된 명령만 허용 |
 
 백엔드와 마이그레이션 컨테이너는 `lab-infra`를 통해 `postgresql:5432/odyssey`에 연결한다. 프런트는 Compose 네트워크에서 백엔드 `8080`으로 전달한다. 호스트 프런트는 `127.0.0.1:18084`를 사용한다. 연구소는 루프백 `18082`, Funnel HTTPS `443`을 사용한다. 오디세이는 최초 배포 검증 뒤 Funnel HTTPS `8443`을 별도로 설정한다. 메모리와 CPU 기본 한도는 실제 서버 여유와 두 서비스 동작을 확인한 뒤 조정한다.
+
+운영기의 공용 `/opt/seulgae-lab` 및 `apps` 소유자는 UID 1000이다. root 배포 명령과 Compose는 공용 경로의 링크를 거치지 않고 `/var/lib/seulgae-odyssey`의 확인된 파일을 연다.
 
 ## GitHub와 Tailscale 설정
 
@@ -43,7 +46,7 @@
 
 ## 상태 확인과 복구
 
-운영 디렉터리에서 다음 명령으로 상태와 로그를 확인한다.
+관리자 셸의 `/var/lib/seulgae-odyssey`에서 다음 명령으로 상태와 로그를 확인한다.
 
 ```sh
 sudo docker compose --env-file .env --env-file state/current.env -f control/compose.yaml ps
