@@ -120,7 +120,8 @@ public class ImportServiceImpl implements ImportService {
     private Plan plan(Long memberId, ImportTarget target, ImportPayloadDTO payload) {
         Plan plan = new Plan();
         Map<ImportTarget, Integer> sizes = new EnumMap<>(ImportTarget.class);
-        sizes.put(ImportTarget.TODO, payload.todosOrEmpty().size());
+        sizes.put(target == ImportTarget.DEVELOPMENT ? ImportTarget.DEVELOPMENT : ImportTarget.TODO,
+                payload.todosOrEmpty().size());
         sizes.put(ImportTarget.STUDY, payload.studiesOrEmpty().size());
         sizes.put(ImportTarget.JOB_APPLICATION, payload.jobApplicationsOrEmpty().size());
         sizes.forEach((other, size) -> {
@@ -134,7 +135,7 @@ public class ImportServiceImpl implements ImportService {
                     + target.label() + " 전용 프롬프트로 받은 답변인지 확인해 주세요.");
         }
         switch (target) {
-            case TODO -> planTodos(memberId, payload.todosOrEmpty(), plan);
+            case TODO, DEVELOPMENT -> planTodos(memberId, payload.todosOrEmpty(), plan, target == ImportTarget.DEVELOPMENT);
             case STUDY -> planStudies(memberId, payload.studiesOrEmpty(), plan);
             case JOB_APPLICATION -> planJobs(memberId, payload.jobApplicationsOrEmpty(), plan);
         }
@@ -143,9 +144,10 @@ public class ImportServiceImpl implements ImportService {
 
     // ---------------------------------------------------------------- 할 일
 
-    private void planTodos(Long memberId, List<TodoImportItemDTO> items, Plan plan) {
+    private void planTodos(Long memberId, List<TodoImportItemDTO> items, Plan plan, boolean development) {
+        String rowType = development ? ImportTarget.DEVELOPMENT.name() : TODO;
         Map<String, Todo> openByTitle = todoRepository.findAllForMember(memberId).stream()
-                .filter(todo -> !todo.isCompleted())
+                .filter(todo -> !todo.isCompleted() && todo.isDevelopmentAssignment() == development)
                 .collect(Collectors.toMap(todo -> key(todo.getTitle()), Function.identity(), (a, b) -> a));
         Set<String> seen = new HashSet<>();
 
@@ -155,6 +157,7 @@ public class ImportServiceImpl implements ImportService {
             ImportValues v = new ImportValues("할 일 #" + (i + 1), plan.errors);
             String title = v.required("title", item.title(), 200);
             LocalDate dueDate = v.date("dueDate", item.dueDate());
+            LocalDate startDate = development ? v.date("startDate", item.startDate()) : null;
             TodoPriority priority = v.priority(item.priority());
             String memo = v.text("memo", item.memo(), 2000);
             if (title != null && !seen.add(key(title))) {
@@ -165,33 +168,41 @@ public class ImportServiceImpl implements ImportService {
             }
 
             Todo existing = openByTitle.get(key(title));
+            LocalDate newDue = dueDate != null || existing == null ? dueDate : existing.getDueDate();
+            LocalDate newStart = startDate != null || existing == null ? startDate : existing.getStartDate();
+            if (newStart != null && (newDue == null || newStart.isAfter(newDue))) {
+                v.error("시작일과 마감일을 확인해 주세요. 시작일은 마감일보다 늦을 수 없습니다.");
+                continue;
+            }
             if (existing == null) {
                 boolean completed = Boolean.TRUE.equals(item.completed());
-                plan.add(new ImportRowDTO(TODO, CREATE, title,
-                        fields("title", title, "dueDate", dueDate, "priority", priority == null ? TodoPriority.MEDIUM : priority,
+                plan.add(new ImportRowDTO(rowType, CREATE, title,
+                        fields("title", title, "startDate", startDate, "dueDate", dueDate, "priority", priority == null ? TodoPriority.MEDIUM : priority,
                                 "completed", completed, "memo", memo), List.of()),
                         () -> {
                             Todo todo = new Todo(memberId, title, memo, dueDate, priority);
+                            if (development) todo.markDevelopmentAssignment(startDate);
                             todo.changeCompleted(completed);
                             todoRepository.save(todo);
                         });
                 continue;
             }
 
-            LocalDate newDue = dueDate != null ? dueDate : existing.getDueDate();
             TodoPriority newPriority = priority != null ? priority : existing.getPriority();
             String newMemo = memo != null ? memo : existing.getMemo();
             boolean newCompleted = item.completed() != null ? item.completed() : existing.isCompleted();
             List<ImportChangeDTO> changes = new ArrayList<>();
             diff(changes, "dueDate", existing.getDueDate(), newDue);
+            diff(changes, "startDate", existing.getStartDate(), newStart);
             diff(changes, "priority", existing.getPriority(), newPriority);
             diff(changes, "completed", existing.isCompleted(), newCompleted);
             diff(changes, "memo", existing.getMemo(), newMemo);
-            plan.add(new ImportRowDTO(TODO, changes.isEmpty() ? UNCHANGED : UPDATE, existing.getTitle(),
-                    fields("title", existing.getTitle(), "dueDate", newDue, "priority", newPriority,
+            plan.add(new ImportRowDTO(rowType, changes.isEmpty() ? UNCHANGED : UPDATE, existing.getTitle(),
+                    fields("title", existing.getTitle(), "startDate", newStart, "dueDate", newDue, "priority", newPriority,
                             "completed", newCompleted, "memo", newMemo), changes),
                     changes.isEmpty() ? null : () -> {
                         existing.update(existing.getTitle(), newMemo, newDue, newPriority);
+                        if (development) existing.markDevelopmentAssignment(newStart);
                         existing.changeCompleted(newCompleted);
                     });
         }

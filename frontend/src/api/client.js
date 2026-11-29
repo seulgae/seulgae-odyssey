@@ -87,7 +87,9 @@ export async function apiRequest(method, path, { body, signal, silent401 = false
     throw await toApiError(response)
   }
   if (response.status === 204) return null
-  return response.json()
+  // 등록 API는 201 응답에 본문을 생략할 수 있다.
+  const payload = await response.text()
+  return payload === '' ? null : JSON.parse(payload)
 }
 
 export const apiGet = (path, options) => apiRequest('GET', path, options)

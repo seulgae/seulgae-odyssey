@@ -7,5 +7,5 @@ package com.seulgae.odyssey.ingest.dto;
  * @version 1.1, ChatGPT 붙여넣기 (화면별 프롬프트)
  * @see ImportPayloadDTO
  */
-public record TodoImportItemDTO(String title, String dueDate, String priority, Boolean completed, String memo) {
+public record TodoImportItemDTO(String title, String dueDate, String priority, Boolean completed, String memo, String startDate) {
 }

@@ -83,7 +83,7 @@ jobs:
           printf '%s' "$DB_MIGRATOR_PASSWORD" > "$secret"
           sudo chgrp 10001 "$secret"
           chmod 0440 "$secret"
-          docker run --rm --network host --user 10001:10001 --env FLYWAY_URL \
+          docker run --rm --network host --user 10001:10001 --env FLYWAY_URL --env FLYWAY_TARGET=8 \
             --mount "type=bind,source=$secret,target=/run/secrets/odyssey_migrator_password,readonly" \
             odyssey-migration:ci deploy
           # V8 복제본은 운영처럼 서비스 스키마만 있고 Flyway 이력이 없는 상태로 검증한다.
@@ -101,6 +101,13 @@ jobs:
                 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN')
                 FROM odyssey.flyway_schema_history WHERE version IS NOT NULL")
           test "$result" = t
+          docker run --rm --network host --user 10001:10001 --env FLYWAY_URL \
+            --mount "type=bind,source=$secret,target=/run/secrets/odyssey_migrator_password,readonly" \
+            odyssey-migration:ci deploy
+          docker run --rm --network host --user 10001:10001 \
+            --env 'FLYWAY_URL=jdbc:postgresql://127.0.0.1:5432/odyssey_baseline_ci?currentSchema=odyssey' \
+            --mount "type=bind,source=$secret,target=/run/secrets/odyssey_migrator_password,readonly" \
+            odyssey-migration:ci deploy
           {
             printf 'DB_PASSWORD=%s\n' "$DB_PASSWORD"
             printf 'DB_MIGRATOR_PASSWORD=%s\n' "$DB_MIGRATOR_PASSWORD"

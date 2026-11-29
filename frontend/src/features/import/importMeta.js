@@ -4,6 +4,7 @@ import { PRIORITY } from '../todo/todoMeta.js'
 /** 붙여넣기 결과가 들어갈 테이블 */
 export const IMPORT_TYPE = {
   TODO: { label: '해야 할 일', table: 'tb_odsy_todo' },
+  DEVELOPMENT: { label: '개발 과제', table: 'tb_odsy_todo' },
   STUDY: { label: '학습 진도', table: 'tb_odsy_study' },
   JOB_APPLICATION: { label: '회사 지원 현황', table: 'tb_odsy_job_application' },
 }

@@ -45,6 +45,9 @@ public class TodoServiceImpl implements TodoService {
     @Transactional
     public TodoViewDTO update(Long memberId, Long todoId, TodoRequestDTO request) {
         Todo todo = get(memberId, todoId);
+        if (todo.getStartDate() != null && (request.dueDate() == null || request.dueDate().isBefore(todo.getStartDate()))) {
+            throw new IllegalArgumentException("마감일은 개발 과제 시작일과 같거나 이후여야 합니다.");
+        }
         todo.update(request.title().strip(), request.memo(), request.dueDate(), request.priority());
         return TodoViewDTO.from(todo);
     }

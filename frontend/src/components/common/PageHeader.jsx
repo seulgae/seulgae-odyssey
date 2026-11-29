@@ -11,7 +11,7 @@ import { tokens } from '../../app/theme.js'
  * @version 1.0, 목록 제목 영역에 아이콘과 모바일 인라인 동작 추가
  * @see "None"
  */
-export default function PageHeader({ title, description, addLabel, onAdd, icon: Icon, actionIcon: ActionIcon = AddRounded }) {
+export default function PageHeader({ title, description, addLabel, onAdd, icon: Icon, actionIcon: ActionIcon = AddRounded, extraAction }) {
   if (Icon) {
     return (
       <Box component="header" sx={{
@@ -34,11 +34,14 @@ export default function PageHeader({ title, description, addLabel, onAdd, icon: 
             {description && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>{description}</Typography>}
           </Box>
         </Box>
-        {onAdd && (
-          <Button variant="contained" startIcon={<ActionIcon />} onClick={onAdd} sx={{ minHeight: 44, flexShrink: 0 }}>
-            {addLabel}
-          </Button>
-        )}
+        {(onAdd || extraAction) && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+          {onAdd && (
+            <Button variant="contained" startIcon={<ActionIcon />} onClick={onAdd} sx={{ minHeight: 44, flexShrink: 0 }}>
+              {addLabel}
+            </Button>
+          )}
+          {extraAction}
+        </Box>}
       </Box>
     )
   }
