@@ -24,6 +24,7 @@ const PROMPT_LOADERS = {
   STUDY: () => fetchImportPrompt('STUDY'),
   JOB_APPLICATION: () => fetchImportPrompt('JOB_APPLICATION'),
 }
+const skipPrompt = () => Promise.resolve(null)
 
 function StepTitle({ number, children }) {
   return (
@@ -53,10 +54,13 @@ function StepTitle({ number, children }) {
  * 추가 팝업의 "ChatGPT로 입력" 탭 내용 (화면별 전용)
  * ① 이 화면 전용 프롬프트 복사 → ChatGPT 에 붙여넣고 자유롭게 말하기
  * ② 받은 답변 붙여넣기 → 미리보기 → 저장
+ * @author seulgae
+ * @version 1.0, 외부에서 프롬프트를 만든 경우 붙여넣기부터 진행
+ * @see ImportPreview
  */
-export default function ChatGptImportPanel({ target, onDone }) {
+export default function ChatGptImportPanel({ target, onDone, pasteOnly = false }) {
   const { label, table } = IMPORT_TYPE[target]
-  const prompt = useApiData(PROMPT_LOADERS[target])
+  const prompt = useApiData(pasteOnly ? skipPrompt : PROMPT_LOADERS[target])
   const [showPrompt, setShowPrompt] = useState(false)
   const [copied, setCopied] = useState(false)
   const [step, setStep] = useState('paste')
@@ -138,7 +142,7 @@ export default function ChatGptImportPanel({ target, onDone }) {
           {label}: 신규 {result.createdCount}건 · 수정 {result.updatedCount}건
         </Typography>
         <Button variant="contained" onClick={onDone}>
-          확인
+          {pasteOnly ? '해야 할 일 보기' : '확인'}
         </Button>
       </Stack>
     )
@@ -169,7 +173,7 @@ export default function ChatGptImportPanel({ target, onDone }) {
     <Stack spacing={2.5}>
       {errorAlert}
 
-      <Stack spacing={1.25} sx={{ p: 2, borderRadius: `${tokens.radiusBlock}px`, bgcolor: alpha(tokens.accent, 0.05) }}>
+      {!pasteOnly && <Stack spacing={1.25} sx={{ p: 2, borderRadius: `${tokens.radiusBlock}px`, bgcolor: alpha(tokens.accent, 0.05) }}>
         <StepTitle number={1}>{label} 전용 프롬프트를 ChatGPT 에 붙여넣기</StepTitle>
         <Typography variant="body2" color="text.secondary">
           ChatGPT 프로젝트 지침(또는 대화 첫 메시지)에 한 번 붙여넣어 두면, 그 다음부터는 자유롭게 말하기만 하면 됩니다.
@@ -214,19 +218,20 @@ export default function ChatGptImportPanel({ target, onDone }) {
             {prompt.data?.prompt}
           </Box>
         </Collapse>
-      </Stack>
+      </Stack>}
 
       <Stack spacing={1.25}>
-        <StepTitle number={2}>ChatGPT 답변 붙여넣기</StepTitle>
+        {pasteOnly ? <Typography variant="body2">AI가 반환한 JSON을 붙여넣고 등록할 항목을 확인하세요.</Typography>
+          : <StepTitle number={2}>ChatGPT 답변 붙여넣기</StepTitle>}
         <TextField
-          label="ChatGPT 답변"
+          label={pasteOnly ? '개발 과제 JSON' : 'ChatGPT 답변'}
           value={rawText}
           onChange={(event) => setRawText(event.target.value)}
           multiline
           minRows={8}
           maxRows={16}
           placeholder={'```json\n{ "version": 1, ... }\n```'}
-          helperText={`앞뒤 설명 문장이 섞여 있어도 괜찮습니다. 저장 위치: ${table}`}
+          helperText={pasteOnly ? '검토 후 해야 할 일에 저장됩니다.' : `앞뒤 설명 문장이 섞여 있어도 괜찮습니다. 저장 위치: ${table}`}
           slotProps={{ htmlInput: { style: { fontFamily: 'monospace', fontSize: 13 } } }}
         />
         <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between' }}>
