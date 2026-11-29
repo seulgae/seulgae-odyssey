@@ -11,6 +11,7 @@ import BookReaderPage from '../pages/BookReaderPage.jsx'
 import BooksPage from '../pages/BooksPage.jsx'
 import DashboardPage from '../pages/DashboardPage.jsx'
 import DevAssignmentsPage from '../pages/DevAssignmentsPage.jsx'
+import DevAssignmentDetailPage from '../pages/DevAssignmentDetailPage.jsx'
 import JobPostingsPage from '../pages/JobPostingsPage.jsx'
 import JobsPage from '../pages/JobsPage.jsx'
 import PomodoroPage from '../pages/PomodoroPage.jsx'
@@ -42,6 +43,7 @@ function AppRoutes() {
           <Route index element={<DashboardPage />} />
           <Route path="todos" element={<TodosPage />} />
           <Route path="dev-assignments" element={<DevAssignmentsPage />} />
+          <Route path="dev-assignments/:todoId" element={<DevAssignmentDetailPage />} />
           <Route path="books" element={<BooksPage />} />
           <Route path="books/:bookId" element={<BookReaderPage />} />
           <Route path="studies" element={<StudiesPage />} />

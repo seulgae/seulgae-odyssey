@@ -17,12 +17,12 @@ import useMemberData from '../hooks/useMemberData.js'
 
 // 로그인 전(둘러보기)에는 서버에 요청하지 않고 빈 목록을 보여준다.
 const EMPTY_LIST = []
-const PAGE_SIZE = 10
+const PAGE_SIZE = 9
 
 /**
- * 학습 진도를 등록·구독 순으로 표시하고, 페이지당 10건을 보여준다.
+ * 학습 진도를 등록·구독 순으로 표시하고, 페이지당 9건을 보여준다.
  * @author seulgae
- * @version 1.0, 학습 상태 요약과 진행률 카드 배치 개선
+ * @version 1.0, 학습 진도 페이지당 9건 표시
  * @see StudyCard
  */
 export default function StudiesPage() {
