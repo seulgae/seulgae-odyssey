@@ -24,7 +24,7 @@ import TodoFormDialog from '../features/todo/TodoFormDialog.jsx'
 import TodoItem from '../features/todo/TodoItem.jsx'
 import { useAuth } from '../auth/authContext.js'
 import useMemberData from '../hooks/useMemberData.js'
-import { formatDate, todayString } from '../utils/date.js'
+import { todayString } from '../utils/date.js'
 
 const FILTERS = {
   open: { label: '진행 중', match: (todo) => !todo.completed },
@@ -34,6 +34,9 @@ const FILTERS = {
 
 // 로그인 전(둘러보기)에는 서버에 요청하지 않고 빈 목록을 보여준다.
 const EMPTY_LIST = []
+const WEEK_LABEL = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', timeZone: 'UTC' })
+const MONTH_LABEL = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', timeZone: 'UTC' })
+const YEAR_DAY_LABEL = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })
 
 /**
  * 기준일이 속한 주 또는 달의 마감일 범위를 계산한다.
@@ -76,6 +79,12 @@ export default function TodosPage() {
   const [deleteError, setDeleteError] = useState(null)
 
   const period = view === 'all' ? null : getPeriod(anchor, view)
+  const today = todayString()
+  const currentPeriod = period && today >= period.start && today <= period.end
+  const periodLabel = period && (view === 'month'
+    ? MONTH_LABEL.format(new Date(period.start))
+    : (period.start.slice(0, 4) === today.slice(0, 4) && period.end.slice(0, 4) === today.slice(0, 4)
+      ? WEEK_LABEL : YEAR_DAY_LABEL).formatRange(new Date(period.start), new Date(period.end)))
   const periodTodos = period
     ? (data ?? []).filter(({ dueDate }) => dueDate && dueDate >= period.start && dueDate <= period.end)
     : data ?? EMPTY_LIST
@@ -195,9 +204,18 @@ export default function TodosPage() {
       />
 
       <Card sx={{ mb: 1.5, p: 1 }}>
-        <Stack direction={{ xs: 'column', sm: 'row' }} gap={1} alignItems={{ xs: 'stretch', sm: 'center' }}
+        <Stack direction={{ xs: 'column', sm: 'row' }} gap={1.25} alignItems={{ xs: 'stretch', sm: 'center' }}
           justifyContent="space-between">
           <ToggleButtonGroup size="small" exclusive value={view} aria-label="할 일 보기" disabled={deleting}
+            sx={{
+              alignSelf: { sm: 'flex-start' },
+              bgcolor: '#f2f6f5', borderRadius: 1, p: 0.5, gap: 0.25,
+              '& .MuiToggleButtonGroup-grouped': {
+                flex: { xs: 1, sm: '0 0 auto' }, m: 0, px: 1.25, minHeight: 36,
+                border: 0, borderRadius: 0.75, whiteSpace: 'nowrap',
+              },
+              '& .MuiToggleButton-root.Mui-selected': { bgcolor: 'background.paper', color: 'primary.dark', boxShadow: 1 },
+            }}
             onChange={(_, value) => {
               if (!value) return
               setView(value)
@@ -208,17 +226,20 @@ export default function TodosPage() {
             <ToggleButton value="month">월간</ToggleButton>
           </ToggleButtonGroup>
           {period && (
-            <Stack direction="row" gap={0.5} alignItems="center" justifyContent="space-between">
-              <IconButton aria-label="이전 기간" disabled={deleting}
-                onClick={() => showPeriod(getPeriod(anchor, view, -1).start)}><ChevronLeftRounded /></IconButton>
-              <Typography variant="body2" fontWeight={700} role="status">
-                {view === 'week'
-                  ? `${period.start.slice(0, 4)}년 ${formatDate(period.start)} ~ ${formatDate(period.end)}`
-                  : `${period.start.slice(0, 4)}년 ${Number(period.start.slice(5, 7))}월`}
-              </Typography>
-              <IconButton aria-label="다음 기간" disabled={deleting}
-                onClick={() => showPeriod(getPeriod(anchor, view, 1).start)}><ChevronRightRounded /></IconButton>
-              <Button size="small" disabled={deleting} onClick={() => showPeriod(todayString())}>
+            <Stack direction="row" gap={0.75} alignItems="center" sx={{ minWidth: 0 }}>
+              <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{
+                flex: 1, minWidth: 0, border: 1, borderColor: 'divider', borderRadius: 1,
+              }}>
+                <IconButton aria-label="이전 기간" disabled={deleting} sx={{ flexShrink: 0, width: 42, height: 42 }}
+                  onClick={() => showPeriod(getPeriod(anchor, view, -1).start)}><ChevronLeftRounded fontSize="small" /></IconButton>
+                <Typography variant="body2" fontWeight={700} role="status" sx={{ px: 0.5, textAlign: 'center' }}>
+                  {periodLabel}
+                </Typography>
+                <IconButton aria-label="다음 기간" disabled={deleting} sx={{ flexShrink: 0, width: 42, height: 42 }}
+                  onClick={() => showPeriod(getPeriod(anchor, view, 1).start)}><ChevronRightRounded fontSize="small" /></IconButton>
+              </Stack>
+              <Button size="small" disabled={deleting || currentPeriod} onClick={() => showPeriod(today)}
+                sx={{ flexShrink: 0, minHeight: 42, px: 0.75, whiteSpace: 'nowrap' }}>
                 {view === 'week' ? '이번 주' : '이번 달'}
               </Button>
             </Stack>
