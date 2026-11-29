@@ -35,6 +35,7 @@ class PlannerFlowDbTest extends DbTestBase {
         assertThat(send("PUT", link, member, "{}")).hasStatus(204);
         assertThat(json(get(path, member)).get("links").get(0).get("todoId").asLong()).isEqualTo(todo);
         assertThat(send("DELETE", "/api/v1/todos/" + todo, member, null)).hasStatus(204);
+        entityManager.flush();
         assertThat(json(get(path, member)).get("links").size()).isZero();
     }
 }
