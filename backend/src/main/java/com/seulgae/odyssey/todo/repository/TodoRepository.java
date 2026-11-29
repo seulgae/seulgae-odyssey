@@ -5,13 +5,14 @@ import java.util.Optional;
 
 import com.seulgae.odyssey.todo.entity.Todo;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 /**
  * 할 일 조회·저장 (Spring Data JPA).
  *
  * @author seulgae
- * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @version 1.0, 회원별 완료 항목을 단일 쿼리로 삭제
  * @see com.seulgae.odyssey.todo.entity.Todo
  */
 public interface TodoRepository extends JpaRepository<Todo, Long> {
@@ -38,4 +39,13 @@ public interface TodoRepository extends JpaRepository<Todo, Long> {
             order by t.completed asc, t.dueDate asc nulls last, t.id asc
             """)
     List<Todo> findAllForMember(Long memberId);
+
+    /**
+     * 요청한 회원이 완료한 할 일을 한 쿼리로 삭제한다.
+     *
+     * @param memberId 로그인 회원 ID
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from Todo t where t.memberId = :memberId and t.completed = true")
+    void deleteCompletedForMember(Long memberId);
 }

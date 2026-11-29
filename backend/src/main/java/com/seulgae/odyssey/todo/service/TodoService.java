@@ -10,7 +10,7 @@ import com.seulgae.odyssey.todo.dto.TodoViewDTO;
  * 모든 메서드는 memberId 범위 안에서만 동작한다.
  *
  * @author seulgae
- * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @version 1.0, 완료한 할 일 일괄 삭제 추가
  * @see com.seulgae.odyssey.todo.service.impl.TodoServiceImpl
  */
 public interface TodoService {
@@ -62,4 +62,11 @@ public interface TodoService {
      * @exception com.seulgae.odyssey.global.error.NotFoundException 할 일이 없거나 다른 회원의 것일 때
      */
     void delete(Long memberId, Long todoId);
+
+    /**
+     * 회원이 완료한 할 일을 모두 삭제한다.
+     *
+     * @param memberId 로그인 회원 ID
+     */
+    void deleteCompleted(Long memberId);
 }

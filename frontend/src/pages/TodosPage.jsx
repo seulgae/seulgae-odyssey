@@ -1,16 +1,19 @@
 import { useState } from 'react'
+import DeleteSweepOutlined from '@mui/icons-material/DeleteSweepOutlined'
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined'
+import Alert from '@mui/material/Alert'
+import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
+import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
-import { createTodo, deleteTodo, fetchTodos, setTodoCompleted, updateTodo } from '../api/odyssey.js'
+import { createTodo, deleteCompletedTodos, deleteTodo, fetchTodos, setTodoCompleted, updateTodo } from '../api/odyssey.js'
 import EmptyState from '../components/common/EmptyState.jsx'
 import LoadState from '../components/common/LoadState.jsx'
 import PageHeader from '../components/common/PageHeader.jsx'
 import TodoDetailDialog from '../features/todo/TodoDetailDialog.jsx'
 import TodoFormDialog from '../features/todo/TodoFormDialog.jsx'
 import TodoItem from '../features/todo/TodoItem.jsx'
-import Button from '@mui/material/Button'
 import { useAuth } from '../auth/authContext.js'
 import useMemberData from '../hooks/useMemberData.js'
 
@@ -26,7 +29,7 @@ const EMPTY_LIST = []
 /**
  * 할 일 목록과 상태 필터를 보여주고 상세 조회, 등록, 수정을 연결한다.
  * @author seulgae
- * @version 1.0, 상세를 열고 수정 버튼으로 편집하는 흐름 추가
+ * @version 1.0, 완료한 할 일 일괄 삭제 및 상세에서 개별 삭제
  * @see TodoDetailDialog
  */
 export default function TodosPage() {
@@ -35,6 +38,8 @@ export default function TodosPage() {
   const [filter, setFilter] = useState('open')
   const [detailId, setDetailId] = useState(null)
   const [editing, setEditing] = useState(null) // null: 닫힘, {}: 새로 추가, todo: 수정
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState(null)
 
   const todos = (data ?? []).filter(FILTERS[filter].match)
   const detail = data?.find(({ id }) => id === detailId)
@@ -57,12 +62,28 @@ export default function TodosPage() {
     reload()
   }
 
-  /** 편집 중인 할 일을 삭제한 뒤 팝업을 닫고 목록을 갱신한다. */
-  const remove = async () => {
-    await deleteTodo(editing.id)
-    setEditing(null)
-    setDetailId(null)
-    reload()
+  /**
+   * 삭제를 확인한 뒤 목록을 갱신한다.
+   * @param {object} [todo] 상세에서 선택한 할 일. 생략하면 완료한 할 일을 일괄 삭제한다.
+   */
+  const remove = async (todo) => {
+    const message = todo
+      ? `'${todo.title}' 할 일을 삭제할까요? 되돌릴 수 없습니다.`
+      : '완료한 할 일을 모두 삭제할까요? 되돌릴 수 없습니다.'
+    if (!window.confirm(message)) return
+
+    setDeleting(true)
+    setDeleteError(null)
+    try {
+      if (todo) await deleteTodo(todo.id)
+      else await deleteCompletedTodos()
+      setDetailId(null)
+      reload()
+    } catch (error) {
+      setDeleteError(error.message)
+    } finally {
+      setDeleting(false)
+    }
   }
 
   return (
@@ -74,12 +95,26 @@ export default function TodosPage() {
         onAdd={() => requireLogin() && setEditing({})}
       />
 
-      <Tabs value={filter} onChange={(_, value) => setFilter(value)} sx={{ mb: 2 }}>
-        {Object.entries(FILTERS).map(([key, f]) => (
-          <Tab key={key} value={key} label={`${f.label} ${data ? counts[key] : ''}`} />
-        ))}
-      </Tabs>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mb: 2, alignItems: { xs: 'stretch', sm: 'center' } }}>
+        <Tabs value={filter} onChange={(_, value) => setFilter(value)} sx={{ flex: 1, minWidth: 0 }}>
+          {Object.entries(FILTERS).map(([key, f]) => (
+            <Tab key={key} value={key} label={`${f.label} ${data ? counts[key] : ''}`} />
+          ))}
+        </Tabs>
+        {!isGuest && (
+          <Button
+            color="error"
+            startIcon={<DeleteSweepOutlined />}
+            disabled={counts.done === 0 || deleting || loading}
+            onClick={() => remove()}
+            sx={{ alignSelf: { xs: 'flex-end', sm: 'center' }, flexShrink: 0 }}
+          >
+            완료 항목 전체 삭제
+          </Button>
+        )}
+      </Stack>
 
+      {deleteError && !detail && <Alert severity="error" sx={{ mb: 2 }}>{deleteError}</Alert>}
       <LoadState loading={loading} error={error} data={data} onRetry={reload} />
 
       {data && (
@@ -92,7 +127,12 @@ export default function TodosPage() {
               action={isGuest ? <Button variant="contained" onClick={openLogin}>로그인하고 시작하기</Button> : null}
             />
           ) : (
-            todos.map((todo) => <TodoItem key={todo.id} todo={todo} onToggle={toggle} onOpen={() => setDetailId(todo.id)} />)
+            todos.map((todo) => (
+              <TodoItem key={todo.id} todo={todo} onToggle={toggle} onOpen={() => {
+                setDeleteError(null)
+                setDetailId(todo.id)
+              }} />
+            ))
           )}
         </Card>
       )}
@@ -100,8 +140,14 @@ export default function TodosPage() {
       {detail && !editing && !isGuest && (
         <TodoDetailDialog
           todo={detail}
-          onClose={() => setDetailId(null)}
+          onClose={() => {
+            setDeleteError(null)
+            setDetailId(null)
+          }}
           onEdit={() => setEditing(detail)}
+          onDelete={() => remove(detail)}
+          deleting={deleting}
+          deleteError={deleteError}
         />
       )}
 
@@ -110,7 +156,6 @@ export default function TodosPage() {
           todo={editing.id ? editing : null}
           onClose={() => setEditing(null)}
           onSave={save}
-          onDelete={remove}
         />
       )}
     </>

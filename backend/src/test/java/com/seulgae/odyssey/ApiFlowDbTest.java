@@ -26,7 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 기본 test 태스크에서는 제외되며 `gradlew dbTest` 로만 실행된다.
  *
  * @author seulgae
- * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @version 1.0, 완료한 할 일의 회원별 일괄 삭제 검증
  * @see com.seulgae.odyssey.dashboard.controller.DashboardController
  */
 @Tag("db")
@@ -116,6 +116,41 @@ class ApiFlowDbTest {
                 .hasStatusOk().bodyJson().extractingPath("$.length()").isEqualTo(0);
         assertThat(mvc.delete().uri("/api/v1/todos/{id}", todoId).with(user(other)).with(csrf()))
                 .hasStatus(404);
+    }
+
+    /** 완료한 내 할 일만 삭제되고 동일한 요청을 반복해도 결과가 유지되는지 검증한다. */
+    @Test
+    void deleteCompletedTodosLeavesOpenAndOtherMembersTodos() {
+        LoginMember me = member(signup("flow_bulk_owner"));
+        LoginMember other = member(signup("flow_bulk_other"));
+        long first = idOf(post("/api/v1/todos", me, "{\"title\":\"완료 1\"}"));
+        long second = idOf(post("/api/v1/todos", me, "{\"title\":\"완료 2\"}"));
+        long open = idOf(post("/api/v1/todos", me, "{\"title\":\"진행 중\"}"));
+        long otherCompleted = idOf(post("/api/v1/todos", other, "{\"title\":\"다른 회원 완료\"}"));
+        markCompleted(me, first);
+        markCompleted(me, second);
+        markCompleted(other, otherCompleted);
+
+        assertThat(mvc.delete().uri("/api/v1/todos/completed").with(user(me)).with(csrf())).hasStatus(204);
+        assertThat(mvc.delete().uri("/api/v1/todos/completed").with(user(me)).with(csrf())).hasStatus(204);
+        assertThat(mvc.get().uri("/api/v1/todos").with(user(me)))
+                .hasStatusOk().bodyJson().extractingPath("$.length()").isEqualTo(1);
+        assertThat(mvc.get().uri("/api/v1/todos").with(user(me)))
+                .hasStatusOk().bodyJson().extractingPath("$[0].id").isEqualTo((int) open);
+        assertThat(mvc.get().uri("/api/v1/todos").with(user(other)))
+                .hasStatusOk().bodyJson().extractingPath("$[0].id").isEqualTo((int) otherCompleted);
+    }
+
+    /**
+     * 테스트에서 특정 회원의 할 일을 완료 처리한다.
+     *
+     * @param member 요청할 회원
+     * @param todoId 완료 처리할 할 일 ID
+     */
+    private void markCompleted(LoginMember member, long todoId) {
+        assertThat(mvc.patch().uri("/api/v1/todos/{id}/completed", todoId).with(user(member)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"completed\":true}"))
+                .hasStatusOk();
     }
 
     private long signup(String loginId) {

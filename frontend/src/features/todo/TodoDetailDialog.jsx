@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import Alert from '@mui/material/Alert'
 import EditOutlined from '@mui/icons-material/EditOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -15,18 +16,19 @@ import { PRIORITY } from './todoMeta.js'
 /**
  * 선택한 할 일의 제목, 상태, 마감일, 중요도, 메모를 읽기 전용으로 표시한다.
  * @author seulgae
- * @version 1.0, 상세에서 수정 화면으로 전환
+ * @version 1.0, 상세에서 개별 삭제 제공
  * @see TodoFormDialog
  */
-export default function TodoDetailDialog({ todo, onClose, onEdit }) {
+export default function TodoDetailDialog({ todo, onClose, onEdit, onDelete, deleting, deleteError }) {
   const titleId = useId()
   const priority = PRIORITY[todo.priority]
 
   return (
-    <Dialog open onClose={onClose} aria-labelledby={titleId} fullWidth maxWidth="sm">
+    <Dialog open onClose={deleting ? undefined : onClose} aria-labelledby={titleId} fullWidth maxWidth="sm">
       <DialogTitle id={titleId}>할 일 상세</DialogTitle>
       <DialogContent dividers>
         <Stack spacing={2}>
+          {deleteError && <Alert severity="error">{deleteError}</Alert>}
           <Typography component="h3" variant="h6" sx={{ overflowWrap: 'anywhere' }}>
             {todo.title}
           </Typography>
@@ -57,8 +59,9 @@ export default function TodoDetailDialog({ todo, onClose, onEdit }) {
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose} color="inherit">닫기</Button>
-        <Button onClick={onEdit} variant="contained" startIcon={<EditOutlined />}>수정</Button>
+        <Button onClick={onDelete} disabled={deleting} color="error" sx={{ mr: 'auto' }}>삭제</Button>
+        <Button onClick={onClose} disabled={deleting} color="inherit">닫기</Button>
+        <Button onClick={onEdit} disabled={deleting} variant="contained" startIcon={<EditOutlined />}>수정</Button>
       </DialogActions>
     </Dialog>
   )

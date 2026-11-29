@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
  * 해야 할 일 API. 로그인 회원의 할 일만 다룬다.
  *
  * @author seulgae
- * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @version 1.0, 완료한 할 일 일괄 삭제 추가
  * @see com.seulgae.odyssey.todo.service.TodoService
  */
 @RestController
@@ -88,6 +88,17 @@ public class TodoController {
     public TodoViewDTO changeCompleted(@AuthenticationPrincipal LoginMember me, @PathVariable Long todoId,
                                     @Valid @RequestBody TodoCompletedRequestDTO request) {
         return todoService.changeCompleted(me.memberId(), todoId, request.completed());
+    }
+
+    /**
+     * 로그인 회원의 완료한 할 일을 모두 삭제한다.
+     *
+     * @param me 로그인 회원
+     */
+    @DeleteMapping("/completed")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteCompleted(@AuthenticationPrincipal LoginMember me) {
+        todoService.deleteCompleted(me.memberId());
     }
 
     /**

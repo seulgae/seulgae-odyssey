@@ -7,14 +7,24 @@ import Typography from '@mui/material/Typography'
 import FormDialog from '../../components/common/FormDialog.jsx'
 import { PRIORITY } from './todoMeta.js'
 
-/** todo 가 있으면 수정, 없으면 등록 */
-export default function TodoFormDialog({ todo, onClose, onSave, onDelete }) {
+/**
+ * 할 일을 등록하거나 수정하는 양식.
+ * @author seulgae
+ * @version 1.0, 개별 삭제를 상세 화면으로 이동
+ * @see TodoDetailDialog
+ */
+export default function TodoFormDialog({ todo, onClose, onSave }) {
   const [form, setForm] = useState({
     title: todo?.title ?? '',
     dueDate: todo?.dueDate ?? '',
     priority: todo?.priority ?? 'MEDIUM',
     memo: todo?.memo ?? '',
   })
+  /**
+   * 지정한 입력 필드의 값을 갱신할 이벤트 핸들러를 반환한다.
+   * @param {string} field 수정할 필드 이름
+   * @returns {Function} 입력값을 저장하는 핸들러
+   */
   const change = (field) => (event) => setForm((prev) => ({ ...prev, [field]: event.target.value }))
 
   return (
@@ -24,7 +34,6 @@ export default function TodoFormDialog({ todo, onClose, onSave, onDelete }) {
       onSubmit={() =>
         onSave({ ...form, title: form.title.trim(), dueDate: form.dueDate || null, memo: form.memo || null })
       }
-      onDelete={todo ? onDelete : undefined}
       chatGptTarget={todo ? undefined : 'TODO'}
     >
       <TextField label="할 일" value={form.title} onChange={change('title')} required autoFocus />

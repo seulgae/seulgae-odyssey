@@ -16,6 +16,7 @@ export const createTodo = (form) => apiPost('/api/v1/todos', form)
 export const updateTodo = (id, form) => apiPut(`/api/v1/todos/${id}`, form)
 export const setTodoCompleted = (id, completed) => apiPatch(`/api/v1/todos/${id}/completed`, { completed })
 export const deleteTodo = (id) => apiDelete(`/api/v1/todos/${id}`)
+export const deleteCompletedTodos = () => apiDelete('/api/v1/todos/completed')
 
 // 학습 진도
 export const fetchStudies = () => apiGet('/api/v1/studies')
