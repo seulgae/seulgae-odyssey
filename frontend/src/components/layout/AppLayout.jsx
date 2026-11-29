@@ -17,7 +17,7 @@ import UserMenu from './UserMenu.jsx'
  * - md 이상(데스크톱): 상단 헤더 + 좌측 사이드바(접기 가능) + 둥근 회색 본문 영역
  * - md 미만(모바일): 상단 헤더 + 본문 + 하단 탭
  * @author seulgae
- * @version 1.0, 현재 페이지 이름을 상단 워드마크에 표시
+ * @version 1.0, 상단에 나침반 워드마크 사용
  * @see Logo
  */
 export default function AppLayout() {
@@ -40,9 +40,17 @@ export default function AppLayout() {
             component={RouterLink}
             to="/"
             aria-label="홈으로 이동"
-            sx={{ textDecoration: 'none', minWidth: { md: tokens.sidebarWidth - 40 }, flexShrink: 0 }}
+            sx={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              textDecoration: 'none',
+              minWidth: { md: tokens.sidebarWidth - 40 },
+              flexShrink: 0,
+              borderRadius: 2,
+              '&:focus-visible': { outline: `2px solid ${tokens.accent}`, outlineOffset: 4 },
+            }}
           >
-            <Logo />
+            <Logo withCompass />
           </Box>
           <IconButton
             onClick={() => setSidebarOpen((open) => !open)}
