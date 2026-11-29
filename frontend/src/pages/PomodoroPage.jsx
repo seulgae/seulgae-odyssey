@@ -11,6 +11,7 @@ import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import Dialog from '@mui/material/Dialog'
 import IconButton from '@mui/material/IconButton'
+import InputAdornment from '@mui/material/InputAdornment'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
@@ -24,7 +25,8 @@ const TIME_FIELDS = [
 ]
 const TIME_PRESETS = [15, 25, 50]
 const MAX_ROUNDS = 99
-const INITIAL_VALUES = { hours: '0', minutes: '25', seconds: '0', rounds: '1' }
+const MAX_REST_MINUTES = 99
+const INITIAL_VALUES = { hours: '0', minutes: '25', seconds: '0', restMinutes: '5', rounds: '1' }
 
 /**
  * 남은 초를 시:분:초 형식으로 변환한다.
@@ -37,9 +39,9 @@ function formatClock(seconds) {
 }
 
 /**
- * 마감 시각을 기준으로 남은 회차를 계산하는 집중 타이머.
+ * 마감 시각을 기준으로 집중과 휴식을 번갈아 진행하는 타이머.
  * @author seulgae
- * @version 1.0, 집중 시간 미리보기와 빠른 시간 선택, 반복 횟수 조절 추가
+ * @version 1.0, 회차마다 자동으로 시작하는 휴식과 휴식 시간 설정 추가
  * @see AppRoutes
  */
 export default function PomodoroPage() {
@@ -52,15 +54,22 @@ export default function PomodoroPage() {
 
   const focusSeconds = Number(values.hours) * 3600 + Number(values.minutes) * 60 + Number(values.seconds)
   const validTime = TIME_FIELDS.every(({ key, max }) => /^\d+$/.test(values[key]) && Number(values[key]) <= max)
+  const restMinutes = Number(values.restMinutes)
   const rounds = Number(values.rounds)
-  const remaining = session ? Math.max(0, session.pausedRemaining ?? session.deadline - clock) : 0
+  const cycleDuration = session ? session.focusDuration + session.restDuration : 0
+  const totalDuration = session ? cycleDuration * session.rounds : 0
+  const remaining = session ? Math.min(totalDuration, Math.max(0, session.pausedRemaining ?? session.deadline - clock)) : 0
   const complete = Boolean(session && remaining === 0)
   const paused = session?.pausedRemaining != null
   const running = Boolean(session && !paused && !complete)
-  const roundsLeft = session ? Math.ceil(remaining / session.duration) : 0
-  const round = session ? Math.min(session.rounds, session.rounds - roundsLeft + 1) : 0
-  const roundRemaining = roundsLeft ? remaining - (roundsLeft - 1) * session.duration : 0
-  const progress = session ? 100 * (1 - roundRemaining / session.duration) : 0
+  // 회차 하나에 집중과 휴식을 모두 포함해 백그라운드에서도 절대 시간으로 현재 단계를 찾는다.
+  const elapsed = totalDuration - remaining
+  const cycleElapsed = cycleDuration ? elapsed % cycleDuration : 0
+  const round = session ? Math.min(session.rounds, Math.floor(elapsed / cycleDuration) + 1) : 0
+  const resting = Boolean(session && !complete && cycleElapsed >= session.focusDuration)
+  const phaseDuration = resting ? session.restDuration : session?.focusDuration
+  const phaseRemaining = !session || complete ? 0 : (resting ? cycleDuration : phaseDuration) - cycleElapsed
+  const progress = session ? 100 * (1 - phaseRemaining / phaseDuration) : 0
 
   useEffect(() => {
     if (!running) return undefined
@@ -139,14 +148,20 @@ export default function PomodoroPage() {
       setError('반복 횟수는 1~99 사이로 입력해 주세요.')
       return
     }
+    if (!/^\d+$/.test(values.restMinutes) || restMinutes > MAX_REST_MINUTES) {
+      setError('휴식 시간은 0~99분 사이의 정수로 입력해 주세요.')
+      return
+    }
 
-    const duration = focusSeconds * 1000
+    const focusDuration = focusSeconds * 1000
+    const restDuration = restMinutes * 60_000
     const now = Date.now()
     // 전체화면 요청은 시작 버튼의 사용자 입력 안에서 실행해야 한다.
     flushSync(() => {
       setError('')
       setClock(now)
-      setSession({ duration, rounds, deadline: now + duration * rounds, pausedRemaining: null })
+      setSession({ focusDuration, restDuration, rounds,
+        deadline: now + (focusDuration + restDuration) * rounds, pausedRemaining: null })
     })
     const screen = screenRef.current
     if (!screen?.requestFullscreen || document.fullscreenElement) return
@@ -159,7 +174,7 @@ export default function PomodoroPage() {
     })
   }
 
-  /** 현재 마감 시각을 보존해 일시정지하거나, 남은 시간만큼 마감 시각을 다시 잡는다. */
+  /** 집중·휴식 중 남은 전체 시간을 보존해 일시정지하거나 다시 시작한다. */
   const togglePause = () => {
     const now = Date.now()
     setClock(now)
@@ -221,7 +236,26 @@ export default function PomodoroPage() {
             </div>
           </div>
 
-          <div className="pomodoro-repeat">
+          <div className="pomodoro-setting-row">
+            <div>
+              <Typography component="label" htmlFor="pomodoro-rest-minutes" variant="subtitle1" fontWeight={700}>
+                휴식 시간
+              </Typography>
+              <Typography id="pomodoro-rest-hint" variant="body2" color="text.secondary">
+                집중이 끝날 때마다 시작돼요. 0분이면 건너뛰어요.
+              </Typography>
+            </div>
+            <TextField
+              id="pomodoro-rest-minutes" name="restMinutes" type="number" value={values.restMinutes}
+              onChange={(event) => changeValue('restMinutes', event.target.value)}
+              sx={{ width: '7rem', flexShrink: 0 }}
+              slotProps={{
+                htmlInput: { min: 0, max: MAX_REST_MINUTES, step: 1, inputMode: 'numeric', 'aria-describedby': 'pomodoro-rest-hint' },
+                input: { endAdornment: <InputAdornment position="end">분</InputAdornment> },
+              }}
+            />
+          </div>
+          <div className="pomodoro-setting-row">
             <Typography component="label" htmlFor="pomodoro-rounds" variant="subtitle1" fontWeight={700}>반복 횟수</Typography>
             <div className="pomodoro-stepper">
               <IconButton type="button" aria-label="반복 횟수 줄이기" disabled={rounds <= 1}
@@ -247,22 +281,23 @@ export default function PomodoroPage() {
         open={Boolean(session)}
         fullScreen
         aria-labelledby="pomodoro-focus-title"
-        disableEscapeKeyDown
         slotProps={{ paper: { sx: { overflow: 'hidden', bgcolor: '#0c2527' } } }}
       >
         {session && (
           <div className="pomodoro-screen" ref={screenRef}>
-            <div className="pomodoro-focus">
+            <div className="pomodoro-focus" data-phase={resting ? 'rest' : 'focus'}>
               <Typography id="pomodoro-focus-title" component="h2" className="pomodoro-title">
                 뽀모도로 타이머
               </Typography>
               <Box role="status" className="pomodoro-round">
-                {complete ? `집중 완료 · ${session.rounds}회` : `${round} / ${session.rounds}회차${paused ? ' · 일시정지' : ''}`}
+                {complete ? `타이머 완료 · ${session.rounds}회`
+                  : `${resting ? '휴식 중' : '집중 중'} · ${round} / ${session.rounds}회차${paused ? ' · 일시정지' : ''}`}
               </Box>
-              <Box component="output" role="timer" aria-label="남은 집중 시간" aria-live="off" className="pomodoro-clock">
-                {formatClock(Math.ceil(roundRemaining / 1000))}
+              <Box component="output" role="timer" aria-label={resting ? '남은 휴식 시간' : '남은 집중 시간'}
+                aria-live="off" className="pomodoro-clock">
+                {formatClock(Math.ceil(phaseRemaining / 1000))}
               </Box>
-              <div className="pomodoro-progress" role="progressbar" aria-label="현재 회차 진행률" aria-valuenow={Math.floor(progress)}>
+              <div className="pomodoro-progress" role="progressbar" aria-label="현재 단계 진행률" aria-valuenow={Math.floor(progress)}>
                 <div style={{ width: `${progress}%` }} />
               </div>
               <Stack direction="row" spacing={1.5} sx={{ mt: 'clamp(10px, 5cqh, 32px)' }}>

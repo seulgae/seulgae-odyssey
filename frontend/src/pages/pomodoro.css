@@ -37,7 +37,7 @@
 }
 
 .pomodoro-settings-heading,
-.pomodoro-repeat {
+.pomodoro-setting-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -69,7 +69,7 @@
   margin-top: 16px;
 }
 
-.pomodoro-repeat {
+.pomodoro-setting-row {
   flex-wrap: wrap;
   border-top: 1px solid #dfe8e4;
   padding-top: 16px;
@@ -178,6 +178,19 @@
 .pomodoro-progress > div {
   height: 100%;
   background: #a1e4d3;
+}
+
+.pomodoro-focus[data-phase='rest'] {
+  background: radial-gradient(ellipse at 50% 40%, #3b3b60, #202238 75%);
+}
+
+.pomodoro-focus[data-phase='rest'] .pomodoro-title,
+.pomodoro-focus[data-phase='rest'] .pomodoro-round {
+  color: #e0def6;
+}
+
+.pomodoro-focus[data-phase='rest'] .pomodoro-progress > div {
+  background: #d2cef4;
 }
 
 /* 세로 화면에서 기기 회전을 요청할 수 없어도 집중 화면을 가로로 표시한다. */
