@@ -14,7 +14,7 @@ import Tabs from '@mui/material/Tabs'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { createTodo, deleteSelectedTodos, deleteTodo, fetchTodos, setTodoCompleted, updateTodo } from '../api/odyssey.js'
 import EmptyState from '../components/common/EmptyState.jsx'
 import LoadState from '../components/common/LoadState.jsx'
@@ -188,6 +188,8 @@ export default function TodosPage() {
     setDeleteError(null)
     setDetailId(id)
   }
+
+  if (detail?.developmentAssignment) return <Navigate to={`/dev-assignments/${detail.id}`} replace />
 
   return (
     <>

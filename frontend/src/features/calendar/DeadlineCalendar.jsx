@@ -141,7 +141,8 @@ export default function DeadlineCalendar({ todos, todosError, onRetryTodos }) {
                     flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start',
                     gridColumn: index + 1, gridRow: 1, zIndex: 1,
                     minWidth: 0, minHeight: segments.length ? 0 : { xs: 56, sm: 94 },
-                    borderRadius: 1, p: { xs: 0.5, sm: 0.75 }, pb: segments.length ? 0 : undefined, textAlign: 'left',
+                    borderRadius: 1, px: { xs: 0.5, sm: 0.75 }, pt: { xs: 0.5, sm: 0.75 },
+                    pb: segments.length ? 0 : { xs: 0.5, sm: 0.75 }, textAlign: 'left',
                   }}
                 >
                   <Typography component="span" variant="caption" sx={{ px: 0.25, fontWeight: 700 }}>{day}</Typography>
@@ -158,7 +159,7 @@ export default function DeadlineCalendar({ todos, todosError, onRetryTodos }) {
               )
             })}
             {segments.map(({ todo, first, last }, row) => (
-              <ButtonBase key={todo.id} component={RouterLink} to={`/todos?todo=${todo.id}`}
+              <ButtonBase key={todo.id} component={RouterLink} to={`/dev-assignments/${todo.id}`}
                 aria-label={`${todo.title}, ${todo.startDate}부터 ${todo.dueDate}까지`}
                 sx={{
                   ...DEVELOPMENT_TONE, gridColumn: `${first + 1} / ${last + 2}`, gridRow: row + 2, zIndex: 1,
@@ -180,7 +181,8 @@ export default function DeadlineCalendar({ todos, todosError, onRetryTodos }) {
             <Typography variant="body2" color="text.secondary">예정된 마감이 없어요.</Typography>
           )}
           {selectedTodos.map((todo) => (
-            <Button key={todo.id} component={RouterLink} to={`/todos?todo=${todo.id}`}
+            <Button key={todo.id} component={RouterLink}
+              to={todo.developmentAssignment ? `/dev-assignments/${todo.id}` : `/todos?todo=${todo.id}`}
               sx={{ ...(todo.developmentAssignment ? DEVELOPMENT_TONE : TODO_TONE),
                 justifyContent: 'flex-start', textAlign: 'left', overflowWrap: 'anywhere' }}>
               {todo.title}{todo.completed && ' (완료)'}

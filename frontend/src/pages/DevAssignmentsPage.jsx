@@ -35,7 +35,7 @@ export default function DevAssignmentsPage() {
       <Stack spacing={1.25}>
         {items.map((todo) => (
           <Card key={todo.id} sx={{ p: 2 }}>
-            <Button component={Link} to={`/todos?todo=${todo.id}`} sx={{ textAlign: 'left', minWidth: 0, overflowWrap: 'anywhere' }}>
+            <Button component={Link} to={`/dev-assignments/${todo.id}`} sx={{ textAlign: 'left', minWidth: 0, overflowWrap: 'anywhere' }}>
               {todo.title}
             </Button>
             <Typography variant="body2" color="text.secondary" sx={{ px: 1 }}>
