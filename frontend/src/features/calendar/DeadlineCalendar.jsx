@@ -41,7 +41,7 @@ function groupByDate(items, dateField) {
  * 할 일과 공용 채용 공고를 마감일별로 요약하는 월간 달력.
  * 모바일에서는 건수를 보여주고 선택한 날짜의 목록은 달력 아래에 펼친다.
  * @author seulgae
- * @version 1.0, 날짜 칸 안에서 개발 과제 기간을 연결 막대로 표시
+ * @version 1.0, 날짜 칸 안의 할 일과 기간 막대 간격 조정
  * @see DashboardPage
  */
 export default function DeadlineCalendar({ todos, todosError, onRetryTodos }) {
@@ -111,7 +111,7 @@ export default function DeadlineCalendar({ todos, todosError, onRetryTodos }) {
           return (
             <Box key={weekIndex} sx={{
               gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
-              columnGap: 'inherit', rowGap: 0.25,
+              columnGap: 'inherit', rowGap: '2px',
             }}>
             {week.map((date, index) => {
               if (!date) return null
@@ -141,7 +141,7 @@ export default function DeadlineCalendar({ todos, todosError, onRetryTodos }) {
                     flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start',
                     gridColumn: index + 1, gridRow: 1, zIndex: 1,
                     minWidth: 0, minHeight: segments.length ? 0 : { xs: 56, sm: 94 },
-                    borderRadius: 1, p: { xs: 0.5, sm: 0.75 }, textAlign: 'left',
+                    borderRadius: 1, p: { xs: 0.5, sm: 0.75 }, pb: segments.length ? 0 : undefined, textAlign: 'left',
                   }}
                 >
                   <Typography component="span" variant="caption" sx={{ px: 0.25, fontWeight: 700 }}>{day}</Typography>

@@ -52,6 +52,10 @@ class RewardFlowDbTest extends DbTestBase {
         var spent = json(get(base, member));
         assertThat(spent.get("available").asInt()).isEqualTo(1800);
         assertThat(spent.get("budgetRemaining").asInt()).isEqualTo(246800);
+        assertThat(send("PUT", base + "/settings", member, "{\"completionsPerReward\":1}")).hasStatus(204);
+        assertThat(json(get(base, member)).get("earned").asInt()).isEqualTo(15000);
+        assertThat(json(get(base + "?month=" + previousMonth, member)).get("completionsPerReward").asInt()).isEqualTo(3);
+        assertThat(send("PUT", base + "/settings", member, "{\"completionsPerReward\":0}")).hasStatus(400);
         assertThat(json(get(base, other)).get("available").asInt()).isZero();
     }
 }

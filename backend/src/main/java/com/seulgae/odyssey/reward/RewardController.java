@@ -28,14 +28,15 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 일반 할 일의 월간 완료 수로 배달 보상을 계산하고 식비 지출을 기록한다.
  * @author seulgae
- * @version 1.0, 완료 3건 자동 적립 및 월별 식비 잔액 분리
+ * @version 1.0, 월별 완료 목표 설정 추가
  * @see "None"
  */
 @RestController
 @RequestMapping("/api/v1/rewards")
 public class RewardController {
     private static final int MONTHLY_LIMIT = 250_000;
-    private static final int COMPLETIONS_PER_REWARD = 3;
+    private static final int DEFAULT_COMPLETIONS_PER_REWARD = 3;
+    private static final int MAX_COMPLETIONS_PER_REWARD = 100;
     private static final int REWARD_AMOUNT = 5_000;
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
     private final JdbcTemplate jdbc;
@@ -56,6 +57,23 @@ public class RewardController {
         YearMonth current = YearMonth.now(SEOUL);
         YearMonth selected = month == null ? current : parseMonth(month, current);
         return summary(member.memberId(), selected, current);
+    }
+
+    /**
+     * 이번 달부터 적용할 보상 적립 완료 건수를 저장한다.
+     * @param member 로그인 회원
+     * @param request 적립에 필요한 완료 건수
+     */
+    @PutMapping("/settings")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    public void updateSettings(@AuthenticationPrincipal LoginMember member, @Valid @RequestBody SettingsRequest request) {
+        long id = member.memberId();
+        lockMember(id);
+        jdbc.update("""
+            INSERT INTO tb_odsy_reward_settings(member_id, month_start, completions_per_reward) VALUES (?, ?, ?)
+            ON CONFLICT (member_id, month_start) DO UPDATE SET completions_per_reward = EXCLUDED.completions_per_reward
+            """, id, YearMonth.now(SEOUL).atDay(1), request.completionsPerReward());
     }
 
     /**
@@ -146,10 +164,14 @@ public class RewardController {
         int previousSpend = jdbc.queryForObject("""
             SELECT coalesce((SELECT previous_spend FROM tb_odsy_food_budget WHERE member_id = ? AND month_start = ?), 0)
             """, Integer.class, memberId, start);
-        int earned = Math.min(MONTHLY_LIMIT, completed / COMPLETIONS_PER_REWARD * REWARD_AMOUNT);
+        int completionsPerReward = jdbc.queryForObject("""
+            SELECT coalesce((SELECT completions_per_reward FROM tb_odsy_reward_settings
+                WHERE member_id = ? AND month_start <= ? ORDER BY month_start DESC LIMIT 1), ?)
+            """, Integer.class, memberId, start, DEFAULT_COMPLETIONS_PER_REWARD);
+        int earned = Math.min(MONTHLY_LIMIT, completed / completionsPerReward * REWARD_AMOUNT);
         int budgetRemaining = Math.max(0, MONTHLY_LIMIT - previousSpend - spent);
         int available = Math.max(0, Math.min(earned - spent, budgetRemaining));
-        return new RewardView(month.toString(), month.equals(current), completed, COMPLETIONS_PER_REWARD, REWARD_AMOUNT,
+        return new RewardView(month.toString(), month.equals(current), completed, completionsPerReward, REWARD_AMOUNT,
             earned, spent, available, MONTHLY_LIMIT, previousSpend, budgetRemaining, entries);
     }
 
@@ -168,6 +190,14 @@ public class RewardController {
      * @see RewardController
      */
     public record FoodBudgetRequest(@Min(0) @Max(MONTHLY_LIMIT) int amount) {}
+
+    /**
+     * 보상 적립에 필요한 완료 건수.
+     * @author seulgae
+     * @version 1.0, 1~100건 입력 검증
+     * @see RewardController
+     */
+    public record SettingsRequest(@Min(1) @Max(MAX_COMPLETIONS_PER_REWARD) int completionsPerReward) {}
 
     /**
      * 월별 완료 실적과 배달 보상, 식비 잔액.
