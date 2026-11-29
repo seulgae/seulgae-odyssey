@@ -1,7 +1,9 @@
 package com.seulgae.odyssey.reward;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
 
@@ -16,22 +18,24 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 회원별 일일 달성과 월간 배달 보상 잔액을 관리한다.
+ * 일반 할 일의 월간 완료 수로 배달 보상을 계산하고 식비 지출을 기록한다.
  * @author seulgae
- * @version 1.0, 3회 달성 적립과 배달 지출 기록
+ * @version 1.0, 완료 3건 자동 적립 및 월별 식비 잔액 분리
  * @see "None"
  */
 @RestController
 @RequestMapping("/api/v1/rewards")
 public class RewardController {
     private static final int MONTHLY_LIMIT = 250_000;
-    private static final int DAYS_PER_REWARD = 3;
+    private static final int COMPLETIONS_PER_REWARD = 3;
     private static final int REWARD_AMOUNT = 5_000;
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
     private final JdbcTemplate jdbc;
@@ -41,40 +45,47 @@ public class RewardController {
     }
 
     /**
-     * 현재 월의 적립·지출과 오늘 완료 상태를 조회한다.
+     * 기준 월의 완료 횟수, 적립과 식비 사용 내역을 조회한다.
      * @param member 로그인 회원
+     * @param month 조회할 월, 생략하면 한국 시간 기준 이번 달
      * @return 월간 보상 현황
      */
     @GetMapping
-    public RewardView current(@AuthenticationPrincipal LoginMember member) {
-        return summary(member.memberId(), LocalDate.now(SEOUL));
+    public RewardView current(@AuthenticationPrincipal LoginMember member,
+                              @RequestParam(required = false) String month) {
+        YearMonth current = YearMonth.now(SEOUL);
+        YearMonth selected = month == null ? current : parseMonth(month, current);
+        return summary(member.memberId(), selected, current);
     }
 
     /**
-     * 오늘 마감인 일반 할 일이 모두 완료됐으면 오늘의 달성을 한 번 기록한다.
+     * 선택한 월의 기존 식비 합계를 기록한다.
      * @param member 로그인 회원
-     * @throws ConflictException 오늘 달성 조건을 충족하지 않은 경우
+     * @param month 식비가 지출된 월
+     * @param request 배달 보상 결제 기록 외 식비 합계
      */
-    @PostMapping("/achievement")
+    @PutMapping("/food-budget")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
-    public void achieve(@AuthenticationPrincipal LoginMember member) {
+    public void recordFoodBudget(@AuthenticationPrincipal LoginMember member, @RequestParam String month,
+                                 @Valid @RequestBody FoodBudgetRequest request) {
+        YearMonth current = YearMonth.now(SEOUL);
+        YearMonth selected = parseMonth(month, current);
         long id = member.memberId();
-        LocalDate today = LocalDate.now(SEOUL);
         lockMember(id);
-        RewardView state = summary(id, today);
-        if (state.achievedToday()) return;
-        if (state.todayTotal() == 0 || state.todayCompleted() < state.todayTotal()) {
-            throw new ConflictException("오늘 마감인 할 일을 모두 완료한 뒤 달성을 기록할 수 있어요.");
+        if (request.amount() + summary(id, selected, current).spent() > MONTHLY_LIMIT) {
+            throw new ConflictException("이미 기록된 배달 결제액과 합쳐 월 식비 한도를 넘을 수 없어요.");
         }
-        jdbc.update("INSERT INTO tb_odsy_reward_day(member_id, earned_on) VALUES (?, ?)", id, today);
+        jdbc.update("""
+            INSERT INTO tb_odsy_food_budget(member_id, month_start, previous_spend) VALUES (?, ?, ?)
+            ON CONFLICT (member_id, month_start) DO UPDATE SET previous_spend = EXCLUDED.previous_spend
+            """, id, selected.atDay(1), request.amount());
     }
 
     /**
-     * 이번 달 사용 가능 잔액 안에서 오늘의 배달 결제액을 기록한다.
+     * 이번 달 사용 가능 금액 안에서 배달 결제액을 기록한다.
      * @param member 로그인 회원
      * @param request 실제 결제액
-     * @throws ConflictException 사용 가능 잔액보다 결제액이 큰 경우
      */
     @PostMapping("/spend")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -82,41 +93,64 @@ public class RewardController {
     public void spend(@AuthenticationPrincipal LoginMember member, @Valid @RequestBody SpendRequest request) {
         long id = member.memberId();
         LocalDate today = LocalDate.now(SEOUL);
+        YearMonth month = YearMonth.from(today);
         lockMember(id);
-        if (request.amount() > summary(id, today).available()) {
+        if (request.amount() > summary(id, month, month).available()) {
             throw new ConflictException("사용 가능 금액보다 큰 결제액은 기록할 수 없어요.");
         }
         jdbc.update("INSERT INTO tb_odsy_reward_spend(member_id, spent_on, amount) VALUES (?, ?, ?)", id, today, request.amount());
     }
 
-    /** 적립 확인과 지출 차감이 동시에 실행될 때 회원별로 순서를 보장한다. */
+    /** 회원별 식비 변경을 직렬화해 중복 차감으로 한도를 넘기지 않도록 한다. */
     private void lockMember(long memberId) {
         jdbc.queryForObject("SELECT member_id FROM tb_odsy_member WHERE member_id = ? FOR UPDATE", Long.class, memberId);
     }
 
-    /** 서울 기준 월간 달성, 배달 기록, 오늘의 할 일 통계를 계산한다. */
-    private RewardView summary(long memberId, LocalDate today) {
-        LocalDate start = today.withDayOfMonth(1);
+    /**
+     * 조회 또는 기록할 월을 검증한다.
+     * @param value YYYY-MM 형식의 요청값
+     * @param current 이번 달
+     * @return 요청한 월
+     */
+    private static YearMonth parseMonth(String value, YearMonth current) {
+        try {
+            YearMonth month = YearMonth.parse(value);
+            if (month.isAfter(current) || month.getYear() < 1) throw new IllegalArgumentException("조회할 수 없는 월이에요.");
+            return month;
+        } catch (DateTimeParseException error) {
+            throw new IllegalArgumentException("월은 YYYY-MM 형식으로 입력해 주세요.");
+        }
+    }
+
+    /**
+     * 한국 시간 기준 월 경계로 완료 건수와 두 잔액을 계산한다.
+     * @param memberId 회원 ID
+     * @param month 조회할 월
+     * @param current 이번 달
+     * @return 월별 보상과 식비 현황
+     */
+    private RewardView summary(long memberId, YearMonth month, YearMonth current) {
+        LocalDate start = month.atDay(1);
         LocalDate end = start.plusMonths(1);
-        int days = jdbc.queryForObject("""
-            SELECT count(*) FROM tb_odsy_reward_day WHERE member_id = ? AND earned_on >= ? AND earned_on < ?
-            """, Integer.class, memberId, start, end);
+        int completed = jdbc.queryForObject("""
+            SELECT count(*) FROM tb_odsy_todo
+            WHERE member_id = ? AND completed AND NOT development_assignment
+              AND completed_at >= ? AND completed_at < ?
+            """, Integer.class, memberId, start.atStartOfDay(SEOUL).toOffsetDateTime(), end.atStartOfDay(SEOUL).toOffsetDateTime());
         var entries = jdbc.queryForList("""
             SELECT spend_id AS id, to_char(spent_on, 'YYYY-MM-DD') AS date, amount
             FROM tb_odsy_reward_spend WHERE member_id = ? AND spent_on >= ? AND spent_on < ?
             ORDER BY spent_on DESC, spend_id DESC
             """, memberId, start, end);
         int spent = entries.stream().mapToInt(entry -> ((Number) entry.get("amount")).intValue()).sum();
-        Map<String, Object> counts = jdbc.queryForMap("""
-            SELECT count(*) AS total, count(*) FILTER (WHERE completed) AS completed
-            FROM tb_odsy_todo WHERE member_id = ? AND due_date = ? AND NOT development_assignment
-            """, memberId, today);
-        boolean achievedToday = Boolean.TRUE.equals(jdbc.queryForObject("""
-            SELECT EXISTS (SELECT 1 FROM tb_odsy_reward_day WHERE member_id = ? AND earned_on = ?)
-            """, Boolean.class, memberId, today));
-        int earned = Math.min(MONTHLY_LIMIT, days / DAYS_PER_REWARD * REWARD_AMOUNT);
-        return new RewardView(today, days, DAYS_PER_REWARD, REWARD_AMOUNT, earned, spent, earned - spent, MONTHLY_LIMIT,
-            ((Number) counts.get("total")).intValue(), ((Number) counts.get("completed")).intValue(), achievedToday, entries);
+        int previousSpend = jdbc.queryForObject("""
+            SELECT coalesce((SELECT previous_spend FROM tb_odsy_food_budget WHERE member_id = ? AND month_start = ?), 0)
+            """, Integer.class, memberId, start);
+        int earned = Math.min(MONTHLY_LIMIT, completed / COMPLETIONS_PER_REWARD * REWARD_AMOUNT);
+        int budgetRemaining = Math.max(0, MONTHLY_LIMIT - previousSpend - spent);
+        int available = Math.max(0, Math.min(earned - spent, budgetRemaining));
+        return new RewardView(month.toString(), month.equals(current), completed, COMPLETIONS_PER_REWARD, REWARD_AMOUNT,
+            earned, spent, available, MONTHLY_LIMIT, previousSpend, budgetRemaining, entries);
     }
 
     /**
@@ -128,12 +162,20 @@ public class RewardController {
     public record SpendRequest(@Min(1) @Max(MONTHLY_LIMIT) int amount) {}
 
     /**
-     * 일일 달성과 이번 달 보상 잔액 응답.
+     * 월별 기존 식비 합계 입력값.
      * @author seulgae
-     * @version 1.0, 적립·지출·오늘 진행률 표시
+     * @version 1.0, 기존 식비 금액 범위 검증
      * @see RewardController
      */
-    public record RewardView(LocalDate today, int days, int daysPerReward, int rewardAmount, int earned, int spent, int available,
-                             int monthlyLimit, int todayTotal, int todayCompleted, boolean achievedToday,
-                             List<Map<String, Object>> entries) {}
+    public record FoodBudgetRequest(@Min(0) @Max(MONTHLY_LIMIT) int amount) {}
+
+    /**
+     * 월별 완료 실적과 배달 보상, 식비 잔액.
+     * @author seulgae
+     * @version 1.0, 식비 잔액과 보상 사용 가능액 분리
+     * @see RewardController
+     */
+    public record RewardView(String month, boolean currentMonth, int completed, int completionsPerReward, int rewardAmount,
+                             int earned, int spent, int available, int monthlyLimit, int previousSpend,
+                             int budgetRemaining, List<Map<String, Object>> entries) {}
 }

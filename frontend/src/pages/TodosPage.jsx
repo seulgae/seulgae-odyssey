@@ -332,7 +332,7 @@ export default function TodosPage() {
         />
       )}
 
-      <FoodRewardCard todos={data ? regularTodos : null} />
+      <FoodRewardCard todos={data} />
 
       {editing && (
         <TodoFormDialog
