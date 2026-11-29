@@ -17,7 +17,7 @@ import UserMenu from './UserMenu.jsx'
  * - md 이상(데스크톱): 상단 헤더 + 우측 사이드바(접기 가능) + 둥근 회색 본문 영역
  * - md 미만(모바일): 상단 헤더 + 본문 + 하단 탭
  * @author seulgae
- * @version 1.0, 오른쪽 사이드 메뉴와 상단 알림 버튼 배치
+ * @version 1.0, 프로필은 왼쪽에, 알림과 메뉴 버튼은 오른쪽에 배치
  * @see UserMenu
  */
 export default function AppLayout() {
@@ -36,12 +36,12 @@ export default function AppLayout() {
         }}
       >
         <Toolbar sx={{ height: tokens.headerHeight, gap: 2, px: { xs: 2, md: 3 } }}>
-          <IconButton aria-label="알림 (준비 중)" disabled sx={{ mr: 'auto' }}>
-            <NotificationsNoneRounded />
-          </IconButton>
-          <Box sx={{ minWidth: 0 }}>
+          <Box sx={{ minWidth: 0, mr: 'auto' }}>
             <UserMenu />
           </Box>
+          <IconButton aria-label="알림 (준비 중)" disabled>
+            <NotificationsNoneRounded />
+          </IconButton>
           <IconButton
             onClick={() => setSidebarOpen((open) => !open)}
             aria-label="메뉴 접기/펼치기"
