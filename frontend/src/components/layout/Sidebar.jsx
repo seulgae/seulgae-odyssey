@@ -11,7 +11,12 @@ import { tokens } from '../../app/theme.js'
 import BackendStatusCard from '../../features/health/BackendStatusCard.jsx'
 import { isActivePath, navGroups } from './navItems.js'
 
-/** 데스크톱 좌측 메뉴: 그룹 제목 + 둥근 항목 버튼 (관리자 대시보드 스타일) */
+/**
+ * 데스크톱 오른쪽 메뉴에서 페이지 링크와 서버 연결 상태를 표시한다.
+ * @author seulgae
+ * @version 1.0, 오른쪽 사이드 메뉴로 배치
+ * @see "AppLayout"
+ */
 export default function Sidebar() {
   const { pathname } = useLocation()
 
