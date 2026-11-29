@@ -231,7 +231,8 @@ export default function ChatGptImportPanel({ target, onDone, pasteOnly = false, 
           minRows={8}
           maxRows={16}
           placeholder={'```json\n{ "version": 1, ... }\n```'}
-          helperText={pasteOnly ? '검토 후 해야 할 일에 저장됩니다.' : `앞뒤 설명 문장이 섞여 있어도 괜찮습니다. 저장 위치: ${table}`}
+          helperText={pasteOnly ? 'AI 답변에서 JSON 코드 블록을 복사해 붙여넣으세요. 미리보기에서 확인한 뒤 저장합니다.'
+            : `앞뒤 설명 문장이 섞여 있어도 괜찮습니다. 저장 위치: ${table}`}
           slotProps={{ htmlInput: { style: { fontFamily: 'monospace', fontSize: 13 } } }}
         />
         <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between' }}>
