@@ -13,6 +13,7 @@ import DashboardPage from '../pages/DashboardPage.jsx'
 import JobPostingsPage from '../pages/JobPostingsPage.jsx'
 import JobsPage from '../pages/JobsPage.jsx'
 import PomodoroPage from '../pages/PomodoroPage.jsx'
+import PlannerPage from '../pages/PlannerPage.jsx'
 import StudiesPage from '../pages/StudiesPage.jsx'
 import TodosPage from '../pages/TodosPage.jsx'
 import theme from './theme.js'
@@ -20,7 +21,7 @@ import theme from './theme.js'
 /**
  * 공통 레이아웃과 로그인 팝업을 사용하는 화면 경로를 구성한다.
  * @author seulgae
- * @version 1.0, 뽀모도로 타이머 경로 등록
+ * @version 1.0, 플래너 경로 등록
  * @see PomodoroPage
  */
 function AppRoutes() {
@@ -40,6 +41,7 @@ function AppRoutes() {
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />
           <Route path="todos" element={<TodosPage />} />
+          <Route path="planner" element={<PlannerPage />} />
           <Route path="books" element={<BooksPage />} />
           <Route path="books/:bookId" element={<BookReaderPage />} />
           <Route path="studies" element={<StudiesPage />} />

@@ -10,6 +10,12 @@ export const logout = () => apiRequest('POST', '/api/v1/auth/logout', { silent40
 // 대시보드
 export const fetchDashboard = () => apiGet('/api/v1/dashboard')
 
+// 플래너
+export const fetchPlanner = () => apiGet('/api/v1/planner')
+export const createPlan = (plan) => apiPost('/api/v1/planner', plan)
+export const linkPlanTodo = (planId, todoId) => apiPut(`/api/v1/planner/${planId}/todos/${todoId}`, {})
+export const unlinkPlanTodo = (planId, todoId) => apiDelete(`/api/v1/planner/${planId}/todos/${todoId}`)
+
 // 해야 할 일
 export const fetchTodos = () => apiGet('/api/v1/todos')
 export const createTodo = (form) => apiPost('/api/v1/todos', form)

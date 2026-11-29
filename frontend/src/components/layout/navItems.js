@@ -1,4 +1,5 @@
 import CampaignOutlined from '@mui/icons-material/CampaignOutlined'
+import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined'
 import LibraryBooksOutlined from '@mui/icons-material/LibraryBooksOutlined'
 import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined'
 import SpaceDashboardOutlined from '@mui/icons-material/SpaceDashboardOutlined'
@@ -8,6 +9,7 @@ import WorkOutlineOutlined from '@mui/icons-material/WorkOutlineOutlined'
 
 const home = { label: '홈', short: '홈', path: '/', icon: SpaceDashboardOutlined }
 const todos = { label: '해야 할 일', short: '할 일', path: '/todos', icon: TaskAltOutlined }
+const planner = { label: '플래너', path: '/planner', icon: CalendarMonthOutlined, description: '월간 목표와 주간 과제에 할 일을 연결해요' }
 const books = {
   label: '학습 목록',
   short: '문제집',
@@ -39,13 +41,13 @@ const pomodoro = {
  */
 export const navGroups = [
   { title: '대시보드', items: [home] },
-  { title: '기록', items: [todos, books, studies, postings, jobs, pomodoro] },
+  { title: '기록', items: [todos, planner, books, studies, postings, jobs, pomodoro] },
 ]
 
 export const navItems = navGroups.flatMap((group) => group.items)
 
 /** 모바일 하단 가운데 오디세이 버튼을 누르면 나오는 기능 목록 */
-export const exploreItems = [books, postings, pomodoro]
+export const exploreItems = [books, postings, planner, pomodoro]
 
 export const mobileItems = [home, todos, { center: true, path: '#explore' }, studies, jobs]
 
