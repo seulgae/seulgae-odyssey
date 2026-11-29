@@ -9,15 +9,23 @@ import { dDay } from '../../utils/date.js'
 import { PRIORITY } from './todoMeta.js'
 
 /**
- * 왼쪽에 할 일 제목과 미리보기를, 오른쪽에 완료 체크박스를 보여준다.
- * 체크박스를 오른쪽에 크게 두어 모바일에서 엄지로 누르기 쉽게 한다.
+ * 일반 목록에서는 완료 체크박스를 오른쪽에, 선택 삭제 모드에서는 대상 체크박스를 왼쪽에 표시한다.
  * @author seulgae
- * @version 1.0, 선택 모드에서 삭제 대상 체크박스 표시
+ * @version 1.0, 완료와 삭제 대상 체크박스의 위치 구분
  * @see TodoDetailDialog
  */
 export default function TodoItem({ todo, onToggle, onOpen, onSelect, selected, selectingDisabled, divider = true }) {
   const due = todo.completed ? null : dDay(todo.dueDate)
   const priority = PRIORITY[todo.priority]
+  const checkbox = (
+    <Checkbox
+      checked={onSelect ? selected : todo.completed}
+      disabled={onSelect && selectingDisabled}
+      onChange={onSelect ?? ((event) => onToggle(todo, event.target.checked))}
+      slotProps={{ input: { 'aria-label': `${todo.title} ${onSelect ? '삭제 대상 선택' : '완료'}` } }}
+      sx={{ flexShrink: 0, p: 1, '& .MuiSvgIcon-root': { fontSize: 32 } }}
+    />
+  )
 
   return (
     <Box
@@ -31,6 +39,7 @@ export default function TodoItem({ todo, onToggle, onOpen, onSelect, selected, s
         '&:last-of-type': { borderBottom: 'none' },
       }}
     >
+      {onSelect && checkbox}
       <ButtonBase
         onClick={onSelect ?? onOpen}
         disabled={onSelect ? selectingDisabled : !onOpen}
@@ -66,13 +75,7 @@ export default function TodoItem({ todo, onToggle, onOpen, onSelect, selected, s
           </Stack>
         )}
       </ButtonBase>
-      <Checkbox
-        checked={onSelect ? selected : todo.completed}
-        disabled={onSelect && selectingDisabled}
-        onChange={onSelect ?? ((event) => onToggle(todo, event.target.checked))}
-        slotProps={{ input: { 'aria-label': `${todo.title} ${onSelect ? '삭제 대상 선택' : '완료'}` } }}
-        sx={{ flexShrink: 0, p: 1, '& .MuiSvgIcon-root': { fontSize: 32 } }}
-      />
+      {!onSelect && checkbox}
     </Box>
   )
 }
