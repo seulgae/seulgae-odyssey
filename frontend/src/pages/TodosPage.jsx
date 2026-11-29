@@ -21,6 +21,7 @@ import LoadState from '../components/common/LoadState.jsx'
 import PageHeader from '../components/common/PageHeader.jsx'
 import TodoDetailDialog from '../features/todo/TodoDetailDialog.jsx'
 import DevAssignmentDialog from '../features/todo/DevAssignmentDialog.jsx'
+import FoodRewardCard from '../features/todo/FoodRewardCard.jsx'
 import TodoFormDialog from '../features/todo/TodoFormDialog.jsx'
 import TodoItem from '../features/todo/TodoItem.jsx'
 import { useAuth } from '../auth/authContext.js'
@@ -330,6 +331,8 @@ export default function TodosPage() {
           deleteError={deleteError}
         />
       )}
+
+      <FoodRewardCard todos={data ? regularTodos : null} />
 
       {editing && (
         <TodoFormDialog
