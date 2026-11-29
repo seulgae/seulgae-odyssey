@@ -65,11 +65,11 @@ function Section({ title, to, children }) {
 /**
  * 오늘의 할 일과 학습 진도, 지원 현황을 한눈에 보여준다.
  * @author seulgae
- * @version 1.0, 할 일과 학습 목록 아래에 마감 달력 배치
+ * @version 1.0, 회원 이름을 담은 오디세이 현황 배너 추가
  * @see DeadlineCalendar
  */
 export default function DashboardPage() {
-  const { openLogin } = useAuth()
+  const { member, openLogin } = useAuth()
   const { data, error, loading, reload, isGuest } = useMemberData(fetchDashboard, EMPTY_DASHBOARD)
   const { data: calendarTodos, error: calendarError, reload: reloadCalendar } = useMemberData(fetchTodos, EMPTY_TODOS)
   const guestAction = isGuest ? <Button variant="outlined" size="small" onClick={openLogin}>로그인하고 시작하기</Button> : null
@@ -95,18 +95,36 @@ export default function DashboardPage() {
       '& .MuiTypography-body2': { fontSize: '0.9375rem', lineHeight: 1.6 },
       '& .MuiTypography-caption': { fontSize: '0.875rem', lineHeight: 1.5 },
     }}>
-      {isGuest && (
-        <Card sx={{ p: { xs: 2, md: 2.5 }, display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap',
-          bgcolor: alpha(tokens.accent, 0.06), borderColor: alpha(tokens.accent, 0.25) }}>
-          <Box sx={{ flex: 1, minWidth: 200 }}>
-            <Typography sx={{ fontWeight: 700 }}>둘러보는 중이에요</Typography>
-            <Typography variant="body2" color="text.secondary">
-              로그인하면 할 일·학습 진도·지원 현황이 여기에 모여요.
-            </Typography>
-          </Box>
-          <Button variant="contained" onClick={openLogin}>로그인</Button>
-        </Card>
-      )}
+      <Card component="section" aria-labelledby="dashboard-heading" sx={{
+        display: 'flex',
+        alignItems: 'center',
+        minHeight: { xs: 142, sm: 174, md: 190 },
+        p: { xs: 2.5, sm: 4, md: 4.5 },
+        color: '#f6fffa',
+        bgcolor: '#123d34',
+        borderColor: '#123d34',
+        backgroundImage: {
+          xs: 'linear-gradient(90deg, #102e28ee 0%, #102e28b8 58%, #102e281a 100%), url("/images/odyssey-harbor.webp")',
+          sm: 'linear-gradient(90deg, #102e2880 0%, #102e2829 70%, transparent 100%), url("/images/odyssey-harbor.webp")',
+        },
+        backgroundSize: 'cover',
+        backgroundPosition: { xs: '64% 51%', sm: 'center 52%' },
+      }}>
+        <Box sx={{ maxWidth: { xs: '84%', sm: '70%' }, overflowWrap: 'anywhere' }}>
+          <Typography id="dashboard-heading" component="h1" sx={{
+            fontSize: { xs: '1.5rem', sm: '2rem', md: '2.5rem' },
+            fontWeight: 750,
+            letterSpacing: '-0.045em',
+            lineHeight: 1.17,
+            wordBreak: 'keep-all',
+          }}>
+            {member?.nickname ? `${member.nickname}님의 오디세이 현황` : '나의 오디세이 현황'}
+          </Typography>
+          <Typography sx={{ mt: 1, color: '#d2ede3', fontSize: { xs: '0.875rem', md: '1rem' }, wordBreak: 'keep-all' }}>
+            {isGuest ? '로그인하면 내 기록과 마감 일정을 볼 수 있어요.' : '내 항구를 찾는 그날까지.'}
+          </Typography>
+        </Box>
+      </Card>
 
       <LoadState loading={loading} error={error} data={data} onRetry={reload} />
 
