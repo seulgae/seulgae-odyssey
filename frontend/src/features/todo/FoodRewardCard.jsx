@@ -21,9 +21,9 @@ function shiftMonth(month, offset) {
 }
 
 /**
- * 월간 완료 실적과 배달 보상, 식비 잔액을 보여준다.
+ * 월간 완료 실적과 계획 달성 보상, 사용 내역을 보여준다.
  * @author seulgae
- * @version 1.0, 보상 적립 완료 건수 설정과 월 이동 정렬
+ * @version 1.0, 보상 적립 완료 건수와 금액 설정
  * @see "TodosPage"
  */
 export default function FoodRewardCard({ todos }) {
@@ -75,12 +75,15 @@ export default function FoodRewardCard({ todos }) {
     }
   }
 
-  /** 현재 월부터 적용할 적립 기준을 저장한다. */
+  /** 현재 월부터 적용할 완료 건수와 적립 금액을 저장한다. */
   const saveSettings = async () => {
     setBusy(true)
     setSettingsError('')
     try {
-      await apiPut('/api/v1/rewards/settings', { completionsPerReward: Number(settings) })
+      await apiPut('/api/v1/rewards/settings', {
+        completionsPerReward: Number(settings.completions),
+        rewardAmount: Number(settings.amount),
+      })
       setSettings(null)
       reload()
     } catch (problem) {
@@ -93,7 +96,7 @@ export default function FoodRewardCard({ todos }) {
   if (isGuest) return null
   if (error && (!data || (month && month !== data.month))) return (
     <Alert severity="warning" sx={{ mt: 2 }} action={<Button color="inherit" onClick={reload}>다시 시도</Button>}>
-      배달 보상을 불러오지 못했어요.
+      계획 달성 보상을 불러오지 못했어요.
     </Alert>
   )
   if (!data) return null
@@ -102,17 +105,19 @@ export default function FoodRewardCard({ todos }) {
   const partial = data.completed % data.completionsPerReward
   const canSpend = /^\d+$/.test(amount) && Number(amount) > 0 && Number(amount) <= data.available
   const canSaveBudget = /^\d+$/.test(foodAmount) && Number(foodAmount) <= data.monthlyLimit - data.spent
-  const canSaveSettings = /^\d+$/.test(settings ?? '') && Number(settings) >= 1 && Number(settings) <= 100
+  const canSaveSettings = settings
+    && /^\d+$/.test(settings.completions) && Number(settings.completions) >= 1 && Number(settings.completions) <= 100
+    && /^\d+$/.test(settings.amount) && Number(settings.amount) >= 1 && Number(settings.amount) <= data.monthlyLimit
   const [year, number] = data.month.split('-')
 
   return (
-    <Card component="section" aria-label="배달 보상" sx={{ mt: 2, p: { xs: 2, sm: 3 } }}>
+    <Card component="section" aria-label="계획 달성 보상" sx={{ mt: 2, p: { xs: 2, sm: 3 } }}>
       <Stack spacing={2.5}>
         <Stack direction="row" sx={{ gap: 1.25, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between' }}>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <CardGiftcardOutlined color="primary" />
             <Box>
-              <Typography component="h2" variant="h6">배달 보상</Typography>
+              <Typography component="h2" variant="h6">계획 달성 보상</Typography>
               <Typography variant="body2" color="text.secondary">
                 할 일 {data.completionsPerReward}건 완료마다 {amountLabel(data.rewardAmount)} 적립
               </Typography>
@@ -130,18 +135,18 @@ export default function FoodRewardCard({ todos }) {
             }}><ChevronRightRounded /></IconButton>
             {data.currentMonth && <IconButton aria-label="보상 설정" disabled={busy || changingMonth} onClick={() => {
               setSettingsError('')
-              setSettings(String(data.completionsPerReward))
+              setSettings({ completions: String(data.completionsPerReward), amount: String(data.rewardAmount) })
             }}><SettingsOutlined /></IconButton>}
           </Stack>
         </Stack>
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 1 }}>
           <Box sx={{ bgcolor: '#14594f', color: '#fff', p: 1.5, borderRadius: 1 }}>
-            <Typography variant="body2">배달 보상 사용 가능</Typography>
+            <Typography variant="body2">보상 사용 가능액</Typography>
             <Typography variant="h5">{amountLabel(data.available)}</Typography>
-            <Typography variant="body2">적립 {amountLabel(data.earned)} · 배달 결제 {amountLabel(data.spent)}</Typography>
+            <Typography variant="body2">적립 {amountLabel(data.earned)} · 사용 {amountLabel(data.spent)}</Typography>
           </Box>
           <Box sx={{ bgcolor: '#eef6f3', p: 1.5, borderRadius: 1 }}>
-            <Typography variant="body2">이달 식비 잔액</Typography>
+            <Typography variant="body2">이달 예산 잔액</Typography>
             <Typography variant="h5">{amountLabel(data.budgetRemaining)}</Typography>
             <Typography variant="body2">
               사용 {amountLabel(data.previousSpend + data.spent)} / {amountLabel(data.monthlyLimit)}
@@ -160,7 +165,7 @@ export default function FoodRewardCard({ todos }) {
             event.preventDefault()
             if (canSpend && !busy && !changingMonth) void save(false)
           }}>
-            <TextField type="number" label="배달 결제액 (원)" value={amount} onChange={(event) => setAmount(event.target.value)}
+            <TextField type="number" label="사용 결제액 (원)" value={amount} onChange={(event) => setAmount(event.target.value)}
               error={Boolean(amount && Number(amount) > data.available)}
               helperText={amount && Number(amount) > data.available ? '사용 가능 금액을 확인해 주세요.' : undefined}
               slotProps={{ htmlInput: { min: 1, step: 1, inputMode: 'numeric' } }} />
@@ -172,8 +177,8 @@ export default function FoodRewardCard({ todos }) {
             event.preventDefault()
             if (canSaveBudget && !busy && !changingMonth) void save(true)
           }}>
-            <TextField type="number" label="기존 식비 합계 (원)" value={foodAmount}
-              helperText="위에 기록된 배달 결제액을 제외한 이달 식비 합계예요."
+            <TextField type="number" label="기존 사용 금액 (원)" value={foodAmount}
+              helperText="이미 기록한 결제액을 제외한 이달 사용 금액의 합계예요."
               onChange={(event) => setFoodAmount(event.target.value)}
               slotProps={{ htmlInput: { min: 0, max: data.monthlyLimit - data.spent, step: 1, inputMode: 'numeric' } }} />
             <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
@@ -181,19 +186,19 @@ export default function FoodRewardCard({ todos }) {
                 한도 모두 사용
               </Button>
               <Button onClick={() => setEditingBudget(false)} disabled={busy}>취소</Button>
-              <Button type="submit" variant="outlined" disabled={!canSaveBudget || busy || changingMonth}>식비 합계 저장</Button>
+              <Button type="submit" variant="outlined" disabled={!canSaveBudget || busy || changingMonth}>기존 사용 금액 저장</Button>
             </Stack>
           </Stack>
         ) : (
           <Button sx={{ alignSelf: 'flex-start' }} disabled={busy || changingMonth} onClick={() => {
             setFoodAmount(String(data.previousSpend))
             setEditingBudget(true)
-          }}>기존 식비 기록</Button>
+          }}>기존 사용 금액 기록</Button>
         )}
         {submitError && <Alert severity="error">{submitError}</Alert>}
         {data.entries.length > 0 && (
           <Box>
-            <Typography component="h3" fontWeight={700}>이달 배달 기록</Typography>
+            <Typography component="h3" fontWeight={700}>이달 사용 기록</Typography>
             {data.entries.map((entry) => (
               <Stack key={entry.id} direction="row" sx={{ justifyContent: 'space-between', py: 0.5 }}>
                 <Typography variant="body2">{entry.date}</Typography>
@@ -211,11 +216,16 @@ export default function FoodRewardCard({ todos }) {
             if (canSaveSettings && !busy) void saveSettings()
           }}>
             <DialogContent>
-              <TextField type="number" label="적립에 필요한 할 일 완료 건수" value={settings}
-                onChange={(event) => setSettings(event.target.value)}
-                slotProps={{ htmlInput: { min: 1, max: 100, step: 1, inputMode: 'numeric' } }}
-                helperText={`완료 기준마다 ${amountLabel(data.rewardAmount)} 적립됩니다. 변경 시 이번 달 적립액을 다시 계산합니다.`} />
-              {settingsError && <Alert severity="error" sx={{ mt: 1 }}>{settingsError}</Alert>}
+              <Stack spacing={2}>
+                <TextField type="number" label="적립에 필요한 할 일 완료 건수" value={settings.completions}
+                  onChange={(event) => setSettings({ ...settings, completions: event.target.value })}
+                  slotProps={{ htmlInput: { min: 1, max: 100, step: 1, inputMode: 'numeric' } }} />
+                <TextField type="number" label="기준 달성 시 적립 금액 (원)" value={settings.amount}
+                  onChange={(event) => setSettings({ ...settings, amount: event.target.value })}
+                  slotProps={{ htmlInput: { min: 1, max: data.monthlyLimit, step: 1, inputMode: 'numeric' } }}
+                  helperText="변경하면 이번 달 적립액을 다시 계산해요." />
+                {settingsError && <Alert severity="error">{settingsError}</Alert>}
+              </Stack>
             </DialogContent>
             <DialogActions>
               <Button onClick={() => setSettings(null)} disabled={busy}>취소</Button>
