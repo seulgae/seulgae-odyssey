@@ -10,9 +10,10 @@ import { tokens } from '../../app/theme.js'
 import { exploreItems } from './navItems.js'
 
 /**
- * 모바일 하단 가운데 오디세이 버튼을 누르면 아래에서 올라오는 시트: 학습 목록 / 채용 공고
+ * 모바일 하단 오디세이 버튼에서 학습 목록, 채용 공고, 뽀모도로 타이머를 연다.
  * @author seulgae
- * @version 1.0, 채용 공고
+ * @version 1.0, 뽀모도로 타이머 연결
+ * @see MobileNav
  */
 export default function ExploreSheet({ open, onClose }) {
   const navigate = useNavigate()

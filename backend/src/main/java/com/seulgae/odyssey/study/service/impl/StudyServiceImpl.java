@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 문제집을 구독해 생긴 항목은 분량·진도·단위를 직접 바꿀 수 없고, 지우면 구독이 취소된다.
  *
  * @author seulgae
- * @version 1.1, 문제집 연결 항목 보호
+ * @version 1.2, 학습 진도를 등록·구독 순으로 제공
  * @see com.seulgae.odyssey.study.service.StudyService
  */
 @Service
@@ -37,7 +37,7 @@ public class StudyServiceImpl implements StudyService {
     @Override
     public List<StudyViewDTO> findAll(Long memberId) {
         Map<Long, Long> books = bookSubscriptionService.bookIdsByStudy(memberId);
-        return studyRepository.findByMemberIdOrderByUpdatedAtDesc(memberId).stream()
+        return studyRepository.findByMemberIdOrderByCreatedAtAscIdAsc(memberId).stream()
                 .map(study -> StudyViewDTO.from(study, books.get(study.getId()))).toList();
     }
 

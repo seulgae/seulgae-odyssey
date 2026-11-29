@@ -11,7 +11,7 @@ import tools.jackson.databind.JsonNode;
  * 문제집 구독·답 제출과 학습 진도 연동을 실제 DB로 확인한다.
  *
  * @author seulgae
- * @version 1.0, 문제집 서재
+ * @version 1.0, 문제집 등록 순서와 독립된 학습 진도 구독 순서 검증
  * @see com.seulgae.odyssey.book.service.BookSubscriptionService
  */
 class BookSubscriptionDbTest extends DbTestBase {
@@ -32,6 +32,24 @@ class BookSubscriptionDbTest extends DbTestBase {
         assertThat(study.get("totalAmount").asInt()).isEqualTo(3);
         assertThat(study.get("currentAmount").asInt()).isZero();
         assertThat(send("POST", "/api/v1/books/" + bookId + "/subscription", me, null)).hasStatus(409);
+    }
+
+    /** 문제집 등록 순서와 상관없이 먼저 구독한 항목이 앞에 표시되는지 검증한다. */
+    @Test
+    void studiesUseSubscriptionOrderEvenAfterUpdates() {
+        LoginMember me = signup("sub_order");
+        long second = createBook(me, "두 번째 구독", "LEARNING", false);
+        long first = createBook(me, "첫 번째 구독", "LEARNING", false);
+        assertThat(send("POST", "/api/v1/books/" + first + "/subscription", me, null)).hasStatusOk();
+        assertThat(send("POST", "/api/v1/books/" + second + "/subscription", me, null)).hasStatusOk();
+        entityManager.flush();
+        jdbc.update("UPDATE tb_odsy_study SET updated_at = now() + interval '1 day' WHERE study_id = ?",
+                linkedStudy(me, second).get("id").asLong());
+        entityManager.clear();
+
+        JsonNode studies = json(get("/api/v1/studies", me));
+        assertThat(studies.get(0).get("bookId").asLong()).isEqualTo(first);
+        assertThat(studies.get(1).get("bookId").asLong()).isEqualTo(second);
     }
 
     @Test

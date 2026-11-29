@@ -12,11 +12,17 @@ import BooksPage from '../pages/BooksPage.jsx'
 import DashboardPage from '../pages/DashboardPage.jsx'
 import JobPostingsPage from '../pages/JobPostingsPage.jsx'
 import JobsPage from '../pages/JobsPage.jsx'
+import PomodoroPage from '../pages/PomodoroPage.jsx'
 import StudiesPage from '../pages/StudiesPage.jsx'
 import TodosPage from '../pages/TodosPage.jsx'
 import theme from './theme.js'
 
-/** 로그인 여부와 관계없이 대시보드부터 보여준다. 로그인이 필요한 동작을 하면 로그인 팝업이 뜬다. */
+/**
+ * 공통 레이아웃과 로그인 팝업을 사용하는 화면 경로를 구성한다.
+ * @author seulgae
+ * @version 1.0, 뽀모도로 타이머 경로 등록
+ * @see PomodoroPage
+ */
 function AppRoutes() {
   const { status } = useAuth()
 
@@ -39,6 +45,7 @@ function AppRoutes() {
           <Route path="studies" element={<StudiesPage />} />
           <Route path="postings" element={<JobPostingsPage />} />
           <Route path="jobs" element={<JobsPage />} />
+          <Route path="pomodoro" element={<PomodoroPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
@@ -47,6 +54,12 @@ function AppRoutes() {
   )
 }
 
+/**
+ * 오디세이 화면에 테마, 라우팅, 로그인 상태를 제공한다.
+ * @author seulgae
+ * @version 1.0, 화면 경로 구성 제공
+ * @see AppRoutes
+ */
 export default function App() {
   return (
     <ThemeProvider theme={theme}>

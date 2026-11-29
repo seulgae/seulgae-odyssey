@@ -16,13 +16,13 @@ import com.seulgae.odyssey.posting.dto.PromptResultDTO;
  * 채용 공고(공용): 검색 조건 → GPT 프롬프트, 붙여넣기 등록, 목록, 회사 지원 현황 등록.
  *
  * @author seulgae
- * @version 1.0, 월별 공고 마감 요약 추가
+ * @version 1.0, 채용 공고 한 페이지에 10건 표시
  * @see com.seulgae.odyssey.posting.service.impl.JobPostingServiceImpl
  */
 public interface JobPostingService {
 
     /** 목록 한 페이지의 공고 수 */
-    int PAGE_SIZE = 12;
+    int PAGE_SIZE = 10;
     /** 프롬프트에 넣는 "이미 있는 공고" 최대 수 */
     int EXCLUDE_LIMIT = 50;
 
@@ -62,7 +62,7 @@ public interface JobPostingService {
     JobPostingImportResultDTO importPostings(Long memberId, String rawText);
 
     /**
-     * 공고 목록 (12건씩).
+     * 공고 목록 (10건씩).
      *
      * @param memberId (Long) 로그인 회원 ID
      * @param filter (JobFilterDTO) 목록 조건

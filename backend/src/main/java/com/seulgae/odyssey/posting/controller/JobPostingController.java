@@ -35,7 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
  * 채용 공고(공용) API. 모두 로그인이 필요하다.
  *
  * @author seulgae
- * @version 1.0, 월별 공고 마감 요약 API 추가
+ * @version 1.0, 공고 목록을 페이지당 10건으로 조정
  * @see com.seulgae.odyssey.posting.service.JobPostingService
  */
 @RestController
@@ -49,7 +49,7 @@ public class JobPostingController {
     }
 
     /**
-     * 공고 목록 (12건씩). 목록 조건은 프롬프트 조건과 같은 필터를 쓴다.
+     * 공고 목록 (10건씩). 목록 조건은 프롬프트 조건과 같은 필터를 쓴다.
      *
      * @param me (LoginMember) 로그인 회원
      * @param q (String) 검색어

@@ -9,9 +9,10 @@ import ExploreSheet from './ExploreSheet.jsx'
 import { exploreItems, isActivePath, mobileItems } from './navItems.js'
 
 /**
- * 모바일 하단 탭. 가운데는 동그란 오디세이 버튼이며, 누르면 학습 목록 / 채용 공고 시트가 열린다.
+ * 모바일 하단 탭. 가운데 오디세이 버튼을 누르면 탐색 메뉴가 열린다.
  * @author seulgae
- * @version 1.1, 가운데 오디세이 버튼
+ * @version 1.2, 탐색 메뉴에 뽀모도로 타이머 추가
+ * @see ExploreSheet
  */
 export default function MobileNav() {
   const { pathname } = useLocation()
@@ -56,7 +57,7 @@ export default function MobileNav() {
               <BottomNavigationAction
                 key={item.path}
                 value={item.path}
-                aria-label="오디세이 탐색 (학습 목록, 채용 공고)"
+                aria-label="오디세이 탐색"
                 sx={{ overflow: 'visible' }}
                 icon={
                   <Box

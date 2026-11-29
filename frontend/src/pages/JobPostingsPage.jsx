@@ -33,7 +33,8 @@ const EMPTY_PAGE = { items: [], page: 0, totalPages: 0, totalElements: 0 }
  * 채용 공고 (공용): 검색 + 필터(프롬프트와 같은 조건) + 마감 지난 공고 토글 + 정렬 + 페이지
  * 조건은 URL 에 담아 뒤로 가기·공유 시 그대로 보인다.
  * @author seulgae
- * @version 1.0, 채용 공고
+ * @version 1.0, 서버가 반환한 공고 페이지 표시
+ * @see JobPostingCard
  */
 export default function JobPostingsPage() {
   const { requireLogin, openLogin } = useAuth()
@@ -41,7 +42,6 @@ export default function JobPostingsPage() {
   const q = params.get('q') ?? ''
   const sort = params.get('sort') ?? 'deadline'
   const includeClosed = params.get('includeClosed') === 'true'
-  const page = Math.max(0, Number(params.get('page') ?? 0) || 0)
   const queryString = params.toString()
   const filter = useMemo(() => paramsToFilter(new URLSearchParams(queryString)), [queryString])
 
@@ -189,7 +189,8 @@ export default function JobPostingsPage() {
               <Stack sx={{ alignItems: 'center', mt: 3 }}>
                 <Pagination
                   count={data.totalPages}
-                  page={page + 1}
+                  page={data.page + 1}
+                  aria-label="채용 공고 페이지"
                   onChange={(_, value) => update({ page: value - 1 })}
                   color="primary"
                   shape="rounded"

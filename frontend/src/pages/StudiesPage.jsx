@@ -2,6 +2,8 @@ import { useState } from 'react'
 import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined'
 import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
+import Pagination from '@mui/material/Pagination'
+import Stack from '@mui/material/Stack'
 import { createStudy, deleteStudy, fetchStudies, setStudyProgress, updateStudy } from '../api/odyssey.js'
 import EmptyState from '../components/common/EmptyState.jsx'
 import LoadState from '../components/common/LoadState.jsx'
@@ -14,17 +16,38 @@ import useMemberData from '../hooks/useMemberData.js'
 
 // 로그인 전(둘러보기)에는 서버에 요청하지 않고 빈 목록을 보여준다.
 const EMPTY_LIST = []
+const PAGE_SIZE = 10
 
+/**
+ * 학습 진도를 등록·구독 순으로 표시하고, 페이지당 10건을 보여준다.
+ * @author seulgae
+ * @version 1.0, 학습 진도 페이지 나누기
+ * @see StudyCard
+ */
 export default function StudiesPage() {
   const { requireLogin, openLogin } = useAuth()
   const { data, error, loading, reload, isGuest } = useMemberData(fetchStudies, EMPTY_LIST)
   const [editing, setEditing] = useState(null)
+  const [page, setPage] = useState(1)
+  const pageCount = Math.ceil((data?.length ?? 0) / PAGE_SIZE)
+  const currentPage = Math.min(page, Math.max(1, pageCount))
+  const offset = (currentPage - 1) * PAGE_SIZE
+  const visibleStudies = data?.slice(offset, offset + PAGE_SIZE) ?? EMPTY_LIST
 
+  /**
+   * 학습의 완료 분량을 변경한다.
+   * @param {object} study 대상 학습 항목
+   * @param {number} delta 분량 변경 값
+   */
   const step = async (study, delta) => {
     await setStudyProgress(study.id, study.currentAmount + delta)
     reload()
   }
 
+  /**
+   * 학습을 등록하거나 수정하고 목록을 갱신한다.
+   * @param {object} form 학습 양식
+   */
   const save = async (form) => {
     if (editing.id) await updateStudy(editing.id, form)
     else await createStudy(form)
@@ -32,8 +55,10 @@ export default function StudiesPage() {
     reload()
   }
 
+  /** 편집 중인 항목을 삭제하고 표시 중인 페이지를 갱신한다. */
   const remove = async () => {
     await deleteStudy(editing.id)
+    setPage(Math.min(currentPage, Math.max(1, Math.ceil((data.length - 1) / PAGE_SIZE))))
     setEditing(null)
     reload()
   }
@@ -60,17 +85,23 @@ export default function StudiesPage() {
             />
           </Card>
         ) : (
-          <Box
-            sx={{
+          <>
+            <Box sx={{
               display: 'grid',
               gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' },
               gap: { xs: 1.5, md: 2.5 },
-            }}
-          >
-            {data.map((study) => (
-              <StudyCard key={study.id} study={study} onStep={step} onEdit={setEditing} />
-            ))}
-          </Box>
+            }}>
+              {visibleStudies.map((study) => (
+                <StudyCard key={study.id} study={study} onStep={step} onEdit={setEditing} />
+              ))}
+            </Box>
+            {pageCount > 1 && (
+              <Stack sx={{ alignItems: 'center', mt: 3 }}>
+                <Pagination count={pageCount} page={currentPage} onChange={(_, next) => setPage(next)}
+                  aria-label="학습 진도 페이지" color="primary" shape="rounded" siblingCount={0} />
+              </Stack>
+            )}
+          </>
         ))}
 
       {editing && (

@@ -18,7 +18,7 @@ import tools.jackson.databind.json.JsonMapper;
  * 테스트 데이터는 회사명 접두어 "Zp" 로 구분해 q=zp 로 조회한다.
  *
  * @author seulgae
- * @version 1.0, 달력 월 경계의 마감 공고 조회 검증
+ * @version 1.0, 10건 단위 공고 페이징 및 범위 보정 검증
  * @see com.seulgae.odyssey.posting.controller.JobPostingController
  */
 class JobPostingFlowDbTest extends DbTestBase {
@@ -184,6 +184,7 @@ class JobPostingFlowDbTest extends DbTestBase {
                 .contains("Zp 마감됨", "Zp 상시");
     }
 
+    /** 페이지당 10건과 범위를 벗어난 페이지의 보정을 검증한다. */
     @Test
     void sortAndPaging() {
         LoginMember me = signup("post_l3");
@@ -196,10 +197,13 @@ class JobPostingFlowDbTest extends DbTestBase {
 
         JsonNode page0 = json(getWithParams("/api/v1/job-postings", me, "q", "zq", "sort", "deadline"));
         JsonNode page1 = json(getWithParams("/api/v1/job-postings", me, "q", "zq", "sort", "deadline", "page", "1"));
+        JsonNode last = json(getWithParams("/api/v1/job-postings", me, "q", "zq", "sort", "deadline", "page", "2"));
 
-        assertThat(page0.get("items").size()).isEqualTo(12);
+        assertThat(page0.get("items").size()).isEqualTo(10);
         assertThat(page0.get("totalPages").asInt()).isEqualTo(2);
-        assertThat(page1.get("items").size()).isEqualTo(1);
+        assertThat(page1.get("items").size()).isEqualTo(3);
+        assertThat(last.get("page").asInt()).isEqualTo(1);
+        assertThat(last.get("items")).isEqualTo(page1.get("items"));
         assertThat(page0.get("items").get(0).get("companyName").asString()).isEqualTo("Zq 공고13");
     }
 
