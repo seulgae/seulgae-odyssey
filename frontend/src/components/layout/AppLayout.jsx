@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import MenuRounded from '@mui/icons-material/MenuRounded'
+import NotificationsNoneRounded from '@mui/icons-material/NotificationsNoneRounded'
 import AppBar from '@mui/material/AppBar'
 import Box from '@mui/material/Box'
 import IconButton from '@mui/material/IconButton'
@@ -13,17 +14,17 @@ import UserMenu from './UserMenu.jsx'
 
 /**
  * 상단 헤더와 페이지별로 선택된 메뉴를 표시하는 공통 레이아웃.
- * - md 이상(데스크톱): 상단 헤더 + 좌측 사이드바(접기 가능) + 둥근 회색 본문 영역
+ * - md 이상(데스크톱): 상단 헤더 + 우측 사이드바(접기 가능) + 둥근 회색 본문 영역
  * - md 미만(모바일): 상단 헤더 + 본문 + 하단 탭
  * @author seulgae
- * @version 1.0, 상단 왼쪽에 로그인과 내 메뉴 배치
+ * @version 1.0, 프로필은 왼쪽에, 알림과 메뉴 버튼은 오른쪽에 배치
  * @see UserMenu
  */
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(true)
 
   return (
-    <Box sx={{ minHeight: '100%', bgcolor: 'background.paper' }}>
+    <Box sx={{ minHeight: '100%', bgcolor: 'background.paper', overflowX: 'clip' }}>
       <AppBar
         position="fixed"
         elevation={0}
@@ -35,12 +36,17 @@ export default function AppLayout() {
         }}
       >
         <Toolbar sx={{ height: tokens.headerHeight, gap: 2, px: { xs: 2, md: 3 } }}>
-          <Box sx={{ minWidth: 0, maxWidth: '100%', width: { md: tokens.sidebarWidth - 40 } }}>
+          <Box sx={{ minWidth: 0, mr: 'auto' }}>
             <UserMenu />
           </Box>
+          <IconButton aria-label="알림 (준비 중)" disabled>
+            <NotificationsNoneRounded />
+          </IconButton>
           <IconButton
             onClick={() => setSidebarOpen((open) => !open)}
             aria-label="메뉴 접기/펼치기"
+            aria-expanded={sidebarOpen}
+            aria-controls="desktop-sidebar"
             sx={{
               display: { xs: 'none', md: 'inline-flex' },
               borderRadius: 2,
@@ -56,14 +62,16 @@ export default function AppLayout() {
 
       {/* 데스크톱 사이드바 */}
       <Box
+        id="desktop-sidebar"
+        inert={!sidebarOpen}
         sx={{
           display: { xs: 'none', md: 'block' },
           position: 'fixed',
           top: tokens.headerHeight,
           bottom: 0,
-          left: 0,
+          right: 0,
           width: tokens.sidebarWidth,
-          transform: sidebarOpen ? 'none' : `translateX(-${tokens.sidebarWidth}px)`,
+          transform: sidebarOpen ? 'none' : 'translateX(100%)',
           transition: 'transform 0.2s ease',
         }}
       >
@@ -74,8 +82,8 @@ export default function AppLayout() {
         component="main"
         sx={{
           pt: `${tokens.headerHeight}px`,
-          ml: { md: sidebarOpen ? `${tokens.sidebarWidth}px` : 0 },
-          mr: { md: 2.5 },
+          ml: { md: 2.5 },
+          mr: { md: sidebarOpen ? `${tokens.sidebarWidth}px` : 2.5 },
           transition: 'margin 0.2s ease',
           minHeight: '100vh',
         }}
