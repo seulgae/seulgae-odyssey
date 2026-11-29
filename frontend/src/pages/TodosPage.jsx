@@ -195,12 +195,9 @@ export default function TodosPage() {
       />
 
       <Card sx={{ mb: 1.5, p: 1 }}>
-        <Box sx={{
-          display: 'grid', gap: 1, alignItems: 'center',
-          gridTemplateColumns: { xs: period ? '1fr auto' : '1fr', lg: period ? 'minmax(0, 1fr) auto minmax(0, 1fr)' : '1fr' },
-        }}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} gap={1} alignItems={{ xs: 'stretch', sm: 'center' }}
+          justifyContent="space-between">
           <ToggleButtonGroup size="small" exclusive value={view} aria-label="할 일 보기" disabled={deleting}
-            sx={{ justifySelf: 'start' }}
             onChange={(_, value) => {
               if (!value) return
               setView(value)
@@ -211,28 +208,24 @@ export default function TodosPage() {
             <ToggleButton value="month">월간</ToggleButton>
           </ToggleButtonGroup>
           {period && (
-            <Stack direction="row" gap={0.5} alignItems="center" sx={{
-              gridColumn: { xs: '1 / -1', lg: 2 }, gridRow: { xs: 2, lg: 1 },
-              justifySelf: 'center', textAlign: 'center', minWidth: 0,
-            }}>
+            <Stack direction="row" gap={0.5} alignItems="center" justifyContent="space-between">
               <IconButton aria-label="이전 기간" disabled={deleting}
                 onClick={() => showPeriod(getPeriod(anchor, view, -1).start)}><ChevronLeftRounded /></IconButton>
-              <Typography variant="body2" fontWeight={700} role="status">
+              <Typography variant="body2" fontWeight={700} role="status" sx={{
+                display: 'grid', placeItems: 'center', alignSelf: 'stretch', lineHeight: 1.2, textAlign: 'center',
+              }}>
                 {view === 'week'
                   ? `${period.start.slice(0, 4)}년 ${formatDate(period.start)} ~ ${formatDate(period.end)}`
                   : `${period.start.slice(0, 4)}년 ${Number(period.start.slice(5, 7))}월`}
               </Typography>
               <IconButton aria-label="다음 기간" disabled={deleting}
                 onClick={() => showPeriod(getPeriod(anchor, view, 1).start)}><ChevronRightRounded /></IconButton>
+              <Button size="small" disabled={deleting} onClick={() => showPeriod(todayString())}>
+                {view === 'week' ? '이번 주' : '이번 달'}
+              </Button>
             </Stack>
           )}
-          {period && (
-            <Button size="small" disabled={deleting} onClick={() => showPeriod(todayString())}
-              sx={{ gridColumn: { xs: 2, lg: 3 }, gridRow: 1, justifySelf: 'end' }}>
-              {view === 'week' ? '이번 주' : '이번 달'}
-            </Button>
-          )}
-        </Box>
+        </Stack>
       </Card>
 
       <Card sx={{ mb: 1.5, p: 0.75 }}>
