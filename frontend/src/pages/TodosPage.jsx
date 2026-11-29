@@ -7,11 +7,11 @@ import Card from '@mui/material/Card'
 import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
+import { useSearchParams } from 'react-router-dom'
 import { createTodo, deleteSelectedTodos, deleteTodo, fetchTodos, setTodoCompleted, updateTodo } from '../api/odyssey.js'
 import EmptyState from '../components/common/EmptyState.jsx'
 import LoadState from '../components/common/LoadState.jsx'
 import PageHeader from '../components/common/PageHeader.jsx'
-import TodoCalendar from '../features/todo/TodoCalendar.jsx'
 import TodoDetailDialog from '../features/todo/TodoDetailDialog.jsx'
 import TodoFormDialog from '../features/todo/TodoFormDialog.jsx'
 import TodoItem from '../features/todo/TodoItem.jsx'
@@ -30,16 +30,15 @@ const EMPTY_LIST = []
 /**
  * 할 일 목록과 상태 필터를 보여주고 상세 조회, 등록, 수정을 연결한다.
  * @author seulgae
- * @version 1.0, 완료와 별개의 선택 삭제 및 마감 달력 추가
+ * @version 1.0, 대시보드 달력에서 할 일 상세로 연결
  * @see TodoDetailDialog
  */
 export default function TodosPage() {
   const { requireLogin, openLogin } = useAuth()
   const { data, error, loading, reload, isGuest } = useMemberData(fetchTodos, EMPTY_LIST)
+  const [searchParams, setSearchParams] = useSearchParams()
   const [filter, setFilter] = useState('open')
-  const [view, setView] = useState('list')
   const [selection, setSelection] = useState(null)
-  const [detailId, setDetailId] = useState(null)
   const [editing, setEditing] = useState(null) // null: 닫힘, {}: 새로 추가, todo: 수정
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState(null)
@@ -47,10 +46,25 @@ export default function TodosPage() {
   const todos = (data ?? []).filter(FILTERS[filter].match)
   const selectedIds = selection ? (data ?? []).filter(({ id }) => selection.has(id)).map(({ id }) => id) : []
   const allVisibleSelected = todos.length > 0 && todos.every(({ id }) => selection?.has(id))
-  const detail = data?.find(({ id }) => id === detailId)
+  const detailId = searchParams.get('todo')
+  const detail = data?.find(({ id }) => String(id) === detailId)
   const counts = Object.fromEntries(
     Object.entries(FILTERS).map(([key, f]) => [key, (data ?? []).filter(f.match).length]),
   )
+
+  /**
+   * URL에 상세 항목을 기록하거나 상세 표시를 해제한다.
+   * @param {?number} id 상세를 열 할 일 ID. 닫을 때는 null.
+   */
+  const setDetailId = (id) => {
+    if (id === null && detailId === null) return
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      if (id === null) next.delete('todo')
+      else next.set('todo', String(id))
+      return next
+    }, { replace: true })
+  }
 
   /** 체크박스에서 바꾼 완료 상태를 저장하고 목록을 갱신한다. */
   const toggle = async (todo, completed) => {
@@ -133,35 +147,25 @@ export default function TodosPage() {
         onAdd={() => requireLogin() && setEditing({})}
       />
 
-      <Tabs value={view} onChange={(_, value) => {
-        setView(value)
-        setSelection(null)
-        setDeleteError(null)
-      }} aria-label="할 일 보기 방식" sx={{ mb: 2 }}>
-        <Tab value="list" label="목록" disabled={deleting} />
-        <Tab value="calendar" label="달력" disabled={deleting} />
-      </Tabs>
-
-      {view === 'list' && (
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mb: 2, alignItems: { xs: 'stretch', sm: 'center' } }}>
-          <Tabs value={filter} onChange={(_, value) => setFilter(value)} aria-label="할 일 상태" sx={{ flex: 1, minWidth: 0 }}>
-            {Object.entries(FILTERS).map(([key, f]) => (
-              <Tab key={key} value={key} label={`${f.label} ${data ? counts[key] : ''}`} disabled={deleting} />
-            ))}
-          </Tabs>
-          {!isGuest && (selection ? (
-            <Stack direction="row" useFlexGap sx={{ justifyContent: 'flex-end', flexWrap: 'wrap', gap: 0.5 }}>
-              <Button disabled={todos.length === 0 || deleting} onClick={toggleVisibleSelection}>
-                {allVisibleSelected ? '이 목록 선택 해제' : '이 목록 전체 선택'}
-              </Button>
-              <Button disabled={deleting} onClick={() => {
-                setSelection(null)
-                setDeleteError(null)
-              }}>취소</Button>
-              <Button color="error" variant="contained" disabled={!selectedIds.length || deleting} onClick={() => remove()}>
-                선택 삭제 ({selectedIds.length})
-              </Button>
-            </Stack>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mb: 2, alignItems: { xs: 'stretch', sm: 'center' } }}>
+        <Tabs value={filter} onChange={(_, value) => setFilter(value)} aria-label="할 일 상태" sx={{ flex: 1, minWidth: 0 }}>
+          {Object.entries(FILTERS).map(([key, f]) => (
+            <Tab key={key} value={key} label={`${f.label} ${data ? counts[key] : ''}`} disabled={deleting} />
+          ))}
+        </Tabs>
+        {!isGuest && (selection ? (
+          <Stack direction="row" useFlexGap sx={{ justifyContent: 'flex-end', flexWrap: 'wrap', gap: 0.5 }}>
+            <Button disabled={todos.length === 0 || deleting} onClick={toggleVisibleSelection}>
+              {allVisibleSelected ? '이 목록 선택 해제' : '이 목록 전체 선택'}
+            </Button>
+            <Button disabled={deleting} onClick={() => {
+              setSelection(null)
+              setDeleteError(null)
+            }}>취소</Button>
+            <Button color="error" variant="contained" disabled={!selectedIds.length || deleting} onClick={() => remove()}>
+              선택 삭제 ({selectedIds.length})
+            </Button>
+          </Stack>
         ) : (
           <Button startIcon={<DeleteSweepOutlined />} disabled={counts.all === 0 || loading}
             onClick={() => setSelection(new Set())} sx={{ alignSelf: { xs: 'flex-end', sm: 'center' } }}>
@@ -169,13 +173,11 @@ export default function TodosPage() {
           </Button>
         ))}
       </Stack>
-      )}
 
       {deleteError && !detail && <Alert severity="error" sx={{ mb: 2 }}>{deleteError}</Alert>}
       <LoadState loading={loading} error={error} data={data} onRetry={reload} />
 
-      {view === 'calendar' && data && <TodoCalendar todos={isGuest ? EMPTY_LIST : data} onOpenTodo={openDetail} />}
-      {view === 'list' && data && (
+      {data && (
         <Card sx={{ px: { xs: 1, md: 2 }, py: 0.5 }}>
           {todos.length === 0 ? (
             <EmptyState

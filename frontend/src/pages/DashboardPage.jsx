@@ -10,12 +10,13 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { alpha } from '@mui/material/styles'
 import { Link as RouterLink } from 'react-router-dom'
-import { fetchDashboard, setTodoCompleted } from '../api/odyssey.js'
+import { fetchDashboard, fetchTodos, setTodoCompleted } from '../api/odyssey.js'
 import { tokens } from '../app/theme.js'
 import { useAuth } from '../auth/authContext.js'
 import EmptyState from '../components/common/EmptyState.jsx'
 import LoadState from '../components/common/LoadState.jsx'
 import SummaryCard from '../components/common/SummaryCard.jsx'
+import DeadlineCalendar from '../features/calendar/DeadlineCalendar.jsx'
 import { ACTIVE_JOB_STATUSES, JOB_STATUS, JOB_STATUS_KEYS } from '../features/job/jobMeta.js'
 import JobStatusChip from '../features/job/JobStatusChip.jsx'
 import TodoItem from '../features/todo/TodoItem.jsx'
@@ -31,6 +32,7 @@ const EMPTY_DASHBOARD = {
   jobStatusCounts: {},
   recentJobApplications: [],
 }
+const EMPTY_TODOS = []
 
 /**
  * 대시보드의 목록을 제목 및 전체 보기 링크와 함께 표시한다.
@@ -63,18 +65,24 @@ function Section({ title, to, children }) {
 /**
  * 오늘의 할 일과 학습 진도, 지원 현황을 한눈에 보여준다.
  * @author seulgae
- * @version 1.0, 상단 날짜와 명언 영역 제거
- * @see SummaryCard
+ * @version 1.0, 요약 카드 아래에 마감 달력 배치
+ * @see DeadlineCalendar
  */
 export default function DashboardPage() {
   const { openLogin } = useAuth()
   const { data, error, loading, reload, isGuest } = useMemberData(fetchDashboard, EMPTY_DASHBOARD)
+  const { data: calendarTodos, error: calendarError, reload: reloadCalendar } = useMemberData(fetchTodos, EMPTY_TODOS)
   const guestAction = isGuest ? <Button variant="outlined" size="small" onClick={openLogin}>로그인하고 시작하기</Button> : null
 
-  /** 할 일의 완료 상태를 저장한 뒤 대시보드를 갱신한다. */
+  /**
+   * 할 일의 완료 상태를 저장한 뒤 요약과 달력을 갱신한다.
+   * @param {object} todo 상태를 바꿀 할 일
+   * @param {boolean} completed 변경할 완료 여부
+   */
   const toggleTodo = async (todo, completed) => {
     await setTodoCompleted(todo.id, completed)
     reload()
+    reloadCalendar()
   }
 
   const jobCounts = data?.jobStatusCounts ?? {}
@@ -140,6 +148,12 @@ export default function DashboardPage() {
               caption={`전체 ${totalJobs} · 최종 합격 ${jobCounts.OFFER ?? 0}`}
             />
           </Box>
+
+          <DeadlineCalendar
+            todos={isGuest ? EMPTY_TODOS : calendarTodos ?? EMPTY_TODOS}
+            todosError={calendarError}
+            onRetryTodos={reloadCalendar}
+          />
 
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '7fr 5fr' }, gap: { xs: 2, md: 2.5 } }}>
             <Section title="다가오는 할 일" to="/todos">

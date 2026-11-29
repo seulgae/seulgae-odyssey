@@ -40,10 +40,10 @@ function groupByDate(items, dateField) {
  * 할 일과 공용 채용 공고를 마감일별로 요약하는 월간 달력.
  * 모바일에서는 건수를 보여주고 선택한 날짜의 목록은 달력 아래에 펼친다.
  * @author seulgae
- * @version 1.0, 월 선택 및 마감일별 할 일·공고 조회
- * @see TodosPage
+ * @version 1.0, 홈 대시보드의 마감 일정과 할 일 상세 연결
+ * @see DashboardPage
  */
-export default function TodoCalendar({ todos, onOpenTodo }) {
+export default function DeadlineCalendar({ todos, todosError, onRetryTodos }) {
   const today = todayString()
   const [month, setMonth] = useState(today.slice(0, 7))
   const [selectedDay, setSelectedDay] = useState(today)
@@ -71,9 +71,14 @@ export default function TodoCalendar({ todos, onOpenTodo }) {
     <Card component="section" aria-label="마감 달력" sx={{ p: { xs: 1.25, sm: 2.5 } }}>
       <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
         <IconButton aria-label="이전 달" onClick={() => moveMonth(-1)}><ChevronLeftRounded /></IconButton>
-        <Typography component="h2" variant="h6">{year}년 {monthNumber}월</Typography>
+        <Typography component="h2" variant="h6">{year}년 {monthNumber}월 마감 달력</Typography>
         <IconButton aria-label="다음 달" onClick={() => moveMonth(1)}><ChevronRightRounded /></IconButton>
       </Stack>
+      {todosError && (
+        <Alert severity="warning" sx={{ mb: 1.5 }} action={<Button color="inherit" onClick={onRetryTodos}>다시 시도</Button>}>
+          할 일을 불러오지 못했어요.
+        </Alert>
+      )}
       <Stack direction="row" spacing={1} sx={{ px: 0.5, mb: 1.5 }}>
         <Typography variant="caption" sx={{ ...TODO_TONE, px: 1, borderRadius: 1 }}>할 일 마감</Typography>
         <Typography variant="caption" sx={{ ...POSTING_TONE, px: 1, borderRadius: 1 }}>채용 공고 마감</Typography>
@@ -129,7 +134,8 @@ export default function TodoCalendar({ todos, onOpenTodo }) {
             <Typography variant="body2" color="text.secondary">예정된 마감이 없어요.</Typography>
           )}
           {selectedTodos.map((todo) => (
-            <Button key={todo.id} onClick={() => onOpenTodo(todo.id)} sx={{ ...TODO_TONE, justifyContent: 'flex-start', textAlign: 'left', overflowWrap: 'anywhere' }}>
+            <Button key={todo.id} component={RouterLink} to={`/todos?todo=${todo.id}`}
+              sx={{ ...TODO_TONE, justifyContent: 'flex-start', textAlign: 'left', overflowWrap: 'anywhere' }}>
               {todo.title}{todo.completed && ' (완료)'}
             </Button>
           ))}
