@@ -65,7 +65,7 @@ function Section({ title, to, children }) {
 /**
  * 오늘의 할 일과 학습 진도, 지원 현황을 한눈에 보여준다.
  * @author seulgae
- * @version 1.0, 요약 카드 아래에 마감 달력 배치
+ * @version 1.0, 할 일과 학습 목록 아래에 마감 달력 배치
  * @see DeadlineCalendar
  */
 export default function DashboardPage() {
@@ -149,12 +149,6 @@ export default function DashboardPage() {
             />
           </Box>
 
-          <DeadlineCalendar
-            todos={isGuest ? EMPTY_TODOS : calendarTodos ?? EMPTY_TODOS}
-            todosError={calendarError}
-            onRetryTodos={reloadCalendar}
-          />
-
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '7fr 5fr' }, gap: { xs: 2, md: 2.5 } }}>
             <Section title="다가오는 할 일" to="/todos">
               {data.upcomingTodos.length === 0 ? (
@@ -189,6 +183,12 @@ export default function DashboardPage() {
               )}
             </Section>
           </Box>
+
+          <DeadlineCalendar
+            todos={isGuest ? EMPTY_TODOS : calendarTodos ?? EMPTY_TODOS}
+            todosError={calendarError}
+            onRetryTodos={reloadCalendar}
+          />
 
           <Section title="회사 지원 현황" to="/jobs">
             <Box
