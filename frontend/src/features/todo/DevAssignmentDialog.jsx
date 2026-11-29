@@ -15,7 +15,7 @@ import { todayString } from '../../utils/date.js'
 /**
  * 개발 과제 브리핑과 JSON 가져오기를 제공하는 팝업.
  * @author seulgae
- * @version 1.0, AI가 난이도와 작업량을 평가해 마감일을 정하는 JSON 브리핑
+ * @version 1.0, 주제가 없을 때 AI에 개발 과제 추천 요청
  * @see ChatGptImportPanel
  */
 export default function DevAssignmentDialog({ onClose, onDone }) {
@@ -23,9 +23,12 @@ export default function DevAssignmentDialog({ onClose, onDone }) {
   const [topic, setTopic] = useState('')
   const [startDate, setStartDate] = useState(todayString)
   const [copyStatus, setCopyStatus] = useState('')
-  const prompt = topic.trim() && startDate ? [
+  const requestedTopic = topic.trim()
+  const prompt = startDate ? [
     '슬개기술연구소 프로젝트의 개발 과제를 실제 실행 순서대로 3~5개의 할 일로 나눠 줘.',
-    `주제: ${topic.trim()}`,
+    requestedTopic
+      ? `주제: ${requestedTopic}`
+      : '주제: 미정. 슬개기술연구소의 게임 기능을 대상으로 혼자 끝낼 수 있는 개선 과제 하나를 추천해 줘. 현재 구현을 확인할 자료가 없으면 버그나 기능이 있다고 단정하지 말고, 첫 할 일에 구현 현황 확인을 포함해 줘.',
     `과제 시작 가능일: ${startDate}`,
     '',
     '작성 규칙',
@@ -35,6 +38,7 @@ export default function DevAssignmentDialog({ onClose, onDone }) {
     '- 선행 작업이 필요한 항목은 앞 항목이 끝나기 전에 시작하지 않는다. 같은 날 순서대로 끝낼 수 있으면 같은 날짜를 사용한다.',
     '- title은 200자 이하로 쓰고 priority는 HIGH, MEDIUM, LOW 중 하나로 지정한다.',
     '- memo는 2000자 이하로 쓰고 난이도와 그 근거, 예상 소요 시간, 검증 가능한 완료 기준을 적는다.',
+    ...(!requestedTopic ? ['- 첫 할 일의 memo에 추천한 과제명과 추천 이유를 적고, 각 title에 어떤 개발 과제에 해당하는지 드러낸다.'] : []),
     '',
     '출력 규칙',
     '- 유효한 JSON 객체 하나만 출력한다. Markdown 코드 블록, 백틱, 설명, 주석, 인사말을 포함하지 않는다.',
@@ -63,7 +67,8 @@ export default function DevAssignmentDialog({ onClose, onDone }) {
         </Tabs>
         {mode === 'briefing' ? (
           <Stack spacing={2}>
-            <TextField label="과제 주제" value={topic} onChange={(event) => setTopic(event.target.value)} />
+            <TextField label="과제 주제 (선택)" value={topic} onChange={(event) => setTopic(event.target.value)}
+              helperText="비워두면 AI가 게임 개선 과제를 추천해요." />
             <TextField type="date" label="시작 가능일" value={startDate} slotProps={{ inputLabel: { shrink: true } }}
               helperText="AI가 과제 난이도와 작업량을 보고 마감일을 정해요."
               onChange={(event) => setStartDate(event.target.value)} />
