@@ -79,11 +79,12 @@ export default function TodosPage() {
   const [developmentOpen, setDevelopmentOpen] = useState(false)
 
   const period = view === 'all' ? null : getPeriod(anchor, view)
+  const regularTodos = (data ?? []).filter(({ developmentAssignment }) => !developmentAssignment)
   const periodTodos = period
-    ? (data ?? []).filter(({ dueDate }) => dueDate && dueDate >= period.start && dueDate <= period.end)
-    : data ?? EMPTY_LIST
+    ? regularTodos.filter(({ dueDate }) => dueDate && dueDate >= period.start && dueDate <= period.end)
+    : regularTodos
   const todos = periodTodos.filter(FILTERS[filter].match)
-  const selectedIds = selection ? (data ?? []).filter(({ id }) => selection.has(id)).map(({ id }) => id) : []
+  const selectedIds = selection ? regularTodos.filter(({ id }) => selection.has(id)).map(({ id }) => id) : []
   const allVisibleSelected = todos.length > 0 && todos.every(({ id }) => selection?.has(id))
   const detailId = searchParams.get('todo')
   const detail = data?.find(({ id }) => String(id) === detailId)
