@@ -95,7 +95,7 @@ class SecurityConfigTest {
     @Test
     void writeWithCsrfTokenSucceedsForLoginMember() {
         given(todoService.create(eq(1L), any())).willReturn(new TodoViewDTO(10L, "운동", null, null,
-                TodoPriority.MEDIUM, false, null, OffsetDateTime.now()));
+                TodoPriority.MEDIUM, false, null, OffsetDateTime.now(), null, false));
 
         assertThat(mvc.post().uri("/api/v1/todos").with(user(ME)).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"운동\"}"))

@@ -14,12 +14,13 @@ import Tabs from '@mui/material/Tabs'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { createTodo, deleteSelectedTodos, deleteTodo, fetchTodos, setTodoCompleted, updateTodo } from '../api/odyssey.js'
 import EmptyState from '../components/common/EmptyState.jsx'
 import LoadState from '../components/common/LoadState.jsx'
 import PageHeader from '../components/common/PageHeader.jsx'
 import TodoDetailDialog from '../features/todo/TodoDetailDialog.jsx'
+import DevAssignmentDialog from '../features/todo/DevAssignmentDialog.jsx'
 import TodoFormDialog from '../features/todo/TodoFormDialog.jsx'
 import TodoItem from '../features/todo/TodoItem.jsx'
 import { useAuth } from '../auth/authContext.js'
@@ -65,6 +66,7 @@ function getPeriod(anchor, view, offset = 0) {
  */
 export default function TodosPage() {
   const { requireLogin, openLogin } = useAuth()
+  const navigate = useNavigate()
   const { data, error, loading, reload, isGuest } = useMemberData(fetchTodos, EMPTY_LIST)
   const [searchParams, setSearchParams] = useSearchParams()
   const [filter, setFilter] = useState('open')
@@ -74,6 +76,7 @@ export default function TodosPage() {
   const [editing, setEditing] = useState(null) // null: 닫힘, {}: 새로 추가, todo: 수정
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState(null)
+  const [developmentOpen, setDevelopmentOpen] = useState(false)
 
   const period = view === 'all' ? null : getPeriod(anchor, view)
   const periodTodos = period
@@ -192,7 +195,13 @@ export default function TodosPage() {
         description="마감일이 가까운 순서로 정리했어요."
         addLabel="할 일 추가"
         onAdd={() => requireLogin() && setEditing({})}
+        extraAction={
+          <Button variant="outlined" onClick={() => requireLogin() && setDevelopmentOpen(true)}>
+            개발 과제 추가
+          </Button>
+        }
       />
+      {developmentOpen && <DevAssignmentDialog onClose={() => setDevelopmentOpen(false)} onDone={() => navigate('/dev-assignments')} />}
 
       <Card sx={{ mb: 1.5, p: 1 }}>
         <Stack direction={{ xs: 'column', sm: 'row' }} gap={1} alignItems={{ xs: 'stretch', sm: 'center' }}

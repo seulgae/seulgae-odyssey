@@ -14,7 +14,8 @@ import com.seulgae.odyssey.todo.entity.TodoPriority;
  * @see com.seulgae.odyssey.todo.entity.Todo
  */
 public record TodoViewDTO(Long id, String title, String memo, LocalDate dueDate, TodoPriority priority,
-                          boolean completed, OffsetDateTime completedAt, OffsetDateTime createdAt) {
+                          boolean completed, OffsetDateTime completedAt, OffsetDateTime createdAt,
+                          LocalDate startDate, boolean developmentAssignment) {
 
     /**
      * 엔티티를 응답 형식으로 바꾼다.
@@ -24,6 +25,7 @@ public record TodoViewDTO(Long id, String title, String memo, LocalDate dueDate,
      */
     public static TodoViewDTO from(Todo todo) {
         return new TodoViewDTO(todo.getId(), todo.getTitle(), todo.getMemo(), todo.getDueDate(),
-                todo.getPriority(), todo.isCompleted(), todo.getCompletedAt(), todo.getCreatedAt());
+                todo.getPriority(), todo.isCompleted(), todo.getCompletedAt(), todo.getCreatedAt(),
+                todo.getStartDate(), todo.isDevelopmentAssignment());
     }
 }

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { Fragment, useCallback, useState } from 'react'
 import ChevronLeftRounded from '@mui/icons-material/ChevronLeftRounded'
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded'
 import Alert from '@mui/material/Alert'
@@ -18,6 +18,7 @@ const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 const EMPTY_POSTINGS = []
 const TODO_TONE = { bgcolor: '#e1f3ef', color: '#115e59' }
 const POSTING_TONE = { bgcolor: '#e9eefc', color: '#304779' }
+const DEVELOPMENT_TONE = { bgcolor: '#e9e3fa', color: '#4b357a' }
 
 /**
  * 마감일이 있는 항목을 날짜별로 묶는다.
@@ -40,7 +41,7 @@ function groupByDate(items, dateField) {
  * 할 일과 공용 채용 공고를 마감일별로 요약하는 월간 달력.
  * 모바일에서는 건수를 보여주고 선택한 날짜의 목록은 달력 아래에 펼친다.
  * @author seulgae
- * @version 1.0, 홈 대시보드의 마감 일정과 할 일 상세 연결
+ * @version 1.0, 개발 과제 기간을 주 단위 연결 막대로 표시
  * @see DashboardPage
  */
 export default function DeadlineCalendar({ todos, todosError, onRetryTodos }) {
@@ -52,10 +53,17 @@ export default function DeadlineCalendar({ todos, todosError, onRetryTodos }) {
   const dayCount = new Date(year, monthNumber, 0).getDate()
   const load = useCallback(() => fetchPostingDeadlines(`${month}-01`), [month])
   const { data: postings, error, reload, isGuest } = useMemberData(load, EMPTY_POSTINGS)
-  const todosByDate = groupByDate(todos, 'dueDate')
+  const ranges = todos.filter(({ startDate, dueDate }) => startDate && dueDate && startDate < dueDate)
+  const todosByDate = groupByDate(todos.filter(({ startDate, dueDate }) => !startDate || startDate >= dueDate), 'dueDate')
   const postingsByDate = groupByDate(isGuest ? EMPTY_POSTINGS : postings ?? EMPTY_POSTINGS, 'deadlineDate')
-  const selectedTodos = todosByDate.get(selectedDay) ?? []
+  const selectedTodos = selectedDay ? todos.filter(({ startDate, dueDate }) =>
+    dueDate === selectedDay || (startDate && startDate <= selectedDay && selectedDay <= dueDate)) : []
   const selectedPostings = postingsByDate.get(selectedDay) ?? []
+  const daySlots = [
+    ...Array(monthStart.getDay()).fill(null),
+    ...Array.from({ length: dayCount }, (_, index) => `${month}-${String(index + 1).padStart(2, '0')}`),
+  ]
+  const weeks = Array.from({ length: Math.ceil(daySlots.length / 7) }, (_, index) => daySlots.slice(index * 7, index * 7 + 7))
 
   /**
    * 표시할 달을 이동하고 이전 달의 선택을 해제한다.
@@ -79,9 +87,10 @@ export default function DeadlineCalendar({ todos, todosError, onRetryTodos }) {
           할 일을 불러오지 못했어요.
         </Alert>
       )}
-      <Stack direction="row" spacing={1} sx={{ px: 0.5, mb: 1.5 }}>
+      <Stack direction="row" gap={1} sx={{ px: 0.5, mb: 1.5, flexWrap: 'wrap' }}>
         <Typography variant="caption" sx={{ ...TODO_TONE, px: 1, borderRadius: 1 }}>할 일 마감</Typography>
         <Typography variant="caption" sx={{ ...POSTING_TONE, px: 1, borderRadius: 1 }}>채용 공고 마감</Typography>
+        <Typography variant="caption" sx={{ ...DEVELOPMENT_TONE, px: 1, borderRadius: 1 }}>개발 과제 기간</Typography>
       </Stack>
       {error && (
         <Alert severity="warning" sx={{ mb: 1.5 }} action={<Button color="inherit" onClick={reload}>다시 시도</Button>}>
@@ -92,17 +101,19 @@ export default function DeadlineCalendar({ todos, todosError, onRetryTodos }) {
         {WEEKDAYS.map((day) => (
           <Typography key={day} variant="caption" color="text.secondary" sx={{ textAlign: 'center', py: 0.5 }}>{day}</Typography>
         ))}
-        {Array.from({ length: monthStart.getDay() }, (_, index) => <Box key={`blank-${index}`} />)}
-        {Array.from({ length: dayCount }, (_, index) => {
-          const day = index + 1
-          const date = `${month}-${String(day).padStart(2, '0')}`
+        {weeks.map((week, weekIndex) => (
+          <Fragment key={weekIndex}>
+          {week.map((date, index) => {
+          if (!date) return <Box key={`blank-${index}`} />
+          const day = Number(date.slice(-2))
           const dayTodos = todosByDate.get(date) ?? []
           const dayPostings = postingsByDate.get(date) ?? []
+          const runningCount = ranges.filter(({ startDate, dueDate }) => startDate <= date && date <= dueDate).length
           return (
             <ButtonBase
               key={date}
               onClick={() => setSelectedDay(date)}
-              aria-label={`${formatDate(date)}, 할 일 ${dayTodos.length}건, 채용 공고 ${dayPostings.length}건`}
+              aria-label={`${formatDate(date)}, 할 일 ${dayTodos.length}건, 채용 공고 ${dayPostings.length}건, 기간 과제 ${runningCount}건`}
               aria-current={date === today ? 'date' : undefined}
               aria-pressed={date === selectedDay}
               sx={{
@@ -125,7 +136,27 @@ export default function DeadlineCalendar({ todos, todosError, onRetryTodos }) {
               ))}
             </ButtonBase>
           )
-        })}
+          })}
+          {ranges.map((todo) => {
+            const first = week.findIndex((date) => date && todo.startDate <= date && date <= todo.dueDate)
+            if (first === -1) return null
+            const last = week.findLastIndex((date) => date && todo.startDate <= date && date <= todo.dueDate)
+            return (
+              <Box key={todo.id} sx={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: 'subgrid' }}>
+                <ButtonBase component={RouterLink} to={`/todos?todo=${todo.id}`}
+                  aria-label={`${todo.title}, ${todo.startDate}부터 ${todo.dueDate}까지`}
+                  sx={{
+                    ...DEVELOPMENT_TONE, gridColumn: `${first + 1} / ${last + 2}`,
+                    borderRadius: 0.5, px: 0.75, minWidth: 0, minHeight: 24, justifyContent: 'flex-start',
+                    opacity: todo.completed ? 0.65 : 1,
+                  }}>
+                  <Typography component="span" variant="caption" noWrap>{todo.title}</Typography>
+                </ButtonBase>
+              </Box>
+            )
+          })}
+          </Fragment>
+        ))}
       </Box>
       {selectedDay && (
         <Stack spacing={1} sx={{ mt: 2, pt: 1.5, borderTop: 1, borderColor: 'divider' }}>
@@ -135,7 +166,8 @@ export default function DeadlineCalendar({ todos, todosError, onRetryTodos }) {
           )}
           {selectedTodos.map((todo) => (
             <Button key={todo.id} component={RouterLink} to={`/todos?todo=${todo.id}`}
-              sx={{ ...TODO_TONE, justifyContent: 'flex-start', textAlign: 'left', overflowWrap: 'anywhere' }}>
+              sx={{ ...(todo.developmentAssignment ? DEVELOPMENT_TONE : TODO_TONE),
+                justifyContent: 'flex-start', textAlign: 'left', overflowWrap: 'anywhere' }}>
               {todo.title}{todo.completed && ' (완료)'}
             </Button>
           ))}

@@ -58,7 +58,7 @@ function StepTitle({ number, children }) {
  * @version 1.0, 외부에서 프롬프트를 만든 경우 붙여넣기부터 진행
  * @see ImportPreview
  */
-export default function ChatGptImportPanel({ target, onDone, pasteOnly = false }) {
+export default function ChatGptImportPanel({ target, onDone, pasteOnly = false, doneLabel = '해야 할 일 보기' }) {
   const { label, table } = IMPORT_TYPE[target]
   const prompt = useApiData(pasteOnly ? skipPrompt : PROMPT_LOADERS[target])
   const [showPrompt, setShowPrompt] = useState(false)
@@ -142,7 +142,7 @@ export default function ChatGptImportPanel({ target, onDone, pasteOnly = false }
           {label}: 신규 {result.createdCount}건 · 수정 {result.updatedCount}건
         </Typography>
         <Button variant="contained" onClick={onDone}>
-          {pasteOnly ? '해야 할 일 보기' : '확인'}
+          {pasteOnly ? doneLabel : '확인'}
         </Button>
       </Stack>
     )

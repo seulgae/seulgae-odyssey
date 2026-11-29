@@ -84,6 +84,24 @@ class ImportFlowDbTest {
         assertThat(importService.chatGptPrompt(ImportTarget.JOB_APPLICATION)).contains("DOCUMENT_PASSED");
     }
 
+    /** 제목이 같은 일반 할 일과 개발 과제를 분리하고 기간 입력을 검증한다. */
+    @Test
+    void developmentImportPersistsRangeWithoutOverwritingRegularTodo() {
+        importService.apply(memberId, ImportTarget.TODO, TODO_FIRST);
+        String assignment = """
+                {"todos":[{"title":"포트폴리오 README 정리","startDate":"2026-11-28","dueDate":"2026-11-30"}]}
+                """;
+        assertThat(importService.preview(memberId, ImportTarget.DEVELOPMENT, assignment).createCount()).isEqualTo(1);
+        importService.apply(memberId, ImportTarget.DEVELOPMENT, assignment);
+        flush();
+        assertThat(count("tb_odsy_todo")).isEqualTo(2);
+        assertThat(jdbc.queryForObject("""
+                SELECT start_date::text FROM tb_odsy_todo WHERE member_id = ? AND development_assignment
+                """, String.class, memberId)).isEqualTo("2026-11-28");
+        assertThat(importService.preview(memberId, ImportTarget.DEVELOPMENT,
+                assignment.replace("2026-11-28", "2026-12-01")).errors()).isNotEmpty();
+    }
+
     @Test
     void previewSavesNothingAndApplyWritesTargetTableWithHistory() {
         ImportPreviewDTO preview = importService.preview(memberId, ImportTarget.STUDY, STUDY_FIRST);

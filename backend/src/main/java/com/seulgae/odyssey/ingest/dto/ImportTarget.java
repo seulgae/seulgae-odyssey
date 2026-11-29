@@ -9,6 +9,7 @@ package com.seulgae.odyssey.ingest.dto;
  */
 public enum ImportTarget {
     TODO("할 일", "todos", "prompts/todo.md"),
+    DEVELOPMENT("개발 과제", "todos", "prompts/todo.md"),
     STUDY("학습 진도", "studies", "prompts/study.md"),
     JOB_APPLICATION("회사 지원 현황", "jobApplications", "prompts/job-application.md");
 
