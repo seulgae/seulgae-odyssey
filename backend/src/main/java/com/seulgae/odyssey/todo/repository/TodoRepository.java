@@ -12,7 +12,7 @@ import org.springframework.data.jpa.repository.Query;
  * 할 일 조회·저장 (Spring Data JPA).
  *
  * @author seulgae
- * @version 1.0, 회원별 완료 항목을 단일 쿼리로 삭제
+ * @version 1.0, 회원별 선택 항목을 단일 쿼리로 삭제
  * @see com.seulgae.odyssey.todo.entity.Todo
  */
 public interface TodoRepository extends JpaRepository<Todo, Long> {
@@ -41,11 +41,12 @@ public interface TodoRepository extends JpaRepository<Todo, Long> {
     List<Todo> findAllForMember(Long memberId);
 
     /**
-     * 요청한 회원이 완료한 할 일을 한 쿼리로 삭제한다.
+     * 요청한 ID 중 해당 회원 소유인 할 일만 삭제한다.
      *
      * @param memberId 로그인 회원 ID
+     * @param ids 삭제 대상을 지정한 ID 목록
      */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("delete from Todo t where t.memberId = :memberId and t.completed = true")
-    void deleteCompletedForMember(Long memberId);
+    @Query("delete from Todo t where t.memberId = :memberId and t.id in :ids")
+    void deleteSelectedForMember(Long memberId, List<Long> ids);
 }

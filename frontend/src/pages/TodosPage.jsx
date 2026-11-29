@@ -7,10 +7,11 @@ import Card from '@mui/material/Card'
 import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
-import { createTodo, deleteCompletedTodos, deleteTodo, fetchTodos, setTodoCompleted, updateTodo } from '../api/odyssey.js'
+import { createTodo, deleteSelectedTodos, deleteTodo, fetchTodos, setTodoCompleted, updateTodo } from '../api/odyssey.js'
 import EmptyState from '../components/common/EmptyState.jsx'
 import LoadState from '../components/common/LoadState.jsx'
 import PageHeader from '../components/common/PageHeader.jsx'
+import TodoCalendar from '../features/todo/TodoCalendar.jsx'
 import TodoDetailDialog from '../features/todo/TodoDetailDialog.jsx'
 import TodoFormDialog from '../features/todo/TodoFormDialog.jsx'
 import TodoItem from '../features/todo/TodoItem.jsx'
@@ -29,19 +30,23 @@ const EMPTY_LIST = []
 /**
  * 할 일 목록과 상태 필터를 보여주고 상세 조회, 등록, 수정을 연결한다.
  * @author seulgae
- * @version 1.0, 완료한 할 일 일괄 삭제 및 상세에서 개별 삭제
+ * @version 1.0, 완료와 별개의 선택 삭제 및 마감 달력 추가
  * @see TodoDetailDialog
  */
 export default function TodosPage() {
   const { requireLogin, openLogin } = useAuth()
   const { data, error, loading, reload, isGuest } = useMemberData(fetchTodos, EMPTY_LIST)
   const [filter, setFilter] = useState('open')
+  const [view, setView] = useState('list')
+  const [selection, setSelection] = useState(null)
   const [detailId, setDetailId] = useState(null)
   const [editing, setEditing] = useState(null) // null: 닫힘, {}: 새로 추가, todo: 수정
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState(null)
 
   const todos = (data ?? []).filter(FILTERS[filter].match)
+  const selectedIds = selection ? (data ?? []).filter(({ id }) => selection.has(id)).map(({ id }) => id) : []
+  const allVisibleSelected = todos.length > 0 && todos.every(({ id }) => selection?.has(id))
   const detail = data?.find(({ id }) => id === detailId)
   const counts = Object.fromEntries(
     Object.entries(FILTERS).map(([key, f]) => [key, (data ?? []).filter(f.match).length]),
@@ -64,19 +69,22 @@ export default function TodosPage() {
 
   /**
    * 삭제를 확인한 뒤 목록을 갱신한다.
-   * @param {object} [todo] 상세에서 선택한 할 일. 생략하면 완료한 할 일을 일괄 삭제한다.
+   * @param {object} [todo] 상세에서 선택한 할 일. 생략하면 목록에서 선택한 항목을 삭제한다.
    */
   const remove = async (todo) => {
     const message = todo
       ? `'${todo.title}' 할 일을 삭제할까요? 되돌릴 수 없습니다.`
-      : '완료한 할 일을 모두 삭제할까요? 되돌릴 수 없습니다.'
+      : `선택한 할 일 ${selectedIds.length}개를 삭제할까요? 되돌릴 수 없습니다.`
     if (!window.confirm(message)) return
 
     setDeleting(true)
     setDeleteError(null)
     try {
       if (todo) await deleteTodo(todo.id)
-      else await deleteCompletedTodos()
+      else {
+        await deleteSelectedTodos(selectedIds)
+        setSelection(null)
+      }
       setDetailId(null)
       reload()
     } catch (error) {
@@ -84,6 +92,36 @@ export default function TodosPage() {
     } finally {
       setDeleting(false)
     }
+  }
+
+  /**
+   * 목록의 한 항목을 삭제 대상에 추가하거나 제외한다.
+   * @param {number} id 할 일 ID
+   */
+  const toggleSelection = (id) => {
+    const next = new Set(selection)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    setSelection(next)
+  }
+
+  /** 현재 탭에 보이는 할 일을 모두 선택하거나 모두 해제한다. */
+  const toggleVisibleSelection = () => {
+    const next = new Set(selection)
+    for (const { id } of todos) {
+      if (allVisibleSelected) next.delete(id)
+      else next.add(id)
+    }
+    setSelection(next)
+  }
+
+  /**
+   * 할 일 상세 화면을 연다.
+   * @param {number} id 할 일 ID
+   */
+  const openDetail = (id) => {
+    setDeleteError(null)
+    setDetailId(id)
   }
 
   return (
@@ -95,29 +133,49 @@ export default function TodosPage() {
         onAdd={() => requireLogin() && setEditing({})}
       />
 
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mb: 2, alignItems: { xs: 'stretch', sm: 'center' } }}>
-        <Tabs value={filter} onChange={(_, value) => setFilter(value)} sx={{ flex: 1, minWidth: 0 }}>
-          {Object.entries(FILTERS).map(([key, f]) => (
-            <Tab key={key} value={key} label={`${f.label} ${data ? counts[key] : ''}`} />
-          ))}
-        </Tabs>
-        {!isGuest && (
-          <Button
-            color="error"
-            startIcon={<DeleteSweepOutlined />}
-            disabled={counts.done === 0 || deleting || loading}
-            onClick={() => remove()}
-            sx={{ alignSelf: { xs: 'flex-end', sm: 'center' }, flexShrink: 0 }}
-          >
-            완료 항목 전체 삭제
+      <Tabs value={view} onChange={(_, value) => {
+        setView(value)
+        setSelection(null)
+        setDeleteError(null)
+      }} aria-label="할 일 보기 방식" sx={{ mb: 2 }}>
+        <Tab value="list" label="목록" disabled={deleting} />
+        <Tab value="calendar" label="달력" disabled={deleting} />
+      </Tabs>
+
+      {view === 'list' && (
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mb: 2, alignItems: { xs: 'stretch', sm: 'center' } }}>
+          <Tabs value={filter} onChange={(_, value) => setFilter(value)} aria-label="할 일 상태" sx={{ flex: 1, minWidth: 0 }}>
+            {Object.entries(FILTERS).map(([key, f]) => (
+              <Tab key={key} value={key} label={`${f.label} ${data ? counts[key] : ''}`} disabled={deleting} />
+            ))}
+          </Tabs>
+          {!isGuest && (selection ? (
+            <Stack direction="row" useFlexGap sx={{ justifyContent: 'flex-end', flexWrap: 'wrap', gap: 0.5 }}>
+              <Button disabled={todos.length === 0 || deleting} onClick={toggleVisibleSelection}>
+                {allVisibleSelected ? '이 목록 선택 해제' : '이 목록 전체 선택'}
+              </Button>
+              <Button disabled={deleting} onClick={() => {
+                setSelection(null)
+                setDeleteError(null)
+              }}>취소</Button>
+              <Button color="error" variant="contained" disabled={!selectedIds.length || deleting} onClick={() => remove()}>
+                선택 삭제 ({selectedIds.length})
+              </Button>
+            </Stack>
+        ) : (
+          <Button startIcon={<DeleteSweepOutlined />} disabled={counts.all === 0 || loading}
+            onClick={() => setSelection(new Set())} sx={{ alignSelf: { xs: 'flex-end', sm: 'center' } }}>
+            선택 삭제
           </Button>
-        )}
+        ))}
       </Stack>
+      )}
 
       {deleteError && !detail && <Alert severity="error" sx={{ mb: 2 }}>{deleteError}</Alert>}
       <LoadState loading={loading} error={error} data={data} onRetry={reload} />
 
-      {data && (
+      {view === 'calendar' && data && <TodoCalendar todos={isGuest ? EMPTY_LIST : data} onOpenTodo={openDetail} />}
+      {view === 'list' && data && (
         <Card sx={{ px: { xs: 1, md: 2 }, py: 0.5 }}>
           {todos.length === 0 ? (
             <EmptyState
@@ -128,10 +186,9 @@ export default function TodosPage() {
             />
           ) : (
             todos.map((todo) => (
-              <TodoItem key={todo.id} todo={todo} onToggle={toggle} onOpen={() => {
-                setDeleteError(null)
-                setDetailId(todo.id)
-              }} />
+              <TodoItem key={todo.id} todo={todo} onToggle={toggle} onOpen={() => openDetail(todo.id)}
+                onSelect={selection ? () => toggleSelection(todo.id) : undefined}
+                selected={selection?.has(todo.id)} selectingDisabled={deleting} />
             ))
           )}
         </Card>

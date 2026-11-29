@@ -19,6 +19,7 @@ import com.seulgae.odyssey.job.entity.JobApplicationStatus;
 import com.seulgae.odyssey.job.repository.JobApplicationRepository;
 import com.seulgae.odyssey.posting.dto.JobFilterDTO;
 import com.seulgae.odyssey.posting.dto.JobPostingCardDTO;
+import com.seulgae.odyssey.posting.dto.JobPostingDeadlineDTO;
 import com.seulgae.odyssey.posting.dto.JobPostingImportItemDTO;
 import com.seulgae.odyssey.posting.dto.JobPostingImportResultDTO;
 import com.seulgae.odyssey.posting.dto.JobPostingPageDTO;
@@ -45,7 +46,7 @@ import tools.jackson.databind.json.JsonMapper;
  * 공고는 공용, 체크(지원 현황 등록)는 회원별이며 연결은 지원 현황의 job_posting_id 하나로만 관리한다.
  *
  * @author seulgae
- * @version 1.0, 채용 공고
+ * @version 1.0, 월별 채용 공고 마감 요약 조회
  * @see com.seulgae.odyssey.posting.service.JobPostingService
  */
 @Service
@@ -127,6 +128,13 @@ public class JobPostingServiceImpl implements JobPostingService {
                 .map(p -> JobPostingCardDTO.of(p, memberId, mine.get(p.getId())))
                 .toList();
         return new JobPostingPageDTO(items, result.getNumber(), result.getTotalPages(), result.getTotalElements());
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public List<JobPostingDeadlineDTO> deadlines(LocalDate monthStart) {
+        LocalDate firstDay = monthStart.withDayOfMonth(1);
+        return postingRepository.findDeadlines(firstDay, firstDay.plusMonths(1));
     }
 
     @Override

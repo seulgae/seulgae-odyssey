@@ -1,8 +1,12 @@
 package com.seulgae.odyssey.posting.service;
 
+import java.time.LocalDate;
+import java.util.List;
+
 import com.seulgae.odyssey.job.entity.JobApplicationStatus;
 import com.seulgae.odyssey.posting.dto.JobFilterDTO;
 import com.seulgae.odyssey.posting.dto.JobPostingCardDTO;
+import com.seulgae.odyssey.posting.dto.JobPostingDeadlineDTO;
 import com.seulgae.odyssey.posting.dto.JobPostingImportResultDTO;
 import com.seulgae.odyssey.posting.dto.JobPostingPageDTO;
 import com.seulgae.odyssey.posting.dto.JobPostingPreviewDTO;
@@ -12,7 +16,7 @@ import com.seulgae.odyssey.posting.dto.PromptResultDTO;
  * 채용 공고(공용): 검색 조건 → GPT 프롬프트, 붙여넣기 등록, 목록, 회사 지원 현황 등록.
  *
  * @author seulgae
- * @version 1.0, 채용 공고
+ * @version 1.0, 월별 공고 마감 요약 추가
  * @see com.seulgae.odyssey.posting.service.impl.JobPostingServiceImpl
  */
 public interface JobPostingService {
@@ -70,6 +74,14 @@ public interface JobPostingService {
      * @exception IllegalArgumentException sort 값이 잘못됐을 때
      */
     JobPostingPageDTO list(Long memberId, JobFilterDTO filter, String q, boolean includeClosed, String sort, int page);
+
+    /**
+     * 지정한 날짜가 속한 달에 마감하는 등록 공고를 조회한다.
+     *
+     * @param monthStart 표시할 달의 기준일
+     * @return 채용 공고 마감 요약
+     */
+    List<JobPostingDeadlineDTO> deadlines(LocalDate monthStart);
 
     /**
      * 공고를 지운다. (등록자만) 연결된 지원 현황은 남고 연결만 끊긴다.

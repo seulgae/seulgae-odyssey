@@ -12,10 +12,10 @@ import { PRIORITY } from './todoMeta.js'
  * 왼쪽에 할 일 제목과 미리보기를, 오른쪽에 완료 체크박스를 보여준다.
  * 체크박스를 오른쪽에 크게 두어 모바일에서 엄지로 누르기 쉽게 한다.
  * @author seulgae
- * @version 1.0, 항목을 누르면 상세 조회 콜백 실행
+ * @version 1.0, 선택 모드에서 삭제 대상 체크박스 표시
  * @see TodoDetailDialog
  */
-export default function TodoItem({ todo, onToggle, onOpen, divider = true }) {
+export default function TodoItem({ todo, onToggle, onOpen, onSelect, selected, selectingDisabled, divider = true }) {
   const due = todo.completed ? null : dDay(todo.dueDate)
   const priority = PRIORITY[todo.priority]
 
@@ -32,8 +32,8 @@ export default function TodoItem({ todo, onToggle, onOpen, divider = true }) {
       }}
     >
       <ButtonBase
-        onClick={onOpen}
-        disabled={!onOpen}
+        onClick={onSelect ?? onOpen}
+        disabled={onSelect ? selectingDisabled : !onOpen}
         sx={{ flex: 1, minWidth: 0, display: 'block', textAlign: 'left', borderRadius: 1, py: 0.5 }}
       >
         <Typography
@@ -67,9 +67,10 @@ export default function TodoItem({ todo, onToggle, onOpen, divider = true }) {
         )}
       </ButtonBase>
       <Checkbox
-        checked={todo.completed}
-        onChange={(event) => onToggle(todo, event.target.checked)}
-        slotProps={{ input: { 'aria-label': `${todo.title} 완료` } }}
+        checked={onSelect ? selected : todo.completed}
+        disabled={onSelect && selectingDisabled}
+        onChange={onSelect ?? ((event) => onToggle(todo, event.target.checked))}
+        slotProps={{ input: { 'aria-label': `${todo.title} ${onSelect ? '삭제 대상 선택' : '완료'}` } }}
         sx={{ flexShrink: 0, p: 1, '& .MuiSvgIcon-root': { fontSize: 32 } }}
       />
     </Box>

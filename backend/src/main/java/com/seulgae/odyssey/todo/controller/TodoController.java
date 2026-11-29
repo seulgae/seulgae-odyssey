@@ -3,6 +3,7 @@ package com.seulgae.odyssey.todo.controller;
 import java.util.List;
 
 import com.seulgae.odyssey.global.security.LoginMember;
+import com.seulgae.odyssey.todo.dto.TodoBulkDeleteRequestDTO;
 import com.seulgae.odyssey.todo.dto.TodoCompletedRequestDTO;
 import com.seulgae.odyssey.todo.dto.TodoViewDTO;
 import com.seulgae.odyssey.todo.dto.TodoRequestDTO;
@@ -25,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
  * 해야 할 일 API. 로그인 회원의 할 일만 다룬다.
  *
  * @author seulgae
- * @version 1.0, 완료한 할 일 일괄 삭제 추가
+ * @version 1.0, 할 일 선택 삭제 추가
  * @see com.seulgae.odyssey.todo.service.TodoService
  */
 @RestController
@@ -91,14 +92,16 @@ public class TodoController {
     }
 
     /**
-     * 로그인 회원의 완료한 할 일을 모두 삭제한다.
+     * 로그인 회원이 선택한 할 일을 일괄 삭제한다.
      *
      * @param me 로그인 회원
+     * @param request 삭제 대상으로 선택한 ID
      */
-    @DeleteMapping("/completed")
+    @PostMapping("/bulk-delete")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteCompleted(@AuthenticationPrincipal LoginMember me) {
-        todoService.deleteCompleted(me.memberId());
+    public void deleteSelected(@AuthenticationPrincipal LoginMember me,
+                               @Valid @RequestBody TodoBulkDeleteRequestDTO request) {
+        todoService.deleteSelected(me.memberId(), request.ids());
     }
 
     /**

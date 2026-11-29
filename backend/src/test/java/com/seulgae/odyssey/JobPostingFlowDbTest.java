@@ -18,7 +18,7 @@ import tools.jackson.databind.json.JsonMapper;
  * 테스트 데이터는 회사명 접두어 "Zp" 로 구분해 q=zp 로 조회한다.
  *
  * @author seulgae
- * @version 1.0, 채용 공고
+ * @version 1.0, 달력 월 경계의 마감 공고 조회 검증
  * @see com.seulgae.odyssey.posting.controller.JobPostingController
  */
 class JobPostingFlowDbTest extends DbTestBase {
@@ -41,6 +41,28 @@ class JobPostingFlowDbTest extends DbTestBase {
 
     MvcTestResult importRaw(LoginMember as, String raw) {
         return send("POST", "/api/v1/job-postings", as, rawBody(raw));
+    }
+
+    /** 조회 달의 양쪽 경계와 마감일이 없는 공고의 제외 여부를 확인한다. */
+    @Test
+    void calendarDeadlinesOnlyIncludeRequestedMonth() {
+        LoginMember me = signup("post_calendar");
+        LocalDate start = TODAY.plusMonths(2).withDayOfMonth(1);
+        LocalDate end = start.plusMonths(1);
+        assertThat(importRaw(me, raw(
+                posting("Zp 달력 첫날", "https://zp-calendar.example/job/1", "\"deadlineDate\": \"" + start + "\""),
+                posting("Zp 달력 마지막 날", "https://zp-calendar.example/job/2", "\"deadlineDate\": \"" + end.minusDays(1) + "\""),
+                posting("Zp 달력 다음 달", "https://zp-calendar.example/job/3", "\"deadlineDate\": \"" + end + "\""),
+                posting("Zp 달력 마감일 없음", "https://zp-calendar.example/job/4", null)))).hasStatus(201);
+
+        MvcTestResult response = getWithParams("/api/v1/job-postings/deadlines", me, "monthStart", start.toString());
+        assertThat(response).hasStatusOk();
+        List<String> calendarCompanies = new ArrayList<>();
+        for (JsonNode item : json(response)) {
+            String name = item.get("companyName").asString();
+            if (name.startsWith("Zp 달력")) calendarCompanies.add(name);
+        }
+        assertThat(calendarCompanies).containsExactly("Zp 달력 첫날", "Zp 달력 마지막 날");
     }
 
     @Test

@@ -10,7 +10,7 @@ import com.seulgae.odyssey.todo.dto.TodoViewDTO;
  * 모든 메서드는 memberId 범위 안에서만 동작한다.
  *
  * @author seulgae
- * @version 1.0, 완료한 할 일 일괄 삭제 추가
+ * @version 1.0, 할 일 선택 삭제 추가
  * @see com.seulgae.odyssey.todo.service.impl.TodoServiceImpl
  */
 public interface TodoService {
@@ -64,9 +64,10 @@ public interface TodoService {
     void delete(Long memberId, Long todoId);
 
     /**
-     * 회원이 완료한 할 일을 모두 삭제한다.
+     * 회원이 선택한 할 일을 삭제한다.
      *
      * @param memberId 로그인 회원 ID
+     * @param ids 삭제 대상 할 일 ID
      */
-    void deleteCompleted(Long memberId);
+    void deleteSelected(Long memberId, List<Long> ids);
 }
