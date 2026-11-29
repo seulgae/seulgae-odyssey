@@ -1,13 +1,18 @@
 import { useState } from 'react'
 import DeleteSweepOutlined from '@mui/icons-material/DeleteSweepOutlined'
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined'
+import ChevronLeftRounded from '@mui/icons-material/ChevronLeftRounded'
+import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
+import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
+import ToggleButton from '@mui/material/ToggleButton'
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
 import { useSearchParams } from 'react-router-dom'
 import { createTodo, deleteSelectedTodos, deleteTodo, fetchTodos, setTodoCompleted, updateTodo } from '../api/odyssey.js'
@@ -19,6 +24,7 @@ import TodoFormDialog from '../features/todo/TodoFormDialog.jsx'
 import TodoItem from '../features/todo/TodoItem.jsx'
 import { useAuth } from '../auth/authContext.js'
 import useMemberData from '../hooks/useMemberData.js'
+import { formatDate, todayString } from '../utils/date.js'
 
 const FILTERS = {
   open: { label: '진행 중', match: (todo) => !todo.completed },
@@ -30,9 +36,31 @@ const FILTERS = {
 const EMPTY_LIST = []
 
 /**
+ * 기준일이 속한 주 또는 달의 마감일 범위를 계산한다.
+ * @param {string} anchor 기준일 (YYYY-MM-DD)
+ * @param {'week' | 'month'} view 기간 단위
+ * @param {number} [offset=0] 이동할 기간 수
+ * @returns {{start: string, end: string}} 양 끝을 포함하는 기간
+ */
+function getPeriod(anchor, view, offset = 0) {
+  const start = new Date(`${anchor}T00:00:00Z`)
+  const end = new Date(start)
+  if (view === 'week') {
+    start.setUTCDate(start.getUTCDate() - (start.getUTCDay() + 6) % 7 + offset * 7)
+    end.setTime(start.getTime())
+    end.setUTCDate(end.getUTCDate() + 6)
+  } else {
+    start.setUTCMonth(start.getUTCMonth() + offset, 1)
+    end.setTime(start.getTime())
+    end.setUTCMonth(end.getUTCMonth() + 1, 0)
+  }
+  return { start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10) }
+}
+
+/**
  * 할 일 목록과 상태 필터를 보여주고 상세 조회, 등록, 수정을 연결한다.
  * @author seulgae
- * @version 1.0, 상태 탭과 삭제 선택 도구를 구분하고 할 일 목록 배치 개선
+ * @version 1.0, 마감일 기준 주간·월간 목록 추가
  * @see TodoDetailDialog
  */
 export default function TodosPage() {
@@ -40,19 +68,35 @@ export default function TodosPage() {
   const { data, error, loading, reload, isGuest } = useMemberData(fetchTodos, EMPTY_LIST)
   const [searchParams, setSearchParams] = useSearchParams()
   const [filter, setFilter] = useState('open')
+  const [view, setView] = useState('all')
+  const [anchor, setAnchor] = useState(todayString)
   const [selection, setSelection] = useState(null)
   const [editing, setEditing] = useState(null) // null: 닫힘, {}: 새로 추가, todo: 수정
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState(null)
 
-  const todos = (data ?? []).filter(FILTERS[filter].match)
+  const period = view === 'all' ? null : getPeriod(anchor, view)
+  const periodTodos = period
+    ? (data ?? []).filter(({ dueDate }) => dueDate && dueDate >= period.start && dueDate <= period.end)
+    : data ?? EMPTY_LIST
+  const todos = periodTodos.filter(FILTERS[filter].match)
   const selectedIds = selection ? (data ?? []).filter(({ id }) => selection.has(id)).map(({ id }) => id) : []
   const allVisibleSelected = todos.length > 0 && todos.every(({ id }) => selection?.has(id))
   const detailId = searchParams.get('todo')
   const detail = data?.find(({ id }) => String(id) === detailId)
   const counts = Object.fromEntries(
-    Object.entries(FILTERS).map(([key, f]) => [key, (data ?? []).filter(f.match).length]),
+    Object.entries(FILTERS).map(([key, f]) => [key, periodTodos.filter(f.match).length]),
   )
+
+  /**
+   * 표시 기간을 바꾸고 기존 삭제 선택을 해제한다.
+   * @param {string} date 새 기준일
+   */
+  const showPeriod = (date) => {
+    setAnchor(date)
+    setSelection(null)
+    setDeleteError(null)
+  }
 
   /**
    * URL에 상세 항목을 기록하거나 상세 표시를 해제한다.
@@ -150,6 +194,38 @@ export default function TodosPage() {
         onAdd={() => requireLogin() && setEditing({})}
       />
 
+      <Card sx={{ mb: 1.5, p: 1 }}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} gap={1} alignItems={{ xs: 'stretch', sm: 'center' }}
+          justifyContent="space-between">
+          <ToggleButtonGroup size="small" exclusive value={view} aria-label="할 일 보기" disabled={deleting}
+            onChange={(_, value) => {
+              if (!value) return
+              setView(value)
+              showPeriod(anchor)
+            }}>
+            <ToggleButton value="all">전체 기간</ToggleButton>
+            <ToggleButton value="week">주간</ToggleButton>
+            <ToggleButton value="month">월간</ToggleButton>
+          </ToggleButtonGroup>
+          {period && (
+            <Stack direction="row" gap={0.5} alignItems="center" justifyContent="space-between">
+              <IconButton aria-label="이전 기간" disabled={deleting}
+                onClick={() => showPeriod(getPeriod(anchor, view, -1).start)}><ChevronLeftRounded /></IconButton>
+              <Typography variant="body2" fontWeight={700} role="status">
+                {view === 'week'
+                  ? `${period.start.slice(0, 4)}년 ${formatDate(period.start)} ~ ${formatDate(period.end)}`
+                  : `${period.start.slice(0, 4)}년 ${Number(period.start.slice(5, 7))}월`}
+              </Typography>
+              <IconButton aria-label="다음 기간" disabled={deleting}
+                onClick={() => showPeriod(getPeriod(anchor, view, 1).start)}><ChevronRightRounded /></IconButton>
+              <Button size="small" disabled={deleting} onClick={() => showPeriod(todayString())}>
+                {view === 'week' ? '이번 주' : '이번 달'}
+              </Button>
+            </Stack>
+          )}
+        </Stack>
+      </Card>
+
       <Card sx={{ mb: 1.5, p: 0.75 }}>
         <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 0.5 }}>
           <Tabs value={filter} onChange={(_, value) => setFilter(value)} aria-label="할 일 상태"
@@ -212,8 +288,11 @@ export default function TodosPage() {
           {todos.length === 0 ? (
             <EmptyState
               icon={TaskAltOutlined}
-              title={isGuest ? '로그인하면 내 할 일을 기록할 수 있어요' : filter === 'done' ? '완료한 할 일이 없어요' : '할 일이 없어요'}
-              description={isGuest || filter === 'done' ? undefined : '위의 할 일 추가 버튼으로 첫 항목을 등록해 보세요.'}
+              title={isGuest ? '로그인하면 내 할 일을 기록할 수 있어요'
+                : period ? '이 기간에 해당하는 할 일이 없어요' : filter === 'done' ? '완료한 할 일이 없어요' : '할 일이 없어요'}
+              description={isGuest ? undefined : period
+                ? '주간·월간 보기에는 마감일이 있는 할 일이 표시돼요.'
+                : filter === 'done' ? undefined : '위의 할 일 추가 버튼으로 첫 항목을 등록해 보세요.'}
               action={isGuest ? <Button variant="contained" onClick={openLogin}>로그인하고 시작하기</Button> : null}
             />
           ) : (
