@@ -9,15 +9,25 @@ import { dDay } from '../../utils/date.js'
 import { PRIORITY } from './todoMeta.js'
 
 /**
- * 왼쪽에 할 일 제목과 미리보기를, 오른쪽에 완료 체크박스를 보여준다.
- * 체크박스를 오른쪽에 크게 두어 모바일에서 엄지로 누르기 쉽게 한다.
+ * 일반 목록에서는 완료 체크박스를 오른쪽에, 선택 삭제 모드에서는 대상 체크박스를 왼쪽에 표시한다.
  * @author seulgae
- * @version 1.0, 항목을 누르면 상세 조회 콜백 실행
+ * @version 1.0, 전체 목록에서 제목·메모·마감 상태의 표시 높이와 선택 강조 조정
  * @see TodoDetailDialog
  */
-export default function TodoItem({ todo, onToggle, onOpen, divider = true }) {
+export default function TodoItem({ todo, onToggle, onOpen, onSelect, selected, selectingDisabled, divider = true, detailed = false }) {
   const due = todo.completed ? null : dDay(todo.dueDate)
   const priority = PRIORITY[todo.priority]
+  const showPriority = todo.priority === 'HIGH' && !todo.completed
+  const checkbox = (
+    <Checkbox
+      checked={onSelect ? selected : todo.completed}
+      disabled={onSelect && selectingDisabled}
+      onChange={onSelect ?? ((event) => onToggle(todo, event.target.checked))}
+      slotProps={{ input: { 'aria-label': `${todo.title} ${onSelect ? '삭제 대상 선택' : '완료'}` } }}
+      sx={{ flexShrink: 0, p: 1, ...(detailed && { minWidth: 44, minHeight: 44 }),
+        '& .MuiSvgIcon-root': { fontSize: detailed ? 26 : 32 } }}
+    />
+  )
 
   return (
     <Box
@@ -25,36 +35,49 @@ export default function TodoItem({ todo, onToggle, onOpen, divider = true }) {
         display: 'flex',
         alignItems: 'center',
         gap: 1,
-        py: 1,
-        pl: 0.5,
+        py: detailed ? 1.25 : 1,
+        px: detailed ? { xs: 0.75, sm: 1.5 } : 0,
+        pl: detailed ? { xs: 0.75, sm: 1.5 } : 0.5,
+        ...(detailed && { borderRadius: selected ? 1 : 0, bgcolor: selected ? '#fff2ef' : undefined }),
         borderBottom: divider ? `1px solid ${tokens.line}` : 'none',
         '&:last-of-type': { borderBottom: 'none' },
       }}
     >
+      {onSelect && checkbox}
       <ButtonBase
-        onClick={onOpen}
-        disabled={!onOpen}
-        sx={{ flex: 1, minWidth: 0, display: 'block', textAlign: 'left', borderRadius: 1, py: 0.5 }}
+        onClick={onSelect ?? onOpen}
+        disabled={onSelect ? selectingDisabled : !onOpen}
+        sx={{
+          flex: 1, minWidth: 0, display: 'block', textAlign: 'left', borderRadius: 1, py: 0.5,
+          ...(detailed && { px: 0.5, '&:hover, &.Mui-focusVisible': { bgcolor: '#edf5f3' } }),
+        }}
       >
         <Typography
           sx={{
-            fontWeight: 600,
+            fontWeight: detailed ? 700 : 600,
             color: todo.completed ? 'text.secondary' : 'text.primary',
             textDecoration: todo.completed ? 'line-through' : 'none',
             overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
+            ...(detailed
+              ? { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflowWrap: 'anywhere', lineHeight: 1.4 }
+              : { textOverflow: 'ellipsis', whiteSpace: 'nowrap' }),
           }}
         >
           {todo.title}
         </Typography>
-        {(due || todo.priority === 'HIGH' || todo.memo) && (
-          <Stack direction="row" spacing={0.75} sx={{ mt: 0.5, alignItems: 'center', minWidth: 0 }}>
+        {detailed && todo.memo && (
+          <Typography variant="body2" color="text.secondary" noWrap sx={{ mt: 0.375 }}>
+            {todo.memo}
+          </Typography>
+        )}
+        {(due || showPriority || (!detailed && todo.memo)) && (
+          <Stack direction="row" sx={{ mt: detailed ? 0.75 : 0.5, alignItems: 'center', minWidth: 0, gap: 0.75,
+            flexWrap: detailed ? 'wrap' : 'nowrap' }}>
             {due && <Chip size="small" label={due.label} color={due.color} variant="outlined" />}
-            {todo.priority === 'HIGH' && !todo.completed && (
-              <Chip size="small" label={priority.label} color={priority.color} />
+            {showPriority && (
+              <Chip size="small" label={priority.label} color={priority.color} variant={detailed ? 'outlined' : 'filled'} />
             )}
-            {todo.memo && (
+            {!detailed && todo.memo && (
               <Typography
                 variant="caption"
                 color="text.secondary"
@@ -66,12 +89,7 @@ export default function TodoItem({ todo, onToggle, onOpen, divider = true }) {
           </Stack>
         )}
       </ButtonBase>
-      <Checkbox
-        checked={todo.completed}
-        onChange={(event) => onToggle(todo, event.target.checked)}
-        slotProps={{ input: { 'aria-label': `${todo.title} 완료` } }}
-        sx={{ flexShrink: 0, p: 1, '& .MuiSvgIcon-root': { fontSize: 32 } }}
-      />
+      {!onSelect && checkbox}
     </Box>
   )
 }

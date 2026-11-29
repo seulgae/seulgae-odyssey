@@ -19,6 +19,7 @@ import com.seulgae.odyssey.job.entity.JobApplicationStatus;
 import com.seulgae.odyssey.job.repository.JobApplicationRepository;
 import com.seulgae.odyssey.posting.dto.JobFilterDTO;
 import com.seulgae.odyssey.posting.dto.JobPostingCardDTO;
+import com.seulgae.odyssey.posting.dto.JobPostingDeadlineDTO;
 import com.seulgae.odyssey.posting.dto.JobPostingImportItemDTO;
 import com.seulgae.odyssey.posting.dto.JobPostingImportResultDTO;
 import com.seulgae.odyssey.posting.dto.JobPostingPageDTO;
@@ -45,7 +46,7 @@ import tools.jackson.databind.json.JsonMapper;
  * 공고는 공용, 체크(지원 현황 등록)는 회원별이며 연결은 지원 현황의 job_posting_id 하나로만 관리한다.
  *
  * @author seulgae
- * @version 1.0, 채용 공고
+ * @version 1.0, 공고 목록 페이징 범위 보정
  * @see com.seulgae.odyssey.posting.service.JobPostingService
  */
 @Service
@@ -113,13 +114,17 @@ public class JobPostingServiceImpl implements JobPostingService {
         return new JobPostingImportResultDTO(plan.newItems.size(), plan.duplicates, plan.parsed.errors().size());
     }
 
+    /** {@inheritDoc} */
     @Override
     public JobPostingPageDTO list(Long memberId, JobFilterDTO filter, String q, boolean includeClosed, String sort,
                                   int page) {
         JobFilterDTO normalized = (filter == null ? JobFilterDTO.empty() : filter).normalized();
-        Page<JobPosting> result = postingRepository.findAll(
-                JobPostingSpecs.matching(normalized, q, includeClosed, today()),
-                PageRequest.of(Math.max(0, page), PAGE_SIZE, sortOf(sort)));
+        var specification = JobPostingSpecs.matching(normalized, q, includeClosed, today());
+        PageRequest request = PageRequest.of(Math.max(0, page), PAGE_SIZE, sortOf(sort));
+        Page<JobPosting> result = postingRepository.findAll(specification, request);
+        if (result.getTotalPages() > 0 && result.getNumber() >= result.getTotalPages()) {
+            result = postingRepository.findAll(specification, request.withPage(result.getTotalPages() - 1));
+        }
         Map<Long, JobApplication> mine = applicationRepository.findByMemberIdAndJobPostingIdIn(memberId,
                         result.getContent().stream().map(JobPosting::getId).toList()).stream()
                 .collect(Collectors.toMap(JobApplication::getJobPostingId, Function.identity()));
@@ -127,6 +132,13 @@ public class JobPostingServiceImpl implements JobPostingService {
                 .map(p -> JobPostingCardDTO.of(p, memberId, mine.get(p.getId())))
                 .toList();
         return new JobPostingPageDTO(items, result.getNumber(), result.getTotalPages(), result.getTotalElements());
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public List<JobPostingDeadlineDTO> deadlines(LocalDate monthStart) {
+        LocalDate firstDay = monthStart.withDayOfMonth(1);
+        return postingRepository.findDeadlines(firstDay, firstDay.plusMonths(1));
     }
 
     @Override

@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 해야 할 일 서비스 구현.
  *
  * @author seulgae
- * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @version 1.0, 할 일 선택 삭제 추가
  * @see com.seulgae.odyssey.todo.service.TodoService
  */
 @Service
@@ -61,6 +61,13 @@ public class TodoServiceImpl implements TodoService {
     @Transactional
     public void delete(Long memberId, Long todoId) {
         todoRepository.delete(get(memberId, todoId));
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional
+    public void deleteSelected(Long memberId, List<Long> ids) {
+        todoRepository.deleteSelectedForMember(memberId, ids);
     }
 
     private Todo get(Long memberId, Long todoId) {

@@ -1,12 +1,14 @@
 package com.seulgae.odyssey.posting.controller;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 import com.seulgae.odyssey.global.security.LoginMember;
 import com.seulgae.odyssey.posting.dto.ApplyRequestDTO;
 import com.seulgae.odyssey.posting.dto.JobFilterDTO;
 import com.seulgae.odyssey.posting.dto.JobPostingCardDTO;
+import com.seulgae.odyssey.posting.dto.JobPostingDeadlineDTO;
 import com.seulgae.odyssey.posting.dto.JobPostingImportResultDTO;
 import com.seulgae.odyssey.posting.dto.JobPostingPageDTO;
 import com.seulgae.odyssey.posting.dto.JobPostingPreviewDTO;
@@ -16,6 +18,7 @@ import com.seulgae.odyssey.posting.entity.CareerLevel;
 import com.seulgae.odyssey.posting.entity.CompanyType;
 import com.seulgae.odyssey.posting.service.JobPostingService;
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -32,7 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
  * 채용 공고(공용) API. 모두 로그인이 필요하다.
  *
  * @author seulgae
- * @version 1.0, 채용 공고
+ * @version 1.0, 공고 목록을 페이지당 10건으로 조정
  * @see com.seulgae.odyssey.posting.service.JobPostingService
  */
 @RestController
@@ -46,7 +49,7 @@ public class JobPostingController {
     }
 
     /**
-     * 공고 목록 (12건씩). 목록 조건은 프롬프트 조건과 같은 필터를 쓴다.
+     * 공고 목록 (10건씩). 목록 조건은 프롬프트 조건과 같은 필터를 쓴다.
      *
      * @param me (LoginMember) 로그인 회원
      * @param q (String) 검색어
@@ -78,6 +81,18 @@ public class JobPostingController {
         JobFilterDTO filter = new JobFilterDTO(keywords, careerLevels, minRating, minEmployees, companyTypes,
                 regions, remoteOk, null);
         return postingService.list(me.memberId(), filter, q, includeClosed, sort, page);
+    }
+
+    /**
+     * 지정한 달의 공용 채용 공고 마감 요약을 조회한다.
+     *
+     * @param monthStart 표시할 달의 기준일 (YYYY-MM-DD)
+     * @return 달력에 표시할 공고 요약
+     */
+    @GetMapping("/deadlines")
+    public List<JobPostingDeadlineDTO> deadlines(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate monthStart) {
+        return postingService.deadlines(monthStart);
     }
 
     /**

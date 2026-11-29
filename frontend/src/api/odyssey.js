@@ -16,6 +16,7 @@ export const createTodo = (form) => apiPost('/api/v1/todos', form)
 export const updateTodo = (id, form) => apiPut(`/api/v1/todos/${id}`, form)
 export const setTodoCompleted = (id, completed) => apiPatch(`/api/v1/todos/${id}/completed`, { completed })
 export const deleteTodo = (id) => apiDelete(`/api/v1/todos/${id}`)
+export const deleteSelectedTodos = (ids) => apiPost('/api/v1/todos/bulk-delete', { ids })
 
 // 학습 진도
 export const fetchStudies = () => apiGet('/api/v1/studies')
@@ -60,6 +61,7 @@ export const applyGrades = (id, rawText) => apiPost(`/api/v1/books/${id}/grades`
 
 // 채용 공고 (공용)
 export const fetchJobPostings = (params) => apiGet(`/api/v1/job-postings?${params}`)
+export const fetchPostingDeadlines = (monthStart) => apiGet(`/api/v1/job-postings/deadlines?monthStart=${monthStart}`)
 export const fetchJobFilter = () => apiGet('/api/v1/job-postings/filter')
 export const createJobPrompt = (filter) => apiPost('/api/v1/job-postings/prompt', filter)
 export const previewJobPostings = (rawText) => apiPost('/api/v1/job-postings/preview', { rawText })

@@ -1,4 +1,6 @@
 import AddRounded from '@mui/icons-material/AddRounded'
+import ArrowForwardRounded from '@mui/icons-material/ArrowForwardRounded'
+import EditOutlined from '@mui/icons-material/EditOutlined'
 import LibraryBooksOutlined from '@mui/icons-material/LibraryBooksOutlined'
 import RemoveRounded from '@mui/icons-material/RemoveRounded'
 import Box from '@mui/material/Box'
@@ -14,53 +16,63 @@ import { Link as RouterLink } from 'react-router-dom'
 import { dDay } from '../../utils/date.js'
 import { STUDY_STATUS } from './studyMeta.js'
 
-/** 학습 항목 카드: 진행률 막대 + 엄지로 누르기 쉬운 -1 / +1 버튼. 문제집 구독 항목은 버튼 대신 "풀러 가기" */
+/**
+ * 학습 상태와 진행률을 표시하고 수동 진도 조절 또는 구독 문제집으로 연결한다.
+ * @author seulgae
+ * @version 1.0, 진행률 영역과 편집·진도 조절 버튼 구분
+ * @see "StudiesPage"
+ */
 export default function StudyCard({ study, onStep, onEdit }) {
   const status = STUDY_STATUS[study.status]
   const due = study.status === 'COMPLETED' ? null : dDay(study.targetDate)
 
   return (
-    <Card sx={{ p: 2, height: '100%', display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-      <ButtonBase onClick={() => onEdit(study)} sx={{ display: 'block', textAlign: 'left', borderRadius: 1 }}>
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.5 }}>
-          <Chip size="small" label={status.label} color={status.color} variant="outlined" />
-          {study.bookId != null && <Chip size="small" icon={<LibraryBooksOutlined />} label="문제집" />}
-          {study.category && study.bookId == null && (
-            <Typography variant="caption" color="text.secondary">
-              {study.category}
-            </Typography>
-          )}
-          {due && <Chip size="small" label={`목표 ${due.label}`} color={due.color} sx={{ ml: 'auto !important' }} />}
-        </Stack>
-        <Typography variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.4 }}>
-          {study.title}
-        </Typography>
-      </ButtonBase>
+    <Card component="article" sx={{ p: { xs: 1.5, sm: 2 }, height: '100%', display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+      <Stack direction="row" useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 0.75 }}>
+        <Chip size="small" label={status.label} color={status.color} variant={study.status === 'COMPLETED' ? 'filled' : 'outlined'} />
+        {study.bookId != null && <Chip size="small" icon={<LibraryBooksOutlined />} label="문제집" />}
+        {study.category && study.bookId == null && (
+          <Typography variant="caption" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
+            {study.category}
+          </Typography>
+        )}
+        {due && <Chip size="small" label={`목표 ${due.label}`} color={due.color} variant="outlined" sx={{ ml: 'auto' }} />}
+      </Stack>
+      <Typography component="h2" variant="subtitle1" sx={{ fontWeight: 750, lineHeight: 1.4 }}>
+        <ButtonBase aria-label={`${study.title} 수정`} onClick={() => onEdit(study)} sx={{
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1,
+          width: '100%', textAlign: 'left', borderRadius: 0.75, minHeight: 44, overflowWrap: 'anywhere',
+          '&:hover, &.Mui-focusVisible': { bgcolor: '#edf5f3' },
+        }}>
+          <span>{study.title}</span>
+          <EditOutlined fontSize="small" sx={{ flexShrink: 0, color: 'text.secondary', mr: 0.5 }} />
+        </ButtonBase>
+      </Typography>
 
-      <Box sx={{ mt: 'auto' }}>
-        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', mb: 0.75 }}>
+      <Box sx={{ mt: 'auto', borderRadius: 1, bgcolor: '#eff6f4', p: 1.25 }}>
+        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', gap: 1, mb: 0.75 }}>
           <Typography variant="body2" color="text.secondary">
             {study.currentAmount} / {study.totalAmount} {study.unit}
           </Typography>
-          <Typography variant="subtitle1" color="primary" sx={{ fontWeight: 800 }}>
+          <Typography variant="h5" color="primary.dark" sx={{ fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
             {study.progressPercent}%
           </Typography>
         </Stack>
-        <LinearProgress variant="determinate" value={study.progressPercent} />
+        <LinearProgress aria-label={`${study.title} 진행률`} variant="determinate" value={study.progressPercent} />
         {study.bookId != null ? (
-          <Stack direction="row" sx={{ mt: 1.5, justifyContent: 'flex-end' }}>
-            <Button size="small" component={RouterLink} to={`/books/${study.bookId}`}>
+          <Stack direction="row" sx={{ mt: 1, justifyContent: 'flex-end' }}>
+            <Button component={RouterLink} to={`/books/${study.bookId}`} endIcon={<ArrowForwardRounded />} sx={{ minHeight: 44 }}>
               풀러 가기
             </Button>
           </Stack>
         ) : (
-          <Stack direction="row" spacing={1} sx={{ mt: 1.5, justifyContent: 'flex-end' }}>
+          <Stack direction="row" spacing={0.75} sx={{ mt: 1.25, justifyContent: 'flex-end' }}>
             <IconButton
               size="small"
               aria-label="진도 1 줄이기"
               onClick={() => onStep(study, -1)}
               disabled={study.currentAmount <= 0}
-              sx={{ border: 1, borderColor: 'divider' }}
+              sx={{ width: 44, height: 44, borderRadius: 0.75, bgcolor: 'background.paper', border: 1, borderColor: 'divider' }}
             >
               <RemoveRounded fontSize="small" />
             </IconButton>
@@ -70,7 +82,10 @@ export default function StudyCard({ study, onStep, onEdit }) {
               aria-label="진도 1 늘리기"
               onClick={() => onStep(study, 1)}
               disabled={study.currentAmount >= study.totalAmount}
-              sx={{ border: 1, borderColor: 'primary.main' }}
+              sx={{
+                width: 44, height: 44, borderRadius: 0.75, bgcolor: 'primary.main', color: 'primary.contrastText',
+                '&:hover': { bgcolor: 'primary.dark' }, '&.Mui-disabled': { bgcolor: 'action.disabledBackground' },
+              }}
             >
               <AddRounded fontSize="small" />
             </IconButton>

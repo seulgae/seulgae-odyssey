@@ -6,6 +6,7 @@
 .idea/dataSources/
 .idea/dataSources.local.xml
 .idea/httpRequests/
+.idea/db-forest-config.xml
 *.iws
 out/
 

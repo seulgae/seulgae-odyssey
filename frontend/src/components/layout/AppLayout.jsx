@@ -5,9 +5,8 @@ import Box from '@mui/material/Box'
 import IconButton from '@mui/material/IconButton'
 import Toolbar from '@mui/material/Toolbar'
 import { alpha } from '@mui/material/styles'
-import { Link as RouterLink, Outlet } from 'react-router-dom'
+import { Outlet } from 'react-router-dom'
 import { tokens } from '../../app/theme.js'
-import Logo from '../common/Logo.jsx'
 import MobileNav from './MobileNav.jsx'
 import Sidebar from './Sidebar.jsx'
 import UserMenu from './UserMenu.jsx'
@@ -17,8 +16,8 @@ import UserMenu from './UserMenu.jsx'
  * - md 이상(데스크톱): 상단 헤더 + 좌측 사이드바(접기 가능) + 둥근 회색 본문 영역
  * - md 미만(모바일): 상단 헤더 + 본문 + 하단 탭
  * @author seulgae
- * @version 1.0, 현재 페이지 이름을 상단 워드마크에 표시
- * @see Logo
+ * @version 1.0, 상단 왼쪽에 로그인과 내 메뉴 배치
+ * @see UserMenu
  */
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(true)
@@ -36,13 +35,8 @@ export default function AppLayout() {
         }}
       >
         <Toolbar sx={{ height: tokens.headerHeight, gap: 2, px: { xs: 2, md: 3 } }}>
-          <Box
-            component={RouterLink}
-            to="/"
-            aria-label="홈으로 이동"
-            sx={{ textDecoration: 'none', minWidth: { md: tokens.sidebarWidth - 40 }, flexShrink: 0 }}
-          >
-            <Logo />
+          <Box sx={{ minWidth: 0, maxWidth: '100%', width: { md: tokens.sidebarWidth - 40 } }}>
+            <UserMenu />
           </Box>
           <IconButton
             onClick={() => setSidebarOpen((open) => !open)}
@@ -57,9 +51,6 @@ export default function AppLayout() {
           >
             <MenuRounded fontSize="small" />
           </IconButton>
-          <Box sx={{ ml: 'auto' }}>
-            <UserMenu />
-          </Box>
         </Toolbar>
       </AppBar>
 
