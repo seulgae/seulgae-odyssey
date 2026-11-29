@@ -6,10 +6,43 @@ import Typography from '@mui/material/Typography'
 import { tokens } from '../../app/theme.js'
 
 /**
- * 목록 화면 상단 제목 + 추가 버튼.
- * 모바일에서는 추가 버튼을 엄지가 닿는 우측 하단 원형 버튼(FAB)으로 띄운다.
+ * 목록 제목과 추가 버튼을 표시한다. 아이콘이 있는 제목 영역에는 모바일에서도 버튼의 이름을 보여준다.
+ * @author seulgae
+ * @version 1.0, 목록 제목 영역에 아이콘과 모바일 인라인 동작 추가
+ * @see "None"
  */
-export default function PageHeader({ title, description, addLabel, onAdd }) {
+export default function PageHeader({ title, description, addLabel, onAdd, icon: Icon, actionIcon: ActionIcon = AddRounded }) {
+  if (Icon) {
+    return (
+      <Box component="header" sx={{
+        display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between',
+        gap: { xs: 1.5, sm: 2 }, mb: 2.5, p: { xs: 2, sm: 3 },
+        border: '1px solid #dce9e6', borderRadius: 1.5,
+        background: 'linear-gradient(115deg, #e8f4f0, #f7fbfa 78%)',
+      }}>
+        <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', minWidth: 0 }}>
+          <Box sx={{
+            width: { xs: 38, sm: 48 }, height: { xs: 38, sm: 48 }, flexShrink: 0,
+            borderRadius: 1, bgcolor: '#d7ebe5', color: 'primary.dark', display: 'grid', placeItems: 'center',
+          }}>
+            <Icon />
+          </Box>
+          <Box>
+            <Typography variant="h5" component="h1" sx={{ fontSize: { xs: '1.35rem', sm: '1.65rem' } }}>
+              {title}
+            </Typography>
+            {description && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>{description}</Typography>}
+          </Box>
+        </Box>
+        {onAdd && (
+          <Button variant="contained" startIcon={<ActionIcon />} onClick={onAdd} sx={{ minHeight: 44, flexShrink: 0 }}>
+            {addLabel}
+          </Button>
+        )}
+      </Box>
+    )
+  }
+
   return (
     <Box sx={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 2, mb: 2.5 }}>
       <Box>

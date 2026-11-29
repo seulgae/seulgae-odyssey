@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded'
+import BusinessOutlined from '@mui/icons-material/BusinessOutlined'
 import MoreVertRounded from '@mui/icons-material/MoreVertRounded'
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded'
 import PlaylistAddRounded from '@mui/icons-material/PlaylistAddRounded'
@@ -24,7 +25,8 @@ import { CAREER_LEVEL, COMPANY_TYPE, deadlineLabel } from './postingMeta.js'
  * - 회사·포지션, 기업 형태·직원 수·평점(GPT 조사), 지역·경력·마감, 요약·태그, 원문 링크
  * - "지원 현황에 등록"(관심 / 지원 완료) → 체크 표시, 다시 누르면 해제(관심·지원 완료 단계만)
  * @author seulgae
- * @version 1.0, 채용 공고
+ * @version 1.0, 회사와 마감일을 상단에 배치하고 본문과 지원 동작을 구분
+ * @see "JobPostingsPage"
  */
 export default function JobPostingCard({ posting, onChanged }) {
   const [menu, setMenu] = useState(null)
@@ -34,6 +36,10 @@ export default function JobPostingCard({ posting, onChanged }) {
   const due = deadlineLabel(posting.deadlineDate)
   const registered = posting.applicationId != null
 
+  /**
+   * 공고 변경을 요청하고 성공하면 목록을 갱신한다.
+   * @param {() => Promise<unknown>} action 공고 변경 요청
+   */
   const run = async (action) => {
     setBusy(true)
     setError(null)
@@ -49,12 +55,19 @@ export default function JobPostingCard({ posting, onChanged }) {
     }
   }
 
+  /**
+   * 공고를 선택한 상태로 지원 현황에 등록한다.
+   * @param {string} status 등록할 지원 상태
+   * @returns {Promise<void>} 등록 요청 처리 결과
+   */
   const apply = (status) => run(() => applyJobPosting(posting.id, status))
+  /** 지원 현황 연결을 해제하기 전에 사용자에게 확인한다. */
   const unapply = () => {
     const message =
       '체크를 풀까요?\n공고에서 만든 기록은 회사 지원 현황에서도 지워지고, 직접 넣어 둔 기록은 연결만 끊깁니다.'
     if (window.confirm(message)) run(() => unapplyJobPosting(posting.id))
   }
+  /** 공고 삭제를 확인한 뒤 삭제를 요청한다. */
   const remove = () => {
     if (window.confirm('공고를 삭제할까요? 지원 현황에 담은 기록은 남습니다.')) run(() => deleteJobPosting(posting.id))
   }
@@ -63,36 +76,54 @@ export default function JobPostingCard({ posting, onChanged }) {
     posting.companyType && COMPANY_TYPE[posting.companyType],
     posting.employeeCount != null && `${posting.employeeCount.toLocaleString()}명`,
   ].filter(Boolean)
+  const details = [
+    posting.location, CAREER_LEVEL[posting.careerLevel], posting.employmentType, posting.remote && '재택 가능', posting.source,
+  ].filter(Boolean)
 
   return (
-    <Card sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1.25, height: '100%' }}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
+    <Card component="article" sx={{ p: { xs: 1.5, sm: 2 }, display: 'flex', flexDirection: 'column', gap: 1.25, height: '100%' }}>
+      <Stack direction="row" sx={{ alignItems: 'center', gap: { xs: 0.75, sm: 1 }, minHeight: 40 }}>
+        <Box sx={{
+          width: 36, height: 36, borderRadius: 0.75, bgcolor: '#e8f4f0', color: 'primary.dark',
+          display: 'grid', placeItems: 'center', flexShrink: 0,
+        }}>
+          <BusinessOutlined fontSize="small" />
+        </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 700 }} noWrap>
+          <Typography variant="body2" color="primary.dark" sx={{ fontWeight: 750, overflowWrap: 'anywhere' }}>
             {posting.companyName}
           </Typography>
-          <Typography variant="subtitle1" sx={{ fontWeight: 800, lineHeight: 1.4, wordBreak: 'keep-all' }}>
-            {posting.positionTitle}
-          </Typography>
         </Box>
-        <Chip size="small" label={due.label} color={due.color} variant={due.color === 'default' ? 'outlined' : 'filled'} />
+        <Chip size="small" label={due.label} title={posting.deadlineDate ?? undefined} color={due.color}
+          variant={due.color === 'default' ? 'outlined' : 'filled'} />
         {posting.mine && (
-          <IconButton size="small" aria-label="공고 관리" onClick={(event) => setManage(event.currentTarget)}>
+          <IconButton size="small" aria-label="공고 관리" onClick={(event) => setManage(event.currentTarget)}
+            sx={{ width: 40, height: 40, mr: -0.5 }}>
             <MoreVertRounded fontSize="small" />
           </IconButton>
         )}
       </Stack>
 
-      <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75, alignItems: 'center' }}>
-        {facts.map((fact) => (
-          <Chip key={fact} size="small" label={fact} variant="outlined" />
-        ))}
-        {posting.jobplanetRating != null && (
-          <Tooltip title="GPT가 조사한 잡플래닛 평점입니다. 틀릴 수 있어요.">
-            <Chip size="small" variant="outlined" label={`★ ${Number(posting.jobplanetRating).toFixed(1)}`} />
-          </Tooltip>
-        )}
-        {(facts.length > 0 || posting.jobplanetRating != null) && (
+      <Typography component="h3" variant="h6" sx={{ lineHeight: 1.35, wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>
+        {posting.positionTitle}
+      </Typography>
+
+      {details.length > 0 && (
+        <Typography variant="body2" color="text.secondary">
+          {details.join(' · ')}
+        </Typography>
+      )}
+
+      {(facts.length > 0 || posting.jobplanetRating != null) && (
+        <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75, alignItems: 'center' }}>
+          {facts.map((fact) => (
+            <Chip key={fact} size="small" label={fact} variant="outlined" />
+          ))}
+          {posting.jobplanetRating != null && (
+            <Tooltip title="GPT가 조사한 잡플래닛 평점입니다. 틀릴 수 있어요.">
+              <Chip size="small" variant="outlined" label={`★ ${Number(posting.jobplanetRating).toFixed(1)}`} />
+            </Tooltip>
+          )}
           <Typography variant="caption" color="text.secondary">
             GPT 조사
             {posting.evidenceUrl && (
@@ -104,39 +135,44 @@ export default function JobPostingCard({ posting, onChanged }) {
               </>
             )}
           </Typography>
-        )}
-      </Stack>
-
-      <Typography variant="body2" color="text.secondary">
-        {[posting.location, CAREER_LEVEL[posting.careerLevel], posting.employmentType, posting.remote && '재택 가능', posting.source]
-          .filter(Boolean)
-          .join(' · ')}
-      </Typography>
+        </Stack>
+      )}
 
       {posting.summary && (
         <Typography
           variant="body2"
-          sx={{ whiteSpace: 'pre-line', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
+          sx={{ lineHeight: 1.55, whiteSpace: 'pre-line', display: '-webkit-box', WebkitLineClamp: 3,
+            WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere' }}
         >
           {posting.summary}
         </Typography>
       )}
       {posting.tags.length > 0 && (
-        <Typography variant="caption" color="text.secondary">
-          {posting.tags.map((tag) => `#${tag}`).join(' ')}
-        </Typography>
+        <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 0.5 }}>
+          {posting.tags.map((tag, index) => (
+            <Box key={`${tag}-${index}`} component="span" sx={{
+              typography: 'caption', bgcolor: '#f0f3f5', color: 'text.secondary', px: 0.75, py: 0.25,
+              borderRadius: 0.5, overflowWrap: 'anywhere',
+            }}>
+              {tag}
+            </Box>
+          ))}
+        </Stack>
       )}
 
       {error && <Alert severity="warning">{error.message}</Alert>}
 
-      <Stack direction="row" spacing={1} sx={{ mt: 'auto', pt: 0.5, alignItems: 'center' }}>
+      <Stack direction="row" useFlexGap sx={{
+        mt: 'auto', pt: 1, gap: 0.75, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between',
+        borderTop: 1, borderColor: 'divider', '& .MuiButton-root': { minHeight: 40 },
+      }}>
         <Button size="small" href={posting.postingUrl} target="_blank" rel="noopener noreferrer" endIcon={<OpenInNewRounded />}>
           원문 보기
         </Button>
-        <Box sx={{ flex: 1 }} />
         {registered ? (
-          <Button size="small" color="primary" startIcon={<CheckCircleRounded />} onClick={unapply} disabled={busy}>
-            지원 현황에 있음 · {JOB_STATUS[posting.applicationStatus]?.label ?? posting.applicationStatus}
+          <Button size="small" color="primary" variant="outlined" startIcon={<CheckCircleRounded />}
+            aria-label="지원 현황 연결 해제" onClick={unapply} disabled={busy}>
+            등록됨 · {JOB_STATUS[posting.applicationStatus]?.label ?? posting.applicationStatus}
           </Button>
         ) : (
           <Button

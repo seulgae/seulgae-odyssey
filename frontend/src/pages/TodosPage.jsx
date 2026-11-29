@@ -2,11 +2,13 @@ import { useState } from 'react'
 import DeleteSweepOutlined from '@mui/icons-material/DeleteSweepOutlined'
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined'
 import Alert from '@mui/material/Alert'
+import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
+import Typography from '@mui/material/Typography'
 import { useSearchParams } from 'react-router-dom'
 import { createTodo, deleteSelectedTodos, deleteTodo, fetchTodos, setTodoCompleted, updateTodo } from '../api/odyssey.js'
 import EmptyState from '../components/common/EmptyState.jsx'
@@ -30,7 +32,7 @@ const EMPTY_LIST = []
 /**
  * 할 일 목록과 상태 필터를 보여주고 상세 조회, 등록, 수정을 연결한다.
  * @author seulgae
- * @version 1.0, 대시보드 달력에서 할 일 상세로 연결
+ * @version 1.0, 상태 탭과 삭제 선택 도구를 구분하고 할 일 목록 배치 개선
  * @see TodoDetailDialog
  */
 export default function TodosPage() {
@@ -142,55 +144,83 @@ export default function TodosPage() {
     <>
       <PageHeader
         title="해야 할 일"
-        description="마감일이 가까운 순서로 보여줍니다."
+        icon={TaskAltOutlined}
+        description="마감일이 가까운 순서로 정리했어요."
         addLabel="할 일 추가"
         onAdd={() => requireLogin() && setEditing({})}
       />
 
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mb: 2, alignItems: { xs: 'stretch', sm: 'center' } }}>
-        <Tabs value={filter} onChange={(_, value) => setFilter(value)} aria-label="할 일 상태" sx={{ flex: 1, minWidth: 0 }}>
-          {Object.entries(FILTERS).map(([key, f]) => (
-            <Tab key={key} value={key} label={`${f.label} ${data ? counts[key] : ''}`} disabled={deleting} />
-          ))}
-        </Tabs>
-        {!isGuest && (selection ? (
-          <Stack direction="row" useFlexGap sx={{ justifyContent: 'flex-end', flexWrap: 'wrap', gap: 0.5 }}>
+      <Card sx={{ mb: 1.5, p: 0.75 }}>
+        <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 0.5 }}>
+          <Tabs value={filter} onChange={(_, value) => setFilter(value)} aria-label="할 일 상태"
+            sx={{
+              minHeight: 42, minWidth: 0,
+              '& .MuiTabs-list': { gap: { xs: 0.25, sm: 0.5 } },
+              '& .MuiTabs-indicator': { display: 'none' },
+              '& .MuiTab-root': { minWidth: 0, minHeight: 42, px: { xs: 0.75, sm: 1.5 }, py: 0.5, borderRadius: 0.75 },
+              '& .Mui-selected': { bgcolor: '#e8f4f0', color: 'primary.dark' },
+            }}>
+            {Object.entries(FILTERS).map(([key, f]) => (
+              <Tab key={key} value={key} disabled={deleting} label={
+                <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
+                  {f.label}
+                  {data && <Box component="span" sx={{
+                    px: 0.5, borderRadius: 0.5, bgcolor: '#f2f5f5', fontSize: '0.75rem',
+                    fontVariantNumeric: 'tabular-nums', fontWeight: 800,
+                  }}>{counts[key]}</Box>}
+                </Box>
+              } />
+            ))}
+          </Tabs>
+          {!isGuest && !selection && (
+            <Button size="small" startIcon={<DeleteSweepOutlined />} disabled={counts.all === 0 || loading}
+              onClick={() => setSelection(new Set())} sx={{ minHeight: 42, flexShrink: 0, px: { xs: 0.5, sm: 1.5 },
+                '& .MuiButton-startIcon': { display: { xs: 'none', sm: 'inline-flex' } } }}>
+              선택 삭제
+            </Button>
+          )}
+        </Stack>
+      </Card>
+      {selection && (
+        <Stack direction="row" useFlexGap sx={{
+          justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 0.75,
+          bgcolor: '#fff4f2', border: '1px solid #f4ddd8', borderRadius: 1, p: 1, mb: 1.5,
+        }}>
+          <Typography variant="body2" color="error.dark" sx={{ fontWeight: 700, px: 0.5 }} role="status">
+            {selectedIds.length}개 선택됨
+          </Typography>
+          <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 0.5 }}>
             <Button disabled={todos.length === 0 || deleting} onClick={toggleVisibleSelection}>
-              {allVisibleSelected ? '이 목록 선택 해제' : '이 목록 전체 선택'}
+              {allVisibleSelected ? '현재 탭 선택 해제' : '현재 탭 전체 선택'}
             </Button>
             <Button disabled={deleting} onClick={() => {
               setSelection(null)
               setDeleteError(null)
             }}>취소</Button>
             <Button color="error" variant="contained" disabled={!selectedIds.length || deleting} onClick={() => remove()}>
-              선택 삭제 ({selectedIds.length})
+              삭제
             </Button>
           </Stack>
-        ) : (
-          <Button startIcon={<DeleteSweepOutlined />} disabled={counts.all === 0 || loading}
-            onClick={() => setSelection(new Set())} sx={{ alignSelf: { xs: 'flex-end', sm: 'center' } }}>
-            선택 삭제
-          </Button>
-        ))}
-      </Stack>
+        </Stack>
+      )}
 
       {deleteError && !detail && <Alert severity="error" sx={{ mb: 2 }}>{deleteError}</Alert>}
       <LoadState loading={loading} error={error} data={data} onRetry={reload} />
 
       {data && (
-        <Card sx={{ px: { xs: 1, md: 2 }, py: 0.5 }}>
+        <Card sx={{ px: { xs: 1, md: 1.5 }, py: 0.5 }}>
           {todos.length === 0 ? (
             <EmptyState
               icon={TaskAltOutlined}
               title={isGuest ? '로그인하면 내 할 일을 기록할 수 있어요' : filter === 'done' ? '완료한 할 일이 없어요' : '할 일이 없어요'}
-              description={isGuest || filter === 'done' ? undefined : '오른쪽 아래 + 버튼으로 추가해 보세요.'}
+              description={isGuest || filter === 'done' ? undefined : '위의 할 일 추가 버튼으로 첫 항목을 등록해 보세요.'}
               action={isGuest ? <Button variant="contained" onClick={openLogin}>로그인하고 시작하기</Button> : null}
             />
           ) : (
             todos.map((todo) => (
               <TodoItem key={todo.id} todo={todo} onToggle={toggle} onOpen={() => openDetail(todo.id)}
                 onSelect={selection ? () => toggleSelection(todo.id) : undefined}
-                selected={selection?.has(todo.id)} selectingDisabled={deleting} />
+                selected={selection?.has(todo.id)} selectingDisabled={deleting} detailed />
             ))
           )}
         </Card>

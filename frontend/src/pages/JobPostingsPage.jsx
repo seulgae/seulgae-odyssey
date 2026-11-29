@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import CampaignOutlined from '@mui/icons-material/CampaignOutlined'
+import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined'
+import CloseRounded from '@mui/icons-material/CloseRounded'
 import SearchRounded from '@mui/icons-material/SearchRounded'
 import TuneRounded from '@mui/icons-material/TuneRounded'
-import Badge from '@mui/material/Badge'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import Drawer from '@mui/material/Drawer'
 import FormControlLabel from '@mui/material/FormControlLabel'
+import IconButton from '@mui/material/IconButton'
 import InputAdornment from '@mui/material/InputAdornment'
 import MenuItem from '@mui/material/MenuItem'
 import Pagination from '@mui/material/Pagination'
@@ -33,7 +35,7 @@ const EMPTY_PAGE = { items: [], page: 0, totalPages: 0, totalElements: 0 }
  * 채용 공고 (공용): 검색 + 필터(프롬프트와 같은 조건) + 마감 지난 공고 토글 + 정렬 + 페이지
  * 조건은 URL 에 담아 뒤로 가기·공유 시 그대로 보인다.
  * @author seulgae
- * @version 1.0, 서버가 반환한 공고 페이지 표시
+ * @version 1.0, 검색·정렬 도구와 채용 공고 결과 배치 개선
  * @see JobPostingCard
  */
 export default function JobPostingsPage() {
@@ -85,67 +87,89 @@ export default function JobPostingsPage() {
 
   const filterCount = activeFilterCount(filter)
   const items = data?.items ?? []
+  const hasSearchConditions = Boolean(q || filterCount)
+
+  /** 검색과 필터를 초기화하고 첫 페이지를 표시한다. */
+  const resetSearch = () => {
+    setSearch('')
+    update({ q: '', filter: paramsToFilter(new URLSearchParams()) })
+  }
 
   return (
     <>
       <PageHeader
         title="채용 공고"
-        description="GPT가 조건에 맞춰 찾은 공고를 함께 모아 봐요. 마음에 드는 공고는 지원 현황에 담으세요."
+        icon={CampaignOutlined}
+        description="마음에 드는 공고를 지원 현황에 담아요."
+        actionIcon={AutoAwesomeOutlined}
         addLabel="GPT로 공고 찾기"
         onAdd={() => requireLogin() && setFinding(true)}
       />
 
-      <Stack spacing={1.5} sx={{ mb: 2 }}>
-        <TextField
-          size="small"
-          placeholder="회사·포지션·기술 검색"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          onKeyDown={(event) => event.key === 'Enter' && update({ q: search.trim() })}
-          slotProps={{
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchRounded fontSize="small" />
-                </InputAdornment>
-              ),
-            },
-          }}
-        />
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
-          <Badge badgeContent={filterCount} color="primary">
+      <Card sx={{ mb: 2, p: { xs: 1.5, sm: 2 } }}>
+        <Stack spacing={1.25}>
+          <TextField
+            placeholder="회사, 포지션, 기술로 검색"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            onKeyDown={(event) => event.key === 'Enter' && update({ q: search.trim() })}
+            slotProps={{
+              htmlInput: { 'aria-label': '채용 공고 검색' },
+              input: {
+                sx: { minHeight: 46, bgcolor: '#f5f8f7' },
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchRounded fontSize="small" />
+                  </InputAdornment>
+                ),
+                endAdornment: search && (
+                  <InputAdornment position="end">
+                    <IconButton size="small" aria-label="검색어 지우기" onClick={() => {
+                      setSearch('')
+                      if (q) update({ q: '' })
+                    }}>
+                      <CloseRounded fontSize="small" />
+                    </IconButton>
+                  </InputAdornment>
+                ),
+              },
+            }}
+          />
+          <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
             <Button
-              variant="outlined"
+              variant={filterCount ? 'contained' : 'outlined'}
               size="small"
               startIcon={<TuneRounded />}
               onClick={() => {
                 setDraft(filter)
                 setFilterOpen(true)
               }}
+              sx={{ minHeight: 40 }}
             >
-              필터
+              {filterCount ? `필터 ${filterCount}개 적용` : '필터'}
             </Button>
-          </Badge>
-          <FormControlLabel
-            control={<Switch size="small" checked={includeClosed} onChange={(event) => update({ includeClosed: event.target.checked })} />}
-            label={<Typography variant="body2">마감 지난 공고</Typography>}
-            sx={{ ml: 1 }}
-          />
-          <TextField
-            select
-            size="small"
-            value={sort}
-            onChange={(event) => update({ sort: event.target.value })}
-            sx={{ ml: 'auto !important', minWidth: 140 }}
-          >
-            {POSTING_SORT.map((option) => (
-              <MenuItem key={option.value} value={option.value}>
-                {option.label}
-              </MenuItem>
-            ))}
-          </TextField>
+            <FormControlLabel
+              control={<Switch size="small" checked={includeClosed} onChange={(event) => update({ includeClosed: event.target.checked })} />}
+              label={<Typography variant="body2">마감 공고 포함</Typography>}
+              sx={{ m: 0 }}
+            />
+            <TextField
+              select
+              size="small"
+              label="정렬"
+              value={sort}
+              onChange={(event) => update({ sort: event.target.value })}
+              sx={{ ml: { sm: 'auto' }, width: { xs: '100%', sm: 152 }, mt: { xs: 0.5, sm: 0 } }}
+            >
+              {POSTING_SORT.map((option) => (
+                <MenuItem key={option.value} value={option.value}>
+                  {option.label}
+                </MenuItem>
+              ))}
+            </TextField>
+          </Stack>
         </Stack>
-      </Stack>
+      </Card>
 
       <LoadState loading={loading} error={error} data={data} onRetry={reload} />
 
@@ -157,16 +181,20 @@ export default function JobPostingsPage() {
               title={
                 isGuest
                   ? '로그인하면 채용 공고를 보고 모을 수 있어요'
-                  : q || filterCount > 0
+                  : hasSearchConditions
                     ? '조건에 맞는 공고가 없어요'
                     : '아직 모은 공고가 없어요'
               }
-              description={isGuest ? undefined : '조건을 정해 GPT에게 공고를 찾아 달라고 해 보세요.'}
+              description={isGuest ? undefined : hasSearchConditions
+                ? '검색어나 필터를 바꾸면 다른 공고를 볼 수 있어요.'
+                : '조건을 정해 GPT에게 공고를 찾아 달라고 해 보세요.'}
               action={
                 isGuest ? (
                   <Button variant="contained" onClick={openLogin}>
                     로그인하고 시작하기
                   </Button>
+                ) : hasSearchConditions ? (
+                  <Button variant="outlined" onClick={resetSearch}>검색 조건 초기화</Button>
                 ) : (
                   <Button variant="contained" onClick={() => setFinding(true)}>
                     GPT로 공고 찾기
@@ -177,8 +205,8 @@ export default function JobPostingsPage() {
           </Card>
         ) : (
           <>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-              {data.totalElements}건
+            <Typography component="h2" variant="subtitle2" sx={{ mb: 1, color: 'text.secondary' }}>
+              공고 <Box component="span" sx={{ color: 'primary.dark', fontWeight: 800 }}>{data.totalElements.toLocaleString()}건</Box>
             </Typography>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, gap: { xs: 1.5, md: 2 } }}>
               {items.map((posting) => (

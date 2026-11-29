@@ -4,6 +4,7 @@ import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
 import Pagination from '@mui/material/Pagination'
 import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
 import { createStudy, deleteStudy, fetchStudies, setStudyProgress, updateStudy } from '../api/odyssey.js'
 import EmptyState from '../components/common/EmptyState.jsx'
 import LoadState from '../components/common/LoadState.jsx'
@@ -21,7 +22,7 @@ const PAGE_SIZE = 10
 /**
  * 학습 진도를 등록·구독 순으로 표시하고, 페이지당 10건을 보여준다.
  * @author seulgae
- * @version 1.0, 학습 진도 페이지 나누기
+ * @version 1.0, 학습 상태 요약과 진행률 카드 배치 개선
  * @see StudyCard
  */
 export default function StudiesPage() {
@@ -33,6 +34,11 @@ export default function StudiesPage() {
   const currentPage = Math.min(page, Math.max(1, pageCount))
   const offset = (currentPage - 1) * PAGE_SIZE
   const visibleStudies = data?.slice(offset, offset + PAGE_SIZE) ?? EMPTY_LIST
+  const progressCounts = [
+    { label: '전체', value: data?.length },
+    { label: '진행 중', value: data?.filter(({ status }) => status === 'IN_PROGRESS').length },
+    { label: '완료', value: data?.filter(({ status }) => status === 'COMPLETED').length },
+  ]
 
   /**
    * 학습의 완료 분량을 변경한다.
@@ -67,7 +73,8 @@ export default function StudiesPage() {
     <>
       <PageHeader
         title="학습 진도"
-        description="책·강의별 진도를 + 버튼으로 바로 올릴 수 있습니다."
+        icon={MenuBookOutlined}
+        description="읽는 책과 듣는 강의의 진행률을 확인해요."
         addLabel="학습 추가"
         onAdd={() => requireLogin() && setEditing({})}
       />
@@ -86,6 +93,20 @@ export default function StudiesPage() {
           </Card>
         ) : (
           <>
+            <Card component="dl" aria-label="학습 상태 요약" sx={{
+              display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', m: 0, mb: 2,
+              p: 0.5,
+            }}>
+              {progressCounts.map(({ label, value }) => (
+                <Box key={label} sx={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap',
+                  gap: 0.75, p: 1, '&:not(:last-child)': { borderRight: 1, borderColor: 'divider' },
+                }}>
+                  <Typography component="dt" variant="body2" color="text.secondary">{label}</Typography>
+                  <Typography component="dd" sx={{ m: 0, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{value}</Typography>
+                </Box>
+              ))}
+            </Card>
             <Box sx={{
               display: 'grid',
               gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' },
