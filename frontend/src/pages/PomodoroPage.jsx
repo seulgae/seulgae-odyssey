@@ -28,6 +28,29 @@ const MAX_ROUNDS = 99
 const MAX_REST_MINUTES = 99
 const INITIAL_VALUES = { hours: '0', minutes: '25', seconds: '0', restMinutes: '5', rounds: '1' }
 
+/** 마지막 회차 완료를 기기 알림과 세 번의 짧은 진동으로 알린다. */
+async function notifyCompletion() {
+  const pattern = [180, 120, 180, 120, 180]
+  const vibrated = navigator.vibrate?.(pattern)
+  if (window.Notification?.permission !== 'granted') return
+
+  const title = '뽀모도로 완료'
+  const options = { body: '설정한 집중·휴식 회차를 모두 마쳤어요.', icon: '/icons/icon.svg', tag: 'pomodoro-complete' }
+  if (vibrated) options.silent = true
+  else options.vibrate = pattern
+  try {
+    if (navigator.serviceWorker) {
+      await navigator.serviceWorker.register('/pomodoro-notifications.js', { scope: '/pomodoro' })
+      const registration = await navigator.serviceWorker.ready
+      await registration.showNotification(title, options)
+      return
+    }
+  } catch {
+    // 서비스 워커 알림을 열지 못하면 브라우저의 일반 알림을 시도한다.
+  }
+  new Notification(title, options)
+}
+
 /**
  * 남은 초를 시:분:초 형식으로 변환한다.
  * @param {number} seconds 남은 초
@@ -41,7 +64,7 @@ function formatClock(seconds) {
 /**
  * 마감 시각을 기준으로 집중과 휴식을 번갈아 진행하는 타이머.
  * @author seulgae
- * @version 1.0, 회차마다 자동으로 시작하는 휴식과 휴식 시간 설정 추가
+ * @version 1.0, 전체 회차 완료 알림과 진동 추가
  * @see AppRoutes
  */
 export default function PomodoroPage() {
@@ -51,6 +74,7 @@ export default function PomodoroPage() {
   const [session, setSession] = useState(null)
   const [clock, setClock] = useState(Date.now)
   const screenRef = useRef(null)
+  const completionNotified = useRef(false)
 
   const focusSeconds = Number(values.hours) * 3600 + Number(values.minutes) * 60 + Number(values.seconds)
   const validTime = TIME_FIELDS.every(({ key, max }) => /^\d+$/.test(values[key]) && Number(values[key]) <= max)
@@ -70,6 +94,12 @@ export default function PomodoroPage() {
   const phaseDuration = resting ? session.restDuration : session?.focusDuration
   const phaseRemaining = !session || complete ? 0 : (resting ? cycleDuration : phaseDuration) - cycleElapsed
   const progress = session ? 100 * (1 - phaseRemaining / phaseDuration) : 0
+
+  useEffect(() => {
+    if (!complete || completionNotified.current) return
+    completionNotified.current = true
+    void notifyCompletion().catch(() => {})
+  }, [complete])
 
   useEffect(() => {
     if (!running) return undefined
@@ -156,6 +186,10 @@ export default function PomodoroPage() {
     const focusDuration = focusSeconds * 1000
     const restDuration = restMinutes * 60_000
     const now = Date.now()
+    completionNotified.current = false
+    if (window.Notification?.permission === 'default') {
+      void Notification.requestPermission().catch(() => {})
+    }
     // 전체화면 요청은 시작 버튼의 사용자 입력 안에서 실행해야 한다.
     flushSync(() => {
       setError('')
