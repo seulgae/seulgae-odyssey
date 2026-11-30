@@ -30,12 +30,21 @@ public class PushDeviceServiceImpl implements PushDeviceService {
     private final PushDeviceRepository repository;
     private final PushSender sender;
     private final boolean kafkaEnabled;
+    private final PushConfigDTO.FirebaseWebDTO web;
 
     public PushDeviceServiceImpl(PushDeviceRepository repository, PushSender sender,
-                                 @Value("${odyssey.push.kafka.enabled:false}") boolean kafkaEnabled) {
+                                 @Value("${odyssey.push.kafka.enabled:false}") boolean kafkaEnabled,
+                                 @Value("${odyssey.push.web.api-key:}") String apiKey,
+                                 @Value("${odyssey.push.web.project-id:}") String projectId,
+                                 @Value("${odyssey.push.web.messaging-sender-id:}") String senderId,
+                                 @Value("${odyssey.push.web.app-id:}") String appId,
+                                 @Value("${odyssey.push.web.vapid-key:}") String vapidKey) {
         this.repository = repository;
         this.sender = sender;
         this.kafkaEnabled = kafkaEnabled;
+        PushConfigDTO.FirebaseWebDTO candidate = new PushConfigDTO.FirebaseWebDTO(apiKey, projectId, senderId, appId,
+                vapidKey);
+        this.web = candidate.complete() ? candidate : null;
     }
 
     @Override
@@ -58,6 +67,6 @@ public class PushDeviceServiceImpl implements PushDeviceService {
 
     @Override
     public PushConfigDTO config() {
-        return new PushConfigDTO(sender.available(), kafkaEnabled);
+        return new PushConfigDTO(sender.available(), kafkaEnabled, web);
     }
 }

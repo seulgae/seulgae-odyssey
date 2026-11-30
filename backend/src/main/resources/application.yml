@@ -53,6 +53,13 @@ odyssey:
     fcm:
       # Firebase 서비스 계정 JSON 파일 경로 (없으면 FCM 발송을 끈다). 파일 내용은 커밋하지 않는다.
       credentials-file: ${FCM_CREDENTIALS_FILE:}
+    # 기기 등록용 Firebase 웹 설정 (공개값). 서버마다 다른 Firebase 프로젝트를 쓰도록 환경변수로 넣는다.
+    web:
+      api-key: ${FIREBASE_WEB_API_KEY:}
+      project-id: ${FIREBASE_WEB_PROJECT_ID:}
+      messaging-sender-id: ${FIREBASE_WEB_MESSAGING_SENDER_ID:}
+      app-id: ${FIREBASE_WEB_APP_ID:}
+      vapid-key: ${FIREBASE_WEB_VAPID_KEY:}
   notification:
     scheduler:
       # 아침 요약을 10분마다 확인 (서버마다 켜고 끈다)

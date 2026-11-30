@@ -39,7 +39,8 @@ public class PushFcmConfig {
      */
     @Bean
     public PushSender pushSender(@Value("${odyssey.push.fcm.credentials-file:}") String credentialsFile) {
-        if (credentialsFile == null || credentialsFile.isBlank() || !Files.isReadable(Path.of(credentialsFile))) {
+        if (credentialsFile == null || credentialsFile.isBlank() || !Files.isReadable(Path.of(credentialsFile))
+                || isEmpty(Path.of(credentialsFile))) {
             log.info("FCM 인증 정보가 없어 모바일 푸시 발송을 끕니다.");
             return new DisabledPushSender();
         }
@@ -53,6 +54,15 @@ public class PushFcmConfig {
             return new FcmPushSender(app);
         } catch (IOException e) {
             throw new UncheckedIOException("FCM 인증 정보 파일을 읽을 수 없습니다.", e);
+        }
+    }
+
+    // 운영에서 아직 설정 전이면 빈 파일을 secret 으로 둘 수 있다 → FCM 끔
+    private static boolean isEmpty(Path file) {
+        try {
+            return Files.size(file) == 0;
+        } catch (IOException e) {
+            return true;
         }
     }
 

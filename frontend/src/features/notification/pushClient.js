@@ -1,10 +1,10 @@
 import { initializeApp } from 'firebase/app'
 import { deleteToken, getMessaging, getToken, isSupported } from 'firebase/messaging'
-import { registerPushDevice, unregisterPushDevice } from '../../api/odyssey.js'
+import { fetchPushConfig, registerPushDevice, unregisterPushDevice } from '../../api/odyssey.js'
 
 /**
  * 이 기기의 모바일 푸시 등록·해제 (Firebase Web Messaging)
- * - Firebase 웹 설정과 VAPID 공개키는 빌드 환경변수(VITE_FIREBASE_*)로 받는다. (공개값, 비밀 아님)
+ * - Firebase 웹 설정과 VAPID 공개키는 서버(/api/v1/push/config)에서 받는다. (공개값, 서버마다 다른 Firebase 프로젝트)
  * - 알림 권한은 사용자가 버튼을 눌렀을 때만 요청한다. 거부됐으면 다시 묻지 않는다.
  * - 받은 FCM 토큰은 서버에 등록하고, 이 기기에도 기억해 로그아웃·해제 때 지운다.
  * @author seulgae
@@ -14,18 +14,25 @@ import { registerPushDevice, unregisterPushDevice } from '../../api/odyssey.js'
 const TOKEN_KEY = 'odsy.pushToken'
 const SW_URL = '/sw.js'
 
-const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
-}
-const vapidKey = import.meta.env.VITE_FIREBASE_VAPID_KEY
-
+let configPromise = null
 let messagingPromise = null
 
-/** 이 빌드에 Firebase 웹 설정이 들어 있는지 */
-export const pushConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId && vapidKey)
+/**
+ * 서버가 내려주는 Firebase 웹 설정 (없으면 null). 한 번만 받는다.
+ * @returns {Promise<object|null>} { apiKey, projectId, messagingSenderId, appId, vapidKey }
+ */
+export async function webConfig() {
+  if (!configPromise) {
+    configPromise = fetchPushConfig().then(
+      (config) => config?.web ?? null,
+      () => {
+        configPromise = null
+        return null
+      },
+    )
+  }
+  return configPromise
+}
 
 /** 이 브라우저의 알림 권한 상태: granted / denied / default / unsupported */
 export function permissionState() {
@@ -42,7 +49,7 @@ export function storedToken() {
  * @returns {Promise<boolean>} 지원하면 true
  */
 export async function pushSupported() {
-  if (!pushConfigured || !('serviceWorker' in navigator) || !('Notification' in window)) return false
+  if (!('serviceWorker' in navigator) || !('Notification' in window) || !(await webConfig())) return false
   try {
     return await isSupported()
   } catch {
@@ -52,13 +59,17 @@ export async function pushSupported() {
 
 async function messaging() {
   if (!messagingPromise) {
-    messagingPromise = (async () => getMessaging(initializeApp(firebaseConfig, 'odyssey')))()
+    messagingPromise = (async () => {
+      const { apiKey, projectId, messagingSenderId, appId } = await webConfig()
+      return getMessaging(initializeApp({ apiKey, projectId, messagingSenderId, appId }, 'odyssey'))
+    })()
   }
   return messagingPromise
 }
 
 async function currentToken() {
   const registration = await navigator.serviceWorker.register(SW_URL, { scope: '/' })
+  const { vapidKey } = await webConfig()
   return getToken(await messaging(), { vapidKey, serviceWorkerRegistration: registration })
 }
 

@@ -24,7 +24,6 @@ import {
   disablePushOnThisDevice,
   enablePushOnThisDevice,
   permissionState,
-  pushConfigured,
   pushSupported,
   storedToken,
 } from './pushClient.js'
@@ -162,8 +161,8 @@ export default function NotificationSettingsDialog({ onClose }) {
               </Typography>
               <Chip size="small" label={registered ? '등록됨' : '안 됨'} color={registered ? 'primary' : 'default'} />
             </Stack>
-            {!pushConfigured && (
-              <Alert severity="warning">이 빌드에는 Firebase 웹 설정이 없어 푸시를 등록할 수 없어요.</Alert>
+            {server && !server.web && (
+              <Alert severity="warning">서버에 Firebase 웹 설정이 없어 이 기기를 등록할 수 없어요.</Alert>
             )}
             {server && !server.fcmAvailable && (
               <Alert severity="warning">서버에 Firebase 설정이 아직 없어 푸시가 발송되지 않아요. (벨 알림은 정상)</Alert>
@@ -177,7 +176,7 @@ export default function NotificationSettingsDialog({ onClose }) {
                   이 기기 해제
                 </Button>
               ) : (
-                <Button variant="contained" onClick={enable} disabled={busy || !pushConfigured || supported === false || permission === 'denied'}>
+                <Button variant="contained" onClick={enable} disabled={busy || !server?.web || supported === false || permission === 'denied'}>
                   이 기기에서 알림 받기
                 </Button>
               )}
