@@ -1,6 +1,7 @@
 # 모바일 푸시 알림 설정 가이드 (직접 하실 일)
 
 코드는 설정이 없어도 정상 동작합니다. (벨 알림·아침 요약은 동작, 푸시만 꺼짐)
+`ODYSSEY_PUSH_KAFKA_ENABLED=false` 인 동안에는 푸시 요청(Outbox)을 쌓지 않으므로, 나중에 켜도 지난 알림이 한꺼번에 가지 않습니다.
 아래 순서대로 **개발(`seulgae-lab-dev`) → 확인 → 운영(`seulgae-lab`)** 으로 켭니다. 두 서버는 **Firebase 프로젝트·Kafka 계정을 따로** 씁니다.
 
 > 비밀값(서비스 계정 키, Kafka 비밀번호)은 채팅·Git·로그에 남기지 마세요. 서버의 `secrets/` 파일로만 둡니다.
@@ -102,7 +103,7 @@ FIREBASE_WEB_VAPID_KEY=...      # 1-3 공개키
 
 | 상황 | 동작 | 할 일 |
 |---|---|---|
-| Kafka 중단 | 알림 저장·벨은 정상, Outbox 가 PENDING 으로 쌓임 (30초→최대 1시간 간격 재시도, 10회 후 FAILED) | Kafka 복구 후 자동 발행. FAILED 는 `UPDATE tb_odsy_outbox_event SET status='PENDING', retry_count=0, next_retry_at=now() WHERE status='FAILED';` 로 재시도 |
+| Kafka 중단 | 알림 저장·벨은 정상, Outbox 가 PENDING 으로 쌓임 (30초→최대 1시간 간격 재시도, 10회 후 FAILED). 늦게 발행된 알림은 푸시하지 않음(아침 요약은 당일만, 그 밖은 6시간) | Kafka 복구 후 자동 발행. FAILED 는 `UPDATE tb_odsy_outbox_event SET status='PENDING', retry_count=0, next_retry_at=now() WHERE status='FAILED';` 로 재시도 |
 | FCM 일시 장애 | 소비자가 1·2·4초 간격으로 3번 재시도 후 `notification.push.dlt` | DLT 메시지 확인 후 필요하면 원 토픽으로 다시 보냄 (이미 보낸 기기는 건너뜀) |
 | 무효 토큰 | 해당 기기 비활성화 | 사용자가 다시 "이 기기에서 알림 받기" |
 | 서버가 꺼져 있었음 | 켜지면 쌓인 Outbox 부터 발행. 아침 요약은 당일 22시 전이면 한 번 보충, 지난 날짜는 안 보냄 | 없음 |
