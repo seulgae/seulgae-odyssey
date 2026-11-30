@@ -28,6 +28,33 @@ const MAX_ROUNDS = 99
 const MAX_REST_MINUTES = 99
 const INITIAL_VALUES = { hours: '0', minutes: '25', seconds: '0', restMinutes: '5', rounds: '1' }
 
+/**
+ * 현재 탭을 제어하는 워커와 관계없이 타이머 알림 워커의 활성화를 기다린다.
+ * @param {ServiceWorkerRegistration} registration 타이머 워커 등록
+ * @returns {Promise<void>} 등록이 활성화되거나 실패할 때까지 대기
+ */
+function waitForNotificationWorker(registration) {
+  if (registration.active) return Promise.resolve()
+  const worker = registration.installing ?? registration.waiting
+  if (!worker) return Promise.reject(new Error('타이머 알림 워커를 찾을 수 없어요.'))
+
+  return new Promise((resolve, reject) => {
+    const finish = (error) => {
+      window.clearTimeout(timeout)
+      worker.removeEventListener('statechange', checkState)
+      if (error) reject(error)
+      else resolve()
+    }
+    const checkState = () => {
+      if (worker.state === 'activated') finish()
+      else if (worker.state === 'redundant') finish(new Error('타이머 알림 워커가 활성화되지 않았어요.'))
+    }
+    const timeout = window.setTimeout(() => finish(new Error('타이머 알림 워커 활성화 시간이 초과됐어요.')), 5000)
+    worker.addEventListener('statechange', checkState)
+    checkState()
+  })
+}
+
 /** 마지막 회차 완료를 기기 알림과 세 번의 짧은 진동으로 알린다. */
 async function notifyCompletion() {
   const pattern = [180, 120, 180, 120, 180]
@@ -35,13 +62,17 @@ async function notifyCompletion() {
   if (window.Notification?.permission !== 'granted') return
 
   const title = '뽀모도로 완료'
-  const options = { body: '설정한 집중·휴식 회차를 모두 마쳤어요.', icon: '/icons/icon.svg', tag: 'pomodoro-complete' }
-  if (vibrated) options.silent = true
-  else options.vibrate = pattern
+  const options = {
+    body: '설정한 집중·휴식 회차를 모두 마쳤어요.',
+    icon: '/icons/icon.svg',
+    tag: 'pomodoro-complete',
+    renotify: true,
+    vibrate: vibrated ? [] : pattern,
+  }
   try {
     if (navigator.serviceWorker) {
-      await navigator.serviceWorker.register('/pomodoro-notifications.js', { scope: '/pomodoro' })
-      const registration = await navigator.serviceWorker.ready
+      const registration = await navigator.serviceWorker.register('/pomodoro-notifications.js', { scope: '/pomodoro' })
+      await waitForNotificationWorker(registration)
       await registration.showNotification(title, options)
       return
     }
@@ -64,7 +95,7 @@ function formatClock(seconds) {
 /**
  * 마감 시각을 기준으로 집중과 휴식을 번갈아 진행하는 타이머.
  * @author seulgae
- * @version 1.0, 전체 회차 완료 알림과 진동 추가
+ * @version 1.0, 워커 등록 범위와 무관하게 완료 알림을 전달하고 알림 소리를 허용
  * @see AppRoutes
  */
 export default function PomodoroPage() {
