@@ -9,7 +9,7 @@ import TimerOutlined from '@mui/icons-material/TimerOutlined'
 import WorkOutlineOutlined from '@mui/icons-material/WorkOutlineOutlined'
 
 const home = { label: '홈', short: '홈', path: '/', icon: SpaceDashboardOutlined }
-const todayTodos = { label: '오늘 To-do List', path: '/today-todos', icon: TodayOutlined, description: '오늘과 내일 마감인 할 일을 봐요' }
+const todayTodos = { label: '오늘 To-do List', path: '/today-todos', icon: TodayOutlined, description: '오늘 해야 할 일만 봐요' }
 const todos = { label: '일정 플래너', short: '플래너', path: '/todos', icon: TaskAltOutlined }
 const assignments = { label: '개발 과제', path: '/dev-assignments', icon: CodeRounded, description: '개발 과제의 범위와 마감일을 정해요' }
 const books = {
