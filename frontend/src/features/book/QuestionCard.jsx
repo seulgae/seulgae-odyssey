@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded'
 import CancelRounded from '@mui/icons-material/CancelRounded'
+import StickyNote2Outlined from '@mui/icons-material/StickyNote2Outlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -8,8 +9,10 @@ import ButtonBase from '@mui/material/ButtonBase'
 import Card from '@mui/material/Card'
 import Chip from '@mui/material/Chip'
 import Collapse from '@mui/material/Collapse'
+import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
+import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { alpha } from '@mui/material/styles'
 import { submitAnswer } from '../../api/odyssey.js'
@@ -59,12 +62,13 @@ function Explanation({ question }) {
 /**
  * 문제 카드
  * - 객관식: 보기를 누르면 바로 채점(구독 중일 때 저장), 정답·해설 표시
- * - 서술형: 답 쓰기 → 제출, 답 보기(모범답안·채점 기준), GPT 채점 결과 표시
+ * - 서술형: 답 쓰기 → 제출, 답 보기(모범답안·채점 기준), AI 채점 결과 표시
+ * - 메모 버튼: 이 문제를 맥락으로 모르는 내용을 메모한다 (구독 중일 때)
  * 구독 전에는 풀어 볼 수는 있지만 저장되지 않는다. (답 보기 가능)
  * @author seulgae
  * @version 1.0, 문제집 서재
  */
-export default function QuestionCard({ question, subscribed, onSubmitted }) {
+export default function QuestionCard({ question, subscribed, onSubmitted, onMemo }) {
   const mine = question.myAnswer
   const [localChoice, setLocalChoice] = useState(null)
   const [text, setText] = useState(mine?.text ?? '')
@@ -110,13 +114,20 @@ export default function QuestionCard({ question, subscribed, onSubmitted }) {
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
           <Chip size="small" label={`Q${question.seq}`} color="primary" variant="outlined" />
           <Chip size="small" label={question.type === 'CHOICE' ? '객관식' : '서술형'} />
+          <Box sx={{ flex: 1 }} />
           {question.type === 'ESSAY' && mine?.text != null && (
             <Chip
               size="small"
-              sx={{ ml: 'auto !important' }}
               label={mine.score == null ? '채점 대기' : `${mine.score}점`}
               color={mine.score == null ? 'default' : mine.correct ? 'primary' : 'error'}
             />
+          )}
+          {subscribed && onMemo && (
+            <Tooltip title="이 문제에 메모">
+              <IconButton size="small" aria-label="이 문제에 메모" onClick={() => onMemo(question)}>
+                <StickyNote2Outlined fontSize="small" />
+              </IconButton>
+            </Tooltip>
           )}
         </Stack>
         <Typography variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
@@ -174,7 +185,7 @@ export default function QuestionCard({ question, subscribed, onSubmitted }) {
             <TextField
               multiline
               minRows={3}
-              placeholder={subscribed ? '답을 써 보세요' : '구독하면 답안을 저장하고 GPT 채점을 받을 수 있어요'}
+              placeholder={subscribed ? '답을 써 보세요' : '구독하면 답안을 저장하고 AI 채점을 받을 수 있어요'}
               value={text}
               onChange={(event) => setText(event.target.value)}
               disabled={!subscribed || busy}

@@ -53,8 +53,8 @@ function Step({ number, title, children }) {
 
 /**
  * 문제집 등록 팝업
- * ① "문제집 만들기" 프롬프트 복사 → GPT 에게 주제를 말한다
- * ② GPT 가 준 md 를 붙여넣거나 .md 파일을 고른다
+ * ① "문제집 만들기" 프롬프트 복사 → AI 에게 주제를 말한다
+ * ② AI 가 준 md 를 붙여넣거나 .md 파일을 고른다
  * ③ 미리보기(챕터·문제 수, 오류)를 확인하고 등록한다
  * @author seulgae
  * @version 1.0, 문제집 서재
@@ -138,9 +138,9 @@ export default function BookRegisterDialog({ onClose, onCreated }) {
             </Alert>
           )}
 
-          <Step number={1} title="문제집 만들기 프롬프트를 GPT 에 붙여넣기">
+          <Step number={1} title="문제집 만들기 프롬프트를 AI 에 붙여넣기">
             <Typography variant="body2" color="text.secondary">
-              GPT 가 주제·분야·분량을 물어본 뒤 정해진 양식의 md 를 만들어 줍니다.
+              AI 가 주제·분야·분량을 물어본 뒤 정해진 양식의 md 를 만들어 줍니다.
             </Typography>
             <Box>
               <Button
@@ -156,7 +156,7 @@ export default function BookRegisterDialog({ onClose, onCreated }) {
             {prompt.error && <Alert severity="error">{prompt.error.message}</Alert>}
           </Step>
 
-          <Step number={2} title="GPT 가 준 md 붙여넣기 (또는 .md 파일)">
+          <Step number={2} title="AI 가 준 md 붙여넣기 (또는 .md 파일)">
             <TextField
               multiline
               minRows={6}
@@ -208,7 +208,7 @@ export default function BookRegisterDialog({ onClose, onCreated }) {
                 )}
                 {preview.errors.length > 0 && (
                   <Alert severity="error">
-                    양식 오류 {preview.errors.length}건 — GPT 에게 아래 내용을 알려 주고 다시 만들어 달라고 하세요.
+                    양식 오류 {preview.errors.length}건 — AI 에게 아래 내용을 알려 주고 다시 만들어 달라고 하세요.
                     <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.5 }}>
                       {preview.errors.map((message) => (
                         <li key={message}>{message}</li>

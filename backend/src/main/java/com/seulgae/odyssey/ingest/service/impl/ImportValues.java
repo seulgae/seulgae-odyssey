@@ -14,7 +14,7 @@ import com.seulgae.odyssey.todo.entity.TodoPriority;
  * 문제가 있으면 예외 대신 errors 목록에 "어느 항목의 어느 값이 왜" 를 쌓는다. (한 번에 모두 보여주기 위해)
  *
  * @author seulgae
- * @version 1.1, ChatGPT 붙여넣기 (화면별 프롬프트)
+ * @version 1.1, AI 붙여넣기 (화면별 프롬프트)
  * @see ImportServiceImpl
  */
 final class ImportValues {

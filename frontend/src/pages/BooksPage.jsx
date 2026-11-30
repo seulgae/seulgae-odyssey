@@ -80,7 +80,7 @@ export default function BooksPage() {
     <>
       <PageHeader
         title="학습 목록"
-        description="GPT로 만든 문제집을 책처럼 넘기며 풀어요. 구독하면 학습 진도에 자동으로 올라갑니다."
+        description="AI로 만든 문제집을 책처럼 넘기며 풀어요. 구독하면 학습 진도에 자동으로 올라갑니다."
         addLabel="문제집 등록"
         onAdd={() => requireLogin() && setRegistering(true)}
       />
@@ -152,7 +152,7 @@ export default function BooksPage() {
                       ? '구독한 문제집이 없어요'
                       : '아직 등록된 문제집이 없어요'
               }
-              description={isGuest ? undefined : 'GPT에게 문제집을 만들어 달라고 한 뒤 등록해 보세요.'}
+              description={isGuest ? undefined : 'AI에게 문제집을 만들어 달라고 한 뒤 등록해 보세요.'}
               action={
                 isGuest ? (
                   <Button variant="contained" onClick={openLogin}>

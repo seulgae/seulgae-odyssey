@@ -17,7 +17,7 @@ const books = {
   short: '문제집',
   path: '/books',
   icon: LibraryBooksOutlined,
-  description: 'GPT로 만든 문제집을 책처럼 풀어요',
+  description: 'AI로 만든 문제집을 책처럼 풀어요',
 }
 const studies = { label: '학습 진도', short: '학습', path: '/studies', icon: MenuBookOutlined }
 const postings = {

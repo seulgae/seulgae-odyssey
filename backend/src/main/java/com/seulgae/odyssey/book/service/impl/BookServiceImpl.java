@@ -31,6 +31,7 @@ import com.seulgae.odyssey.book.entity.BookQuestion;
 import com.seulgae.odyssey.book.entity.BookSubscription;
 import com.seulgae.odyssey.book.repository.BookAnswerRepository;
 import com.seulgae.odyssey.book.repository.BookChapterRepository;
+import com.seulgae.odyssey.book.repository.BookMemoRepository;
 import com.seulgae.odyssey.book.repository.BookQuestionRepository;
 import com.seulgae.odyssey.book.repository.BookRepository;
 import com.seulgae.odyssey.book.repository.BookSubscriptionRepository;
@@ -69,6 +70,7 @@ public class BookServiceImpl implements BookService {
     private final BookSubscriptionRepository subscriptionRepository;
     private final BookAnswerRepository answerRepository;
     private final StudyRepository studyRepository;
+    private final BookMemoRepository memoRepository;
     private final BookMarkdownParser parser;
     private final BookSubscriptionService subscriptionService;
     private final String prompt;
@@ -76,14 +78,15 @@ public class BookServiceImpl implements BookService {
     public BookServiceImpl(BookRepository bookRepository, BookChapterRepository chapterRepository,
                            BookQuestionRepository questionRepository,
                            BookSubscriptionRepository subscriptionRepository, BookAnswerRepository answerRepository,
-                           StudyRepository studyRepository, BookMarkdownParser parser,
-                           BookSubscriptionService subscriptionService) {
+                           StudyRepository studyRepository, BookMemoRepository memoRepository,
+                           BookMarkdownParser parser, BookSubscriptionService subscriptionService) {
         this.bookRepository = bookRepository;
         this.chapterRepository = chapterRepository;
         this.questionRepository = questionRepository;
         this.subscriptionRepository = subscriptionRepository;
         this.answerRepository = answerRepository;
         this.studyRepository = studyRepository;
+        this.memoRepository = memoRepository;
         this.parser = parser;
         this.subscriptionService = subscriptionService;
         this.prompt = loadPrompt();
@@ -155,7 +158,8 @@ public class BookServiceImpl implements BookService {
                         questions.stream().map(BookQuestion::getId).toList()).stream()
                 .filter(BookAnswer::isPendingGrade).count();
         BookCardDTO card = BookCardDTO.of(book, memberId, progressByBook(memberId, List.of(bookId)).get(bookId));
-        return BookDetailDTO.of(card, book.getIntroMd(), pending, toc);
+        int pendingMemos = (int) memoRepository.countByMemberIdAndBookIdAndExplanationIsNull(memberId, bookId);
+        return BookDetailDTO.of(card, book.getIntroMd(), pending, pendingMemos, toc);
     }
 
     @Override

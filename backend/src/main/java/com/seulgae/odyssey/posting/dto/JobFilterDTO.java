@@ -17,7 +17,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 
 /**
- * 채용 공고 검색 조건. GPT 프롬프트 생성과 공고 목록 필터가 함께 쓴다.
+ * 채용 공고 검색 조건. AI 프롬프트 생성과 공고 목록 필터가 함께 쓴다.
  * 비어 있는(null·빈 목록) 조건은 "조건 없음"으로 본다.
  *
  * @param keywords (List&lt;String&gt;) 직무 키워드 (OR)

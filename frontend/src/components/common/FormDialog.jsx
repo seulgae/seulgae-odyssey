@@ -13,13 +13,13 @@ import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { useTheme } from '@mui/material/styles'
-import ChatGptImportPanel from '../../features/import/ChatGptImportPanel.jsx'
+import AiImportPanel from '../../features/import/AiImportPanel.jsx'
 
 /**
  * 등록·수정 공용 팝업. 모바일에서는 전체 화면으로 연다.
  * 부모는 열 때만 이 컴포넌트를 렌더링한다. (닫으면 입력 상태가 자연스럽게 초기화됨)
  * onSubmit / onDelete 가 예외를 던지면 메시지를 팝업 안에 표시한다.
- * chatGptTarget 을 주면(새로 추가할 때) "직접 입력 | ChatGPT로 입력" 탭을 보여준다.
+ * aiTarget 을 주면(새로 추가할 때) "직접 입력 | AI로 입력" 탭을 보여준다.
  */
 export default function FormDialog({
   title,
@@ -28,7 +28,7 @@ export default function FormDialog({
   onDelete,
   deleteMessage,
   submitLabel = '저장',
-  chatGptTarget,
+  aiTarget,
   children,
 }) {
   const theme = useTheme()
@@ -66,16 +66,16 @@ export default function FormDialog({
         </IconButton>
       </DialogTitle>
 
-      {chatGptTarget && (
+      {aiTarget && (
         <Tabs value={mode} onChange={(_, next) => setMode(next)} variant="fullWidth" sx={{ px: 2 }}>
           <Tab value="form" label="직접 입력" />
-          <Tab value="chatgpt" label="ChatGPT로 입력" />
+          <Tab value="ai" label="AI로 입력" />
         </Tabs>
       )}
 
-      {mode === 'chatgpt' ? (
+      {mode === 'ai' ? (
         <DialogContent dividers sx={{ flex: 1, pb: 'calc(16px + env(safe-area-inset-bottom))' }}>
-          <ChatGptImportPanel target={chatGptTarget} onDone={onClose} />
+          <AiImportPanel target={aiTarget} onDone={onClose} />
         </DialogContent>
       ) : (
         <Box component="form" onSubmit={submit} noValidate sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>

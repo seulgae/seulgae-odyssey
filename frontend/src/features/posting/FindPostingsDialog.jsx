@@ -47,9 +47,9 @@ function Step({ number, title, children }) {
 }
 
 /**
- * GPT로 공고 찾기 팝업
+ * AI로 공고 찾기 팝업
  * ① 검색 조건 → 조건이 들어간 프롬프트 만들기·복사 (조건은 서버에 저장돼 다음에 그대로 쓴다)
- * ② GPT 결과 붙여넣기 → 미리보기(신규·중복·오류) → 신규만 등록
+ * ② AI 결과 붙여넣기 → 미리보기(신규·중복·오류) → 신규만 등록
  * @author seulgae
  * @version 1.0, 채용 공고
  */
@@ -104,7 +104,7 @@ export default function FindPostingsDialog({ onClose, onImported }) {
 
   return (
     <Dialog open onClose={busy ? undefined : onClose} fullScreen={fullScreen} fullWidth maxWidth="sm">
-      <DialogTitle>GPT로 공고 찾기</DialogTitle>
+      <DialogTitle>AI로 공고 찾기</DialogTitle>
       <DialogContent dividers>
         <Stack spacing={2}>
           {error && (
@@ -127,7 +127,7 @@ export default function FindPostingsDialog({ onClose, onImported }) {
             </Alert>
           ) : (
             <>
-              <Step number={1} title="검색 조건으로 프롬프트 만들기 → GPT 에 붙여넣기">
+              <Step number={1} title="검색 조건으로 프롬프트 만들기 → AI 에 붙여넣기">
                 {!filter ? (
                   <CircularProgress size={22} sx={{ alignSelf: 'center' }} />
                 ) : (
@@ -145,13 +145,13 @@ export default function FindPostingsDialog({ onClose, onImported }) {
                       </Button>
                     </Box>
                     <Typography variant="caption" color="text.secondary">
-                      웹 검색이 되는 GPT 에 붙여넣으세요. 이 조건은 저장돼 다음에도 그대로 쓸 수 있어요.
+                      웹 검색이 되는 AI(ChatGPT·Gemini·Claude 등)에 붙여넣으세요. 이 조건은 저장돼 다음에도 그대로 쓸 수 있어요.
                     </Typography>
                   </>
                 )}
               </Step>
 
-              <Step number={2} title="GPT 결과 붙여넣기">
+              <Step number={2} title="AI 결과 붙여넣기">
                 <TextField
                   multiline
                   minRows={5}

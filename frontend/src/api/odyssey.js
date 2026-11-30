@@ -33,7 +33,7 @@ export const updateJob = (id, form) => apiPut(`/api/v1/job-applications/${id}`, 
 export const setJobStatus = (id, status) => apiPatch(`/api/v1/job-applications/${id}/status`, { status })
 export const deleteJob = (id) => apiDelete(`/api/v1/job-applications/${id}`)
 
-// ChatGPT 결과 붙여넣기 (target: TODO / STUDY / JOB_APPLICATION — 화면별 전용 프롬프트)
+// AI 결과 붙여넣기 (target: TODO / STUDY / JOB_APPLICATION — 화면별 전용 프롬프트)
 export const fetchImportPrompt = (target) => apiGet(`/api/v1/imports/prompt?target=${target}`)
 export const previewImport = (target, rawText) => apiPost(`/api/v1/imports/preview?target=${target}`, { rawText })
 export const applyImport = (target, rawText) => apiPost(`/api/v1/imports?target=${target}`, { rawText })
@@ -58,6 +58,9 @@ export const submitAnswer = (questionId, body) => apiPut(`/api/v1/books/question
 export const fetchGradingPrompt = (id, chapter) =>
   apiGet(`/api/v1/books/${id}/grading-prompt${chapter ? `?chapter=${chapter}` : ''}`)
 export const applyGrades = (id, rawText) => apiPost(`/api/v1/books/${id}/grades`, { rawText })
+export const fetchBookMemos = (id) => apiGet(`/api/v1/books/${id}/memos`)
+export const createBookMemo = (id, body) => apiPost(`/api/v1/books/${id}/memos`, body)
+export const deleteBookMemo = (memoId) => apiDelete(`/api/v1/books/memos/${memoId}`)
 
 // 채용 공고 (공용)
 export const fetchJobPostings = (params) => apiGet(`/api/v1/job-postings?${params}`)

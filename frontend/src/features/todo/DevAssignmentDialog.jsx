@@ -9,14 +9,14 @@ import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
 import TextField from '@mui/material/TextField'
-import ChatGptImportPanel from '../import/ChatGptImportPanel.jsx'
+import AiImportPanel from '../import/AiImportPanel.jsx'
 import { todayString } from '../../utils/date.js'
 
 /**
  * 개발 과제 브리핑과 JSON 가져오기를 제공하는 팝업.
  * @author seulgae
  * @version 1.0, 기존 할 일 가져오기와 같은 복사용 JSON 코드 블록 안내
- * @see ChatGptImportPanel
+ * @see AiImportPanel
  */
 export default function DevAssignmentDialog({ onClose, onDone }) {
   const [mode, setMode] = useState('briefing')
@@ -96,7 +96,7 @@ export default function DevAssignmentDialog({ onClose, onDone }) {
               브리핑 복사
             </Button>
           </Stack>
-        ) : <ChatGptImportPanel target="DEVELOPMENT" pasteOnly onDone={onDone} doneLabel="개발 과제 보기" />}
+        ) : <AiImportPanel target="DEVELOPMENT" pasteOnly onDone={onDone} doneLabel="개발 과제 보기" />}
       </DialogContent>
     </Dialog>
   )

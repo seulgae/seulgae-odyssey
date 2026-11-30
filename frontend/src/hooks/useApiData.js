@@ -23,7 +23,7 @@ export default function useApiData(load) {
 
   const reload = useCallback(() => setVersion((v) => v + 1), [])
 
-  // 다른 곳(ChatGPT 붙여넣기 등)에서 데이터가 바뀌면 다시 불러온다.
+  // 다른 곳(AI 붙여넣기 등)에서 데이터가 바뀌면 다시 불러온다.
   useEffect(() => {
     window.addEventListener(DATA_CHANGED_EVENT, reload)
     return () => window.removeEventListener(DATA_CHANGED_EVENT, reload)

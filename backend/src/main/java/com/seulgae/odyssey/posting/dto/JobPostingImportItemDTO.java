@@ -8,7 +8,7 @@ import com.seulgae.odyssey.posting.entity.CareerLevel;
 import com.seulgae.odyssey.posting.entity.CompanyType;
 
 /**
- * GPT 결과에서 읽어 검사를 통과한 공고 한 건.
+ * AI 결과에서 읽어 검사를 통과한 공고 한 건.
  *
  * @param index (int) 붙여넣은 목록에서의 순번 (1부터)
  * @param companyName (String) 회사 이름

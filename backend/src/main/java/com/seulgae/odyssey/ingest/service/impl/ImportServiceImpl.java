@@ -91,7 +91,7 @@ public class ImportServiceImpl implements ImportService {
     }
 
     @Override
-    public String chatGptPrompt(ImportTarget target) {
+    public String aiPrompt(ImportTarget target) {
         return prompts.get(target);
     }
 
@@ -389,7 +389,7 @@ public class ImportServiceImpl implements ImportService {
         try {
             return new ClassPathResource(path).getContentAsString(StandardCharsets.UTF_8);
         } catch (IOException e) {
-            throw new UncheckedIOException("ChatGPT 프롬프트 파일을 읽을 수 없습니다.", e);
+            throw new UncheckedIOException("AI 프롬프트 파일을 읽을 수 없습니다.", e);
         }
     }
 

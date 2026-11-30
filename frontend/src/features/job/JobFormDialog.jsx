@@ -38,7 +38,7 @@ export default function JobFormDialog({ job, onClose, onSave, onDelete }) {
       onClose={onClose}
       onSubmit={submit}
       onDelete={job ? onDelete : undefined}
-      chatGptTarget={job ? undefined : 'JOB_APPLICATION'}
+      aiTarget={job ? undefined : 'JOB_APPLICATION'}
     >
       <TextField label="회사 이름" value={form.companyName} onChange={change('companyName')} required autoFocus />
       <TextField label="포지션" placeholder="예) 백엔드 개발자" value={form.positionTitle} onChange={change('positionTitle')} />

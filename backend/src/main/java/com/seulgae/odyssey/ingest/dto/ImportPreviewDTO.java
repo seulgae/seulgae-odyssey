@@ -6,7 +6,7 @@ import java.util.List;
  * 저장 전 미리보기. errors 가 하나라도 있으면 저장할 수 없다. (전부 저장 또는 전부 취소)
  *
  * @author seulgae
- * @version 1.1, ChatGPT 붙여넣기 (화면별 프롬프트)
+ * @version 1.1, AI 붙여넣기 (화면별 프롬프트)
  * @see ImportRowDTO
  */
 public record ImportPreviewDTO(List<ImportRowDTO> rows, List<String> errors, int createCount, int updateCount) {

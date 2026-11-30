@@ -21,6 +21,7 @@ import com.seulgae.odyssey.book.entity.BookCategory;
  * @param hidden (boolean) 숨김 여부
  * @param introMd (String) 책 소개 md
  * @param pendingGradeCount (int) 내 채점 대기 서술형 답안 수
+ * @param pendingMemoCount (int) AI 설명을 기다리는 내 메모 수
  * @param chapters (List&lt;ChapterTocDTO&gt;) 목차
  * @author seulgae
  * @version 1.0, 문제집 서재
@@ -29,7 +30,7 @@ import com.seulgae.odyssey.book.entity.BookCategory;
 public record BookDetailDTO(Long id, String title, BookCategory category, List<String> tags, String description,
                             int chapterCount, int questionCount, int subscriberCount, boolean mine,
                             boolean subscribed, Integer progressPercent, boolean hidden, String introMd,
-                            int pendingGradeCount, List<ChapterTocDTO> chapters) {
+                            int pendingGradeCount, int pendingMemoCount, List<ChapterTocDTO> chapters) {
 
     /**
      * 표지 정보에 소개·목차를 붙인다.
@@ -37,13 +38,15 @@ public record BookDetailDTO(Long id, String title, BookCategory category, List<S
      * @param card (BookCardDTO) 표지 정보
      * @param introMd (String) 책 소개 md
      * @param pendingGradeCount (int) 채점 대기 수
+     * @param pendingMemoCount (int) 설명 대기 메모 수
      * @param chapters (List&lt;ChapterTocDTO&gt;) 목차
      * @return 책 정보
      */
     public static BookDetailDTO of(BookCardDTO card, String introMd, int pendingGradeCount,
-                                   List<ChapterTocDTO> chapters) {
+                                   int pendingMemoCount, List<ChapterTocDTO> chapters) {
         return new BookDetailDTO(card.id(), card.title(), card.category(), card.tags(), card.description(),
                 card.chapterCount(), card.questionCount(), card.subscriberCount(), card.mine(), card.subscribed(),
-                card.progressPercent(), card.hidden(), introMd, pendingGradeCount, chapters);
+                card.progressPercent(), card.hidden(), introMd, pendingGradeCount, pendingMemoCount,
+                chapters);
     }
 }

@@ -5,6 +5,7 @@ import ChevronLeftRounded from '@mui/icons-material/ChevronLeftRounded'
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded'
 import LibraryBooksOutlined from '@mui/icons-material/LibraryBooksOutlined'
 import RateReviewOutlined from '@mui/icons-material/RateReviewOutlined'
+import StickyNote2Outlined from '@mui/icons-material/StickyNote2Outlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -33,16 +34,26 @@ import LoadState from '../components/common/LoadState.jsx'
 import BookManageMenu from '../features/book/BookManageMenu.jsx'
 import GradingDialog from '../features/book/GradingDialog.jsx'
 import MarkdownView from '../features/book/MarkdownView.jsx'
+import MemoDrawer from '../features/book/MemoDrawer.jsx'
 import QuestionCard from '../features/book/QuestionCard.jsx'
 import { BOOK_CATEGORY } from '../features/book/bookMeta.js'
 import useMemberData from '../hooks/useMemberData.js'
 
+// "서술형 n · 메모 m" (기다리는 것만)
+function gradingCountLabel(info) {
+  const parts = []
+  if (info.pendingGradeCount > 0) parts.push(`서술형 ${info.pendingGradeCount}`)
+  if (info.pendingMemoCount > 0) parts.push(`메모 ${info.pendingMemoCount}`)
+  return parts.length > 0 ? ` (${parts.join(' · ')})` : ''
+}
+
 /**
  * 문제집 보기: 목차 · 챕터 본문(md) · 문제 카드 · 이전/다음 챕터
- * 위쪽에서 구독/구독 취소, GPT 채점, (등록자) 관리 메뉴를 쓴다.
+ * 위쪽에서 구독/구독 취소, 메모, AI 채점, (등록자) 관리 메뉴를 쓴다.
+ * 메모는 채팅처럼 남기고, AI 채점 프롬프트에 함께 들어가 설명을 받는다.
  * 보고 있는 챕터는 URL(?chapter=n)에 담는다.
  * @author seulgae
- * @version 1.0, 문제집 서재
+ * @version 1.1, 문제집 메모
  */
 export default function BookReaderPage() {
   const { bookId } = useParams()
@@ -59,6 +70,8 @@ export default function BookReaderPage() {
 
   const [confirmLeave, setConfirmLeave] = useState(false)
   const [grading, setGrading] = useState(false)
+  const [memoOpen, setMemoOpen] = useState(false)
+  const [memoQuestion, setMemoQuestion] = useState(null)
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
 
@@ -70,6 +83,10 @@ export default function BookReaderPage() {
   const refresh = () => {
     book.reload()
     chapter.reload()
+  }
+  const openMemo = (question = null) => {
+    setMemoQuestion(question)
+    setMemoOpen(true)
   }
 
   const run = async (action) => {
@@ -188,8 +205,11 @@ export default function BookReaderPage() {
               </Box>
             </Stack>
             <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', flexWrap: 'wrap', rowGap: 1 }}>
+              <Button size="small" variant="outlined" startIcon={<StickyNote2Outlined />} onClick={() => openMemo()}>
+                메모{info.pendingMemoCount > 0 ? ` (${info.pendingMemoCount})` : ''}
+              </Button>
               <Button size="small" variant="outlined" startIcon={<RateReviewOutlined />} onClick={() => setGrading(true)}>
-                GPT 채점{info.pendingGradeCount > 0 ? ` (${info.pendingGradeCount})` : ''}
+                AI 채점{gradingCountLabel(info)}
               </Button>
               <Button size="small" color="inherit" onClick={() => setConfirmLeave(true)} disabled={busy}>
                 구독 취소
@@ -251,7 +271,13 @@ export default function BookReaderPage() {
                 <MarkdownView source={current.bodyMd} />
               </Card>
               {current.questions.map((question) => (
-                <QuestionCard key={question.id} question={question} subscribed={info.subscribed} onSubmitted={refresh} />
+                <QuestionCard
+                  key={question.id}
+                  question={question}
+                  subscribed={info.subscribed}
+                  onSubmitted={refresh}
+                  onMemo={openMemo}
+                />
               ))}
               <Stack direction="row" sx={{ justifyContent: 'space-between', pt: 1 }}>
                 <Button startIcon={<ChevronLeftRounded />} onClick={() => goChapter(seq - 1)} disabled={!current.hasPrev}>
@@ -269,7 +295,7 @@ export default function BookReaderPage() {
       <Dialog open={confirmLeave} onClose={busy ? undefined : () => setConfirmLeave(false)}>
         <DialogTitle>구독 취소</DialogTitle>
         <DialogContent>
-          <DialogContentText>학습 진도와 이 문제집에서 푼 기록(답안·채점 결과)이 모두 삭제됩니다.</DialogContentText>
+          <DialogContentText>학습 진도와 이 문제집에서 푼 기록(답안·채점 결과·메모)이 모두 삭제됩니다.</DialogContentText>
         </DialogContent>
         <DialogActions>
           <Button color="inherit" onClick={() => setConfirmLeave(false)} disabled={busy}>
@@ -282,6 +308,16 @@ export default function BookReaderPage() {
       </Dialog>
 
       {grading && <GradingDialog bookId={bookId} onClose={() => setGrading(false)} onGraded={refresh} />}
+      {memoOpen && info.subscribed && (
+        <MemoDrawer
+          bookId={bookId}
+          chapter={current ? { seq: current.seq, title: current.title } : null}
+          question={memoQuestion}
+          onClearQuestion={() => setMemoQuestion(null)}
+          onClose={() => setMemoOpen(false)}
+          onChanged={book.reload}
+        />
+      )}
     </>
   )
 }

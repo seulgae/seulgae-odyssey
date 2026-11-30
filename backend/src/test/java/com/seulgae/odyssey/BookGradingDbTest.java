@@ -9,7 +9,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * GPT 채점 프롬프트 생성과 채점 결과 반영을 실제 DB로 확인한다.
+ * AI 채점 프롬프트 생성과 채점 결과 반영을 실제 DB로 확인한다.
  *
  * @author seulgae
  * @version 1.0, 문제집 서재

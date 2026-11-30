@@ -17,8 +17,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * 채용 공고 (공용). GPT 웹 검색 결과를 붙여넣어 등록하며, 모든 회원이 함께 본다.
- * 평점·직원 수·기업 형태는 GPT가 조사한 값이라 틀릴 수 있다. 등록 후에는 수정하지 않는다.
+ * 채용 공고 (공용). AI 웹 검색 결과를 붙여넣어 등록하며, 모든 회원이 함께 본다.
+ * 평점·직원 수·기업 형태는 AI가 조사한 값이라 틀릴 수 있다. 등록 후에는 수정하지 않는다.
  *
  * @author seulgae
  * @version 1.0, 채용 공고

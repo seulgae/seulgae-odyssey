@@ -17,12 +17,26 @@ import { useTheme } from '@mui/material/styles'
 import { applyGrades, fetchGradingPrompt } from '../../api/odyssey.js'
 import { tokens } from '../../app/theme.js'
 
+function workLabel(prompt) {
+  const parts = []
+  if (prompt.pendingCount > 0) parts.push(`서술형 답안 ${prompt.pendingCount}개 채점`)
+  if (prompt.pendingMemoCount > 0) parts.push(`메모 ${prompt.pendingMemoCount}개 설명`)
+  return parts.join(' · ')
+}
+
+function doneMessage(result) {
+  const parts = []
+  if (result.gradedCount > 0) parts.push(`답안 ${result.gradedCount}개의 점수`)
+  if (result.explainedCount > 0) parts.push(`메모 ${result.explainedCount}개의 설명`)
+  return `${parts.join('와 ')}을 저장했습니다.`
+}
+
 /**
- * GPT 채점 팝업
- * ① 채점 대기 서술형 답안으로 만든 프롬프트 복사 → GPT 에 붙여넣기
- * ② GPT 가 준 결과(```json)를 붙여넣고 반영
+ * AI 채점 팝업 (ChatGPT·Gemini·Claude 등 어떤 AI 든)
+ * ① 채점 대기 서술형 답안과 설명 대기 메모로 만든 프롬프트 복사 → AI 에 붙여넣기
+ * ② AI 가 준 결과(```json)를 붙여넣고 반영 (점수 + 메모 설명)
  * @author seulgae
- * @version 1.0, 문제집 서재
+ * @version 1.1, 문제집 메모
  */
 export default function GradingDialog({ bookId, onClose, onGraded }) {
   const theme = useTheme()
@@ -57,6 +71,8 @@ export default function GradingDialog({ bookId, onClose, onGraded }) {
     }
   }
 
+  const hasWork = prompt != null && (prompt.pendingCount > 0 || prompt.pendingMemoCount > 0)
+
   const copy = () =>
     run(async () => {
       await navigator.clipboard.writeText(prompt.prompt)
@@ -66,13 +82,13 @@ export default function GradingDialog({ bookId, onClose, onGraded }) {
   const apply = () =>
     run(async () => {
       const result = await applyGrades(bookId, rawText)
-      setDone(result.gradedCount)
+      setDone(result)
       onGraded()
     })
 
   return (
     <Dialog open onClose={busy ? undefined : onClose} fullScreen={fullScreen} fullWidth maxWidth="sm">
-      <DialogTitle>GPT 채점</DialogTitle>
+      <DialogTitle>AI 채점</DialogTitle>
       <DialogContent dividers>
         <Stack spacing={2}>
           {error && (
@@ -88,14 +104,19 @@ export default function GradingDialog({ bookId, onClose, onGraded }) {
             </Alert>
           )}
           {!prompt && !error && <CircularProgress size={24} sx={{ alignSelf: 'center' }} />}
-          {done != null && <Alert severity="success">{done}개 답안의 점수를 저장했습니다.</Alert>}
-          {prompt && prompt.pendingCount === 0 && done == null && (
-            <Typography color="text.secondary">채점을 기다리는 서술형 답안이 없습니다. 서술형 문제에 답을 제출해 보세요.</Typography>
+          {done != null && <Alert severity="success">{doneMessage(done)}</Alert>}
+          {prompt && !hasWork && done == null && (
+            <Typography color="text.secondary">
+              채점을 기다리는 서술형 답안도, 설명을 기다리는 메모도 없습니다. 서술형 문제에 답을 내거나 메모를 남겨 보세요.
+            </Typography>
           )}
-          {prompt && prompt.pendingCount > 0 && done == null && (
+          {prompt && hasWork && done == null && (
             <>
               <Stack spacing={1}>
-                <Typography variant="subtitle2">① 채점 프롬프트 복사 → GPT 에 붙여넣기 ({prompt.pendingCount}개 답안)</Typography>
+                <Typography variant="subtitle2">① 프롬프트 복사 → 사용하는 AI(ChatGPT·Gemini·Claude 등)에 붙여넣기</Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {workLabel(prompt)}
+                </Typography>
                 <Box>
                   <Button
                     variant="contained"
@@ -104,17 +125,17 @@ export default function GradingDialog({ bookId, onClose, onGraded }) {
                     onClick={copy}
                     disabled={busy}
                   >
-                    {copied ? '복사했습니다' : '채점 프롬프트 복사'}
+                    {copied ? '복사했습니다' : '프롬프트 복사'}
                   </Button>
                 </Box>
               </Stack>
               <Stack spacing={1}>
-                <Typography variant="subtitle2">② GPT 가 준 채점 결과 붙여넣기</Typography>
+                <Typography variant="subtitle2">② AI 가 준 결과 붙여넣기</Typography>
                 <TextField
                   multiline
                   minRows={5}
                   maxRows={12}
-                  placeholder={'```json\n{"version": 1, "grades": [...]}\n```'}
+                  placeholder={'```json\n{"version": 1, "grades": [...], "notes": [...]}\n```'}
                   value={rawText}
                   onChange={(event) => setRawText(event.target.value)}
                   slotProps={{ htmlInput: { style: { fontFamily: tokens.fontMono, fontSize: 13 } } }}
@@ -128,9 +149,9 @@ export default function GradingDialog({ bookId, onClose, onGraded }) {
         <Button color="inherit" onClick={onClose} disabled={busy}>
           닫기
         </Button>
-        {prompt && prompt.pendingCount > 0 && done == null && (
+        {prompt && hasWork && done == null && (
           <Button variant="contained" onClick={apply} disabled={busy || !rawText.trim()}>
-            채점 반영
+            결과 반영
           </Button>
         )}
       </DialogActions>
