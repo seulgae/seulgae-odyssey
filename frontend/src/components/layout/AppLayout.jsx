@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import MenuRounded from '@mui/icons-material/MenuRounded'
-import NotificationsNoneRounded from '@mui/icons-material/NotificationsNoneRounded'
 import AppBar from '@mui/material/AppBar'
 import Box from '@mui/material/Box'
 import IconButton from '@mui/material/IconButton'
@@ -11,6 +10,7 @@ import { tokens } from '../../app/theme.js'
 import MobileNav from './MobileNav.jsx'
 import Sidebar from './Sidebar.jsx'
 import UserMenu from './UserMenu.jsx'
+import NotificationBell from '../../features/notification/NotificationBell.jsx'
 
 /**
  * 상단 헤더와 페이지별로 선택된 메뉴를 표시하는 공통 레이아웃.
@@ -39,9 +39,7 @@ export default function AppLayout() {
           <Box sx={{ minWidth: 0, mr: 'auto' }}>
             <UserMenu />
           </Box>
-          <IconButton aria-label="알림 (준비 중)" disabled>
-            <NotificationsNoneRounded />
-          </IconButton>
+          <NotificationBell />
           <IconButton
             onClick={() => setSidebarOpen((open) => !open)}
             aria-label="메뉴 접기/펼치기"
