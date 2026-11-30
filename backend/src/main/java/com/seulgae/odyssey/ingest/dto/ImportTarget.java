@@ -4,7 +4,7 @@ package com.seulgae.odyssey.ingest.dto;
  * 붙여넣기 대상 화면(= 저장될 테이블). 화면마다 전용 프롬프트를 쓴다.
  *
  * @author seulgae
- * @version 1.1, ChatGPT 붙여넣기 (화면별 프롬프트)
+ * @version 1.1, AI 붙여넣기 (화면별 프롬프트)
  * @see "resources/prompts"
  */
 public enum ImportTarget {

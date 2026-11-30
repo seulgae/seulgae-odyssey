@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Size;
 /**
  * 문제집 md 미리보기·등록 요청.
  *
- * @param markdown (String) GPT가 만든 문제집 md
+ * @param markdown (String) AI가 만든 문제집 md
  * @param subscribe (Boolean) 등록하면서 바로 구독할지 (미리보기에서는 무시, 없으면 false)
  * @author seulgae
  * @version 1.0, 문제집 서재

@@ -17,7 +17,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
 /**
- * 검색 조건으로 "채용 공고 찾기" GPT 프롬프트를 만든다.
+ * 검색 조건으로 "채용 공고 찾기" AI 프롬프트를 만든다.
  *
  * <p>템플릿({@code prompts/job-posting.md})의 자리표시자를 채운다.
  * {@code {{TODAY}}}, {@code {{COUNT}}}, {@code {{CONDITIONS}}}, {@code {{EXCLUDE_URLS}}}.
@@ -46,7 +46,7 @@ public class JobPostingPromptBuilder {
      * @param filter (JobFilterDTO) 검색 조건 (정리 전이어도 된다)
      * @param today (LocalDate) 기준일 (한국 시간)
      * @param excludeUrls (List&lt;String&gt;) 이미 등록된 공고 링크 (다시 가져오지 않게)
-     * @return GPT에 붙여넣을 프롬프트
+     * @return AI에 붙여넣을 프롬프트
      */
     public String build(JobFilterDTO filter, LocalDate today, List<String> excludeUrls) {
         JobFilterDTO f = filter.normalized();

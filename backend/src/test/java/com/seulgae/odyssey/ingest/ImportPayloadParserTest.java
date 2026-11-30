@@ -9,10 +9,10 @@ import com.seulgae.odyssey.ingest.service.impl.ImportPayloadParser;
 import org.junit.jupiter.api.Test;
 
 /**
- * ChatGPT 답변의 흔한 형태를 그대로 붙여넣었을 때 JSON 을 잘 꺼내는지 확인한다 (Spring 없이 실행).
+ * AI 답변의 흔한 형태를 그대로 붙여넣었을 때 JSON 을 잘 꺼내는지 확인한다 (Spring 없이 실행).
  *
  * @author seulgae
- * @version 1.1, ChatGPT 붙여넣기 (화면별 프롬프트)
+ * @version 1.1, AI 붙여넣기 (화면별 프롬프트)
  * @see com.seulgae.odyssey.ingest.service.impl.ImportPayloadParser
  */
 class ImportPayloadParserTest {

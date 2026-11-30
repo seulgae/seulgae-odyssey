@@ -39,7 +39,7 @@ export default function StudyFormDialog({ study, onClose, onSave, onDelete }) {
       onSubmit={submit}
       onDelete={study ? onDelete : undefined}
       deleteMessage={linked ? '문제집 구독이 취소되고, 이 문제집에서 푼 기록이 모두 삭제됩니다. 계속할까요?' : undefined}
-      chatGptTarget={study ? undefined : 'STUDY'}
+      aiTarget={study ? undefined : 'STUDY'}
     >
       <TextField label="학습 이름" placeholder="예) 토비의 스프링, 인프런 JPA 강의" value={form.title} onChange={change('title')} required autoFocus />
       <Stack direction="row" spacing={1.5}>

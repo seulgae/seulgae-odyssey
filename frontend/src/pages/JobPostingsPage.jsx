@@ -102,7 +102,7 @@ export default function JobPostingsPage() {
         icon={CampaignOutlined}
         description="마음에 드는 공고를 지원 현황에 담아요."
         actionIcon={AutoAwesomeOutlined}
-        addLabel="GPT로 공고 찾기"
+        addLabel="AI로 공고 찾기"
         onAdd={() => requireLogin() && setFinding(true)}
       />
 
@@ -187,7 +187,7 @@ export default function JobPostingsPage() {
               }
               description={isGuest ? undefined : hasSearchConditions
                 ? '검색어나 필터를 바꾸면 다른 공고를 볼 수 있어요.'
-                : '조건을 정해 GPT에게 공고를 찾아 달라고 해 보세요.'}
+                : '조건을 정해 AI에게 공고를 찾아 달라고 해 보세요.'}
               action={
                 isGuest ? (
                   <Button variant="contained" onClick={openLogin}>
@@ -197,7 +197,7 @@ export default function JobPostingsPage() {
                   <Button variant="outlined" onClick={resetSearch}>검색 조건 초기화</Button>
                 ) : (
                   <Button variant="contained" onClick={() => setFinding(true)}>
-                    GPT로 공고 찾기
+                    AI로 공고 찾기
                   </Button>
                 )
               }

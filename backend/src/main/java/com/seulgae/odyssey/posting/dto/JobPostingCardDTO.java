@@ -23,8 +23,8 @@ import com.seulgae.odyssey.posting.entity.JobPosting;
  * @param careerLevel (CareerLevel) 경력
  * @param employmentType (String) 고용 형태
  * @param deadlineDate (LocalDate) 마감일 (상시면 null)
- * @param jobplanetRating (BigDecimal) 잡플래닛 평점 (GPT 조사)
- * @param employeeCount (Integer) 직원 수 (GPT 조사)
+ * @param jobplanetRating (BigDecimal) 잡플래닛 평점 (AI 조사)
+ * @param employeeCount (Integer) 직원 수 (AI 조사)
  * @param companyType (CompanyType) 기업 형태
  * @param evidenceUrl (String) 평점·규모 출처
  * @param summary (String) 요약

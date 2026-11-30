@@ -15,7 +15,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * 문제집 엔티티. GPT가 만든 md 한 권이 한 행이며, 모든 회원이 함께 본다.
+ * 문제집 엔티티. AI가 만든 md 한 권이 한 행이며, 모든 회원이 함께 본다.
  * 챕터·문제는 등록 후 바꾸지 않는다. 제목·설명·태그·숨김만 등록자가 바꿀 수 있다.
  *
  * @author seulgae

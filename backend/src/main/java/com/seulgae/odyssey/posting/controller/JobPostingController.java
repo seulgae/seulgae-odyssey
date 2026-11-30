@@ -107,7 +107,7 @@ public class JobPostingController {
     }
 
     /**
-     * 조건으로 GPT 프롬프트를 만든다. (조건은 저장된다)
+     * 조건으로 AI 프롬프트를 만든다. (조건은 저장된다)
      *
      * @param me (LoginMember) 로그인 회원
      * @param filter (JobFilterDTO) 검색 조건
@@ -119,9 +119,9 @@ public class JobPostingController {
     }
 
     /**
-     * GPT 결과 미리보기 (저장하지 않음).
+     * AI 결과 미리보기 (저장하지 않음).
      *
-     * @param request (RawTextRequestDTO) GPT 답변 원문
+     * @param request (RawTextRequestDTO) AI 답변 원문
      * @return 신규·중복·오류
      */
     @PostMapping("/preview")
@@ -130,10 +130,10 @@ public class JobPostingController {
     }
 
     /**
-     * GPT 결과 중 신규 공고 등록.
+     * AI 결과 중 신규 공고 등록.
      *
      * @param me (LoginMember) 로그인 회원
-     * @param request (RawTextRequestDTO) GPT 답변 원문
+     * @param request (RawTextRequestDTO) AI 답변 원문
      * @return 등록 결과
      */
     @PostMapping

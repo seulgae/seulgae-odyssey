@@ -13,6 +13,7 @@ import com.seulgae.odyssey.book.entity.BookQuestion;
 import com.seulgae.odyssey.book.entity.BookSubscription;
 import com.seulgae.odyssey.book.entity.QuestionType;
 import com.seulgae.odyssey.book.repository.BookAnswerRepository;
+import com.seulgae.odyssey.book.repository.BookMemoRepository;
 import com.seulgae.odyssey.book.repository.BookQuestionRepository;
 import com.seulgae.odyssey.book.repository.BookRepository;
 import com.seulgae.odyssey.book.repository.BookSubscriptionRepository;
@@ -42,15 +43,18 @@ public class BookSubscriptionServiceImpl implements BookSubscriptionService {
     private final BookSubscriptionRepository subscriptionRepository;
     private final BookAnswerRepository answerRepository;
     private final StudyRepository studyRepository;
+    private final BookMemoRepository memoRepository;
 
     public BookSubscriptionServiceImpl(BookRepository bookRepository, BookQuestionRepository questionRepository,
                                        BookSubscriptionRepository subscriptionRepository,
-                                       BookAnswerRepository answerRepository, StudyRepository studyRepository) {
+                                       BookAnswerRepository answerRepository, StudyRepository studyRepository,
+                                       BookMemoRepository memoRepository) {
         this.bookRepository = bookRepository;
         this.questionRepository = questionRepository;
         this.subscriptionRepository = subscriptionRepository;
         this.answerRepository = answerRepository;
         this.studyRepository = studyRepository;
+        this.memoRepository = memoRepository;
     }
 
     @Override
@@ -79,6 +83,7 @@ public class BookSubscriptionServiceImpl implements BookSubscriptionService {
         }
         // 대량 삭제는 영속성 컨텍스트를 비우므로, 엔티티는 그 뒤에 다시 읽는다
         answerRepository.deleteByMemberIdAndBookId(memberId, bookId);
+        memoRepository.deleteByMemberIdAndBookId(memberId, bookId);
 
         BookSubscription subscription = subscriptionRepository.findByBookIdAndMemberId(bookId, memberId)
                 .orElseThrow(() -> new NotFoundException("구독 중인 문제집이 아닙니다."));

@@ -33,7 +33,7 @@ public interface BookSubscriptionService {
     BookCardDTO subscribe(Long memberId, Long bookId);
 
     /**
-     * 구독을 취소한다. 학습 진도와 내 답안·채점 기록을 모두 지운다.
+     * 구독을 취소한다. 학습 진도와 내 답안·채점 기록·메모를 모두 지운다.
      * 숨긴 책의 마지막 구독자였다면 책도 지운다.
      *
      * @param memberId (Long) 로그인 회원 ID

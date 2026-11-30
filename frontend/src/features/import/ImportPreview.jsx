@@ -87,7 +87,7 @@ export default function ImportPreview({ preview }) {
       {preview.errors.length > 0 && (
         <Alert severity="error">
           <Typography variant="body2" sx={{ fontWeight: 700, mb: 0.5 }}>
-            아래 오류를 고쳐야 저장할 수 있습니다. (ChatGPT 에게 오류 내용을 알려주고 다시 받으세요)
+            아래 오류를 고쳐야 저장할 수 있습니다. (AI 에게 오류 내용을 알려주고 다시 받으세요)
           </Typography>
           <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
             {preview.errors.map((error) => (

@@ -97,7 +97,7 @@ public class BookAnswer extends BaseTimeEntity {
     }
 
     /**
-     * GPT 채점 결과를 기록한다.
+     * AI 채점 결과를 기록한다.
      *
      * @param score (int) 점수 (0~100)
      * @param feedback (String) 피드백

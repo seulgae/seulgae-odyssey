@@ -51,14 +51,14 @@ function StepTitle({ number, children }) {
 }
 
 /**
- * 추가 팝업의 "ChatGPT로 입력" 탭 내용 (화면별 전용)
- * ① 이 화면 전용 프롬프트 복사 → ChatGPT 에 붙여넣고 자유롭게 말하기
+ * 추가 팝업의 "AI로 입력" 탭 내용 (화면별 전용)
+ * ① 이 화면 전용 프롬프트 복사 → AI 에 붙여넣고 자유롭게 말하기
  * ② 받은 답변 붙여넣기 → 미리보기 → 저장
  * @author seulgae
  * @version 1.0, 외부에서 프롬프트를 만든 경우 붙여넣기부터 진행
  * @see ImportPreview
  */
-export default function ChatGptImportPanel({ target, onDone, pasteOnly = false, doneLabel = '해야 할 일 보기' }) {
+export default function AiImportPanel({ target, onDone, pasteOnly = false, doneLabel = '해야 할 일 보기' }) {
   const { label, table } = IMPORT_TYPE[target]
   const prompt = useApiData(pasteOnly ? skipPrompt : PROMPT_LOADERS[target])
   const [showPrompt, setShowPrompt] = useState(false)
@@ -174,9 +174,9 @@ export default function ChatGptImportPanel({ target, onDone, pasteOnly = false, 
       {errorAlert}
 
       {!pasteOnly && <Stack spacing={1.25} sx={{ p: 2, borderRadius: `${tokens.radiusBlock}px`, bgcolor: alpha(tokens.accent, 0.05) }}>
-        <StepTitle number={1}>{label} 전용 프롬프트를 ChatGPT 에 붙여넣기</StepTitle>
+        <StepTitle number={1}>{label} 전용 프롬프트를 AI 에 붙여넣기</StepTitle>
         <Typography variant="body2" color="text.secondary">
-          ChatGPT 프로젝트 지침(또는 대화 첫 메시지)에 한 번 붙여넣어 두면, 그 다음부터는 자유롭게 말하기만 하면 됩니다.
+          사용하는 AI의 프로젝트 지침·맞춤 지침(또는 대화 첫 메시지)에 한 번 붙여넣어 두면, 그 다음부터는 자유롭게 말하기만 하면 됩니다.
         </Typography>
         <Stack direction="row" spacing={1}>
           <Button
@@ -222,9 +222,9 @@ export default function ChatGptImportPanel({ target, onDone, pasteOnly = false, 
 
       <Stack spacing={1.25}>
         {pasteOnly ? <Typography variant="body2">AI가 반환한 JSON을 붙여넣고 등록할 항목을 확인하세요.</Typography>
-          : <StepTitle number={2}>ChatGPT 답변 붙여넣기</StepTitle>}
+          : <StepTitle number={2}>AI 답변 붙여넣기</StepTitle>}
         <TextField
-          label={pasteOnly ? '개발 과제 JSON' : 'ChatGPT 답변'}
+          label={pasteOnly ? '개발 과제 JSON' : 'AI 답변'}
           value={rawText}
           onChange={(event) => setRawText(event.target.value)}
           multiline

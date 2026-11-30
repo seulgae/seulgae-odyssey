@@ -22,11 +22,11 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 화면별 ChatGPT 붙여넣기 → 미리보기 → 저장 → 다시 붙여넣기(수정) 흐름을 실제 DB 에서 확인한다.
+ * 화면별 AI 붙여넣기 → 미리보기 → 저장 → 다시 붙여넣기(수정) 흐름을 실제 DB 에서 확인한다.
  * 트랜잭션 롤백으로 개발 DB 에 데이터가 남지 않는다.
  *
  * @author seulgae
- * @version 1.1, ChatGPT 붙여넣기 (화면별 프롬프트)
+ * @version 1.1, AI 붙여넣기 (화면별 프롬프트)
  * @see com.seulgae.odyssey.ingest.service.ImportService
  */
 @Tag("db")
@@ -79,9 +79,9 @@ class ImportFlowDbTest {
 
     @Test
     void eachTargetHasItsOwnPrompt() {
-        assertThat(importService.chatGptPrompt(ImportTarget.TODO)).contains("\"todos\"").doesNotContain("\"studies\": [");
-        assertThat(importService.chatGptPrompt(ImportTarget.STUDY)).contains("\"studies\"");
-        assertThat(importService.chatGptPrompt(ImportTarget.JOB_APPLICATION)).contains("DOCUMENT_PASSED");
+        assertThat(importService.aiPrompt(ImportTarget.TODO)).contains("\"todos\"").doesNotContain("\"studies\": [");
+        assertThat(importService.aiPrompt(ImportTarget.STUDY)).contains("\"studies\"");
+        assertThat(importService.aiPrompt(ImportTarget.JOB_APPLICATION)).contains("DOCUMENT_PASSED");
     }
 
     /** 제목이 같은 일반 할 일과 개발 과제를 분리하고 기간 입력을 검증한다. */

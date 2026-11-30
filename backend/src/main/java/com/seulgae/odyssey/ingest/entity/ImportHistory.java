@@ -12,10 +12,10 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * ChatGPT 결과 붙여넣기 이력 엔티티 (원문 + 반영 건수 + 화면).
+ * AI 결과 붙여넣기 이력 엔티티 (원문 + 반영 건수 + 화면).
  *
  * @author seulgae
- * @version 1.1, ChatGPT 붙여넣기 (화면별 프롬프트)
+ * @version 1.1, AI 붙여넣기 (화면별 프롬프트)
  * @see "tb_odsy_import_history"
  */
 @Entity

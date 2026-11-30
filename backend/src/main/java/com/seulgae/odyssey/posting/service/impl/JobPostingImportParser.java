@@ -21,7 +21,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * GPT가 준 채용 공고 결과(JSON)를 읽고 검사한다.
+ * AI가 준 채용 공고 결과(JSON)를 읽고 검사한다.
  * ```json 블록이 있으면 그 안을, 없으면 맨 바깥 {...} 를 읽는다. 항목별 오류는 모아서 돌려주고 그 항목만 뺀다.
  *
  * @author seulgae
@@ -37,9 +37,9 @@ public class JobPostingImportParser {
     private final JsonMapper json = JsonMapper.builder().build();
 
     /**
-     * GPT 답변을 읽는다.
+     * AI 답변을 읽는다.
      *
-     * @param rawText (String) GPT 답변 원문
+     * @param rawText (String) AI 답변 원문
      * @return 통과한 공고와 오류
      */
     public JobPostingParseResultDTO parse(String rawText) {
@@ -103,7 +103,7 @@ public class JobPostingImportParser {
             int start = text.indexOf('{');
             int end = text.lastIndexOf('}');
             if (start < 0 || end <= start) {
-                errors.add("JSON을 찾을 수 없습니다. GPT 답변의 ```json 블록을 그대로 붙여넣어 주세요");
+                errors.add("JSON을 찾을 수 없습니다. AI 답변의 ```json 블록을 그대로 붙여넣어 주세요");
                 return null;
             }
             body = text.substring(start, end + 1);

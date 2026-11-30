@@ -11,7 +11,7 @@ import java.util.Map;
  * - changes: UPDATE 일 때 바뀌는 값 목록
  *
  * @author seulgae
- * @version 1.1, ChatGPT 붙여넣기 (화면별 프롬프트)
+ * @version 1.1, AI 붙여넣기 (화면별 프롬프트)
  * @see ImportPreviewDTO
  */
 public record ImportRowDTO(String type, String action, String label, Map<String, String> fields,

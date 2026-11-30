@@ -13,7 +13,7 @@ import com.seulgae.odyssey.posting.dto.JobPostingPreviewDTO;
 import com.seulgae.odyssey.posting.dto.PromptResultDTO;
 
 /**
- * 채용 공고(공용): 검색 조건 → GPT 프롬프트, 붙여넣기 등록, 목록, 회사 지원 현황 등록.
+ * 채용 공고(공용): 검색 조건 → AI 프롬프트, 붙여넣기 등록, 목록, 회사 지원 현황 등록.
  *
  * @author seulgae
  * @version 1.0, 채용 공고 한 페이지에 10건 표시
@@ -35,7 +35,7 @@ public interface JobPostingService {
     JobFilterDTO loadFilter(Long memberId);
 
     /**
-     * 조건으로 GPT 프롬프트를 만들고, 조건을 내 마지막 조건으로 저장한다.
+     * 조건으로 AI 프롬프트를 만들고, 조건을 내 마지막 조건으로 저장한다.
      *
      * @param memberId (Long) 로그인 회원 ID
      * @param filter (JobFilterDTO) 검색 조건
@@ -44,18 +44,18 @@ public interface JobPostingService {
     PromptResultDTO prompt(Long memberId, JobFilterDTO filter);
 
     /**
-     * GPT 결과를 읽어 신규·중복·오류를 보여 준다. 저장하지 않는다.
+     * AI 결과를 읽어 신규·중복·오류를 보여 준다. 저장하지 않는다.
      *
-     * @param rawText (String) GPT 답변 원문
+     * @param rawText (String) AI 답변 원문
      * @return 미리보기
      */
     JobPostingPreviewDTO preview(String rawText);
 
     /**
-     * GPT 결과 중 신규 공고만 등록한다. 중복·오류 항목은 건너뛴다.
+     * AI 결과 중 신규 공고만 등록한다. 중복·오류 항목은 건너뛴다.
      *
      * @param memberId (Long) 등록하는 회원 ID
-     * @param rawText (String) GPT 답변 원문
+     * @param rawText (String) AI 답변 원문
      * @return 등록 결과
      * @exception com.seulgae.odyssey.global.error.InvalidRequestException 등록할 공고 없이 오류만 있을 때
      */

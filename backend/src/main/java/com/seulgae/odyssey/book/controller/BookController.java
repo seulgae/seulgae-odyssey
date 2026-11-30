@@ -1,5 +1,6 @@
 package com.seulgae.odyssey.book.controller;
 
+import java.util.List;
 import java.util.Map;
 
 import com.seulgae.odyssey.book.dto.AnswerRequestDTO;
@@ -8,6 +9,8 @@ import com.seulgae.odyssey.book.dto.BookCreateResultDTO;
 import com.seulgae.odyssey.book.dto.BookDetailDTO;
 import com.seulgae.odyssey.book.dto.BookInfoRequestDTO;
 import com.seulgae.odyssey.book.dto.BookMarkdownRequestDTO;
+import com.seulgae.odyssey.book.dto.BookMemoRequestDTO;
+import com.seulgae.odyssey.book.dto.BookMemoViewDTO;
 import com.seulgae.odyssey.book.dto.BookPageDTO;
 import com.seulgae.odyssey.book.dto.BookPreviewDTO;
 import com.seulgae.odyssey.book.dto.ChapterViewDTO;
@@ -18,6 +21,7 @@ import com.seulgae.odyssey.book.dto.MyAnswerDTO;
 import com.seulgae.odyssey.book.dto.UnsubscribeResultDTO;
 import com.seulgae.odyssey.book.entity.BookCategory;
 import com.seulgae.odyssey.book.service.BookGradingService;
+import com.seulgae.odyssey.book.service.BookMemoService;
 import com.seulgae.odyssey.book.service.BookService;
 import com.seulgae.odyssey.book.service.BookSubscriptionService;
 import com.seulgae.odyssey.global.security.LoginMember;
@@ -50,12 +54,14 @@ public class BookController {
     private final BookService bookService;
     private final BookSubscriptionService subscriptionService;
     private final BookGradingService gradingService;
+    private final BookMemoService memoService;
 
     public BookController(BookService bookService, BookSubscriptionService subscriptionService,
-                          BookGradingService gradingService) {
+                          BookGradingService gradingService, BookMemoService memoService) {
         this.bookService = bookService;
         this.subscriptionService = subscriptionService;
         this.gradingService = gradingService;
+        this.memoService = memoService;
     }
 
     /**
@@ -79,7 +85,7 @@ public class BookController {
     }
 
     /**
-     * GPT에게 줄 "문제집 만들기" 프롬프트.
+     * AI에게 줄 "문제집 만들기" 프롬프트.
      *
      * @return {"prompt": "..."}
      */
@@ -178,7 +184,7 @@ public class BookController {
     }
 
     /**
-     * 구독 취소 (학습 진도·답안·채점 기록 삭제).
+     * 구독 취소 (학습 진도·답안·채점 기록·메모 삭제).
      *
      * @param me (LoginMember) 로그인 회원
      * @param bookId (Long) 책 ID
@@ -204,7 +210,7 @@ public class BookController {
     }
 
     /**
-     * 채점을 기다리는 내 서술형 답안으로 GPT 채점 프롬프트를 만든다.
+     * 채점을 기다리는 내 서술형 답안과 설명 대기 메모로 AI 채점 프롬프트를 만든다.
      *
      * @param me (LoginMember) 로그인 회원
      * @param bookId (Long) 책 ID
@@ -218,16 +224,55 @@ public class BookController {
     }
 
     /**
-     * GPT 채점 결과를 저장한다.
+     * AI 채점 결과(점수·메모 설명)를 저장한다.
      *
      * @param me (LoginMember) 로그인 회원
      * @param bookId (Long) 책 ID
-     * @param request (GradesRequestDTO) GPT 답변 원문
-     * @return 저장한 답안 수
+     * @param request (GradesRequestDTO) AI 답변 원문
+     * @return 저장한 답안·메모 수
      */
     @PostMapping("/{bookId}/grades")
     public GradeResultDTO applyGrades(@AuthenticationPrincipal LoginMember me, @PathVariable Long bookId,
                                       @Valid @RequestBody GradesRequestDTO request) {
         return gradingService.apply(me.memberId(), bookId, request.rawText());
+    }
+
+    /**
+     * 메모를 남긴다. (채팅처럼 자유롭게)
+     *
+     * @param me (LoginMember) 로그인 회원
+     * @param bookId (Long) 책 ID
+     * @param request (BookMemoRequestDTO) 내용·챕터·문제
+     * @return 남긴 메모
+     */
+    @PostMapping("/{bookId}/memos")
+    @ResponseStatus(HttpStatus.CREATED)
+    public BookMemoViewDTO createMemo(@AuthenticationPrincipal LoginMember me, @PathVariable Long bookId,
+                                      @Valid @RequestBody BookMemoRequestDTO request) {
+        return memoService.create(me.memberId(), bookId, request);
+    }
+
+    /**
+     * 책에 남긴 내 메모 (오래된 순, AI 설명 포함).
+     *
+     * @param me (LoginMember) 로그인 회원
+     * @param bookId (Long) 책 ID
+     * @return 메모 목록
+     */
+    @GetMapping("/{bookId}/memos")
+    public List<BookMemoViewDTO> memos(@AuthenticationPrincipal LoginMember me, @PathVariable Long bookId) {
+        return memoService.list(me.memberId(), bookId);
+    }
+
+    /**
+     * 내 메모를 지운다.
+     *
+     * @param me (LoginMember) 로그인 회원
+     * @param memoId (Long) 메모 ID
+     */
+    @DeleteMapping("/memos/{memoId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteMemo(@AuthenticationPrincipal LoginMember me, @PathVariable Long memoId) {
+        memoService.delete(me.memberId(), memoId);
     }
 }

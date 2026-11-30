@@ -22,7 +22,7 @@ public interface BookService {
     int PAGE_SIZE = 12;
 
     /**
-     * GPT에게 줄 "문제집 만들기" 프롬프트.
+     * AI에게 줄 "문제집 만들기" 프롬프트.
      *
      * @return 프롬프트 (md)
      */

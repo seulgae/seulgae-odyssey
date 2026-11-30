@@ -16,7 +16,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * GPT가 만든 문제집 md를 챕터·문제로 나눈다.
+ * AI가 만든 문제집 md를 챕터·문제로 나눈다.
  *
  * <p>양식: {@code # 제목} 1개, 선택 {@code ```book} 블록(JSON), {@code ## 챕터}, 챕터 안의 {@code ```question} 블록(JSON).
  * 코드 블록 안의 {@code #}·{@code ##}는 구조로 보지 않는다. 예외를 던지지 않고 모든 오류를 모아 돌려준다.</p>
@@ -95,7 +95,7 @@ public class BookMarkdownParser {
     }
 
     /*
-     * GPT 답변을 코드 블록째(````md ... ````) 붙여넣은 경우 바깥 블록을 벗긴다.
+     * AI 답변을 코드 블록째(````md ... ````) 붙여넣은 경우 바깥 블록을 벗긴다.
      * 제목(# ) 보다 앞에 md/markdown 블록이 열리고, 같은 표시로 닫히는 마지막 줄이 있을 때만 적용한다.
      */
     private static String unwrapOuterFence(String md) {

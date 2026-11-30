@@ -22,7 +22,7 @@ import { CAREER_LEVEL, COMPANY_TYPE, deadlineLabel } from './postingMeta.js'
 
 /**
  * 채용 공고 카드
- * - 회사·포지션, 기업 형태·직원 수·평점(GPT 조사), 지역·경력·마감, 요약·태그, 원문 링크
+ * - 회사·포지션, 기업 형태·직원 수·평점(AI 조사), 지역·경력·마감, 요약·태그, 원문 링크
  * - "지원 현황에 등록"(관심 / 지원 완료) → 체크 표시, 다시 누르면 해제(관심·지원 완료 단계만)
  * @author seulgae
  * @version 1.0, 회사와 마감일을 상단에 배치하고 본문과 지원 동작을 구분
@@ -120,12 +120,12 @@ export default function JobPostingCard({ posting, onChanged }) {
             <Chip key={fact} size="small" label={fact} variant="outlined" />
           ))}
           {posting.jobplanetRating != null && (
-            <Tooltip title="GPT가 조사한 잡플래닛 평점입니다. 틀릴 수 있어요.">
+            <Tooltip title="AI가 조사한 잡플래닛 평점입니다. 틀릴 수 있어요.">
               <Chip size="small" variant="outlined" label={`★ ${Number(posting.jobplanetRating).toFixed(1)}`} />
             </Tooltip>
           )}
           <Typography variant="caption" color="text.secondary">
-            GPT 조사
+            AI 조사
             {posting.evidenceUrl && (
               <>
                 {' · '}

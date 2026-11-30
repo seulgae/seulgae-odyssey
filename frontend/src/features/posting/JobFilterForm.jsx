@@ -82,7 +82,7 @@ function ToggleChips({ title, options, values, onChange }) {
 }
 
 /**
- * 채용 공고 검색 조건 폼. GPT 프롬프트 만들기와 목록 필터가 함께 쓴다.
+ * 채용 공고 검색 조건 폼. AI 프롬프트 만들기와 목록 필터가 함께 쓴다.
  * @author seulgae
  * @version 1.0, 채용 공고
  * @param {{ value: object, onChange: (filter: object) => void, showCount?: boolean }} props 필터 값·변경 함수·건수 칸 표시 여부

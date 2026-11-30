@@ -11,14 +11,14 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * 붙여넣은 ChatGPT 답변에서 JSON 을 꺼내 ImportPayloadDTO 로 바꾼다.
- * ChatGPT 답변의 흔한 흔들림을 너그럽게 받아준다.
+ * 붙여넣은 AI 답변에서 JSON 을 꺼내 ImportPayloadDTO 로 바꾼다.
+ * AI 답변의 흔한 흔들림을 너그럽게 받아준다.
  * - ```json 코드 블록이나 앞뒤 설명 문장 → 첫 '{' 부터 마지막 '}' 까지만 사용
  * - 끝에 붙은 쉼표, // 주석 → 허용
  * - 모르는 필드 → 무시
  *
  * @author seulgae
- * @version 1.1, ChatGPT 붙여넣기 (화면별 프롬프트)
+ * @version 1.1, AI 붙여넣기 (화면별 프롬프트)
  * @see com.seulgae.odyssey.ingest.dto.ImportPayloadDTO
  */
 @Component
@@ -47,7 +47,7 @@ public class ImportPayloadParser {
         } catch (JacksonException e) {
             String where = e.getLocation() == null ? ""
                     : " (" + e.getLocation().getLineNr() + "번째 줄 근처)";
-            throw invalid("JSON 형식이 올바르지 않습니다" + where + ". ChatGPT 답변의 코드 블록을 그대로 붙여넣어 주세요.");
+            throw invalid("JSON 형식이 올바르지 않습니다" + where + ". AI 답변의 코드 블록을 그대로 붙여넣어 주세요.");
         }
         if (payload == null) {
             throw invalid("내용이 비어 있습니다.");
@@ -71,7 +71,7 @@ public class ImportPayloadParser {
         int start = rawText.indexOf('{');
         int end = rawText.lastIndexOf('}');
         if (start < 0 || end <= start) {
-            throw invalid("JSON 을 찾을 수 없습니다. ChatGPT 답변의 { ... } 부분을 붙여넣어 주세요.");
+            throw invalid("JSON 을 찾을 수 없습니다. AI 답변의 { ... } 부분을 붙여넣어 주세요.");
         }
         return rawText.substring(start, end + 1);
     }
