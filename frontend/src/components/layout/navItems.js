@@ -4,11 +4,13 @@ import LibraryBooksOutlined from '@mui/icons-material/LibraryBooksOutlined'
 import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined'
 import SpaceDashboardOutlined from '@mui/icons-material/SpaceDashboardOutlined'
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined'
+import TodayOutlined from '@mui/icons-material/TodayOutlined'
 import TimerOutlined from '@mui/icons-material/TimerOutlined'
 import WorkOutlineOutlined from '@mui/icons-material/WorkOutlineOutlined'
 
 const home = { label: '홈', short: '홈', path: '/', icon: SpaceDashboardOutlined }
-const todos = { label: '해야 할 일', short: '할 일', path: '/todos', icon: TaskAltOutlined }
+const todayTodos = { label: '오늘 To-do List', path: '/today-todos', icon: TodayOutlined, description: '오늘과 내일 마감인 할 일을 봐요' }
+const todos = { label: '일정 플래너', short: '플래너', path: '/todos', icon: TaskAltOutlined }
 const assignments = { label: '개발 과제', path: '/dev-assignments', icon: CodeRounded, description: '개발 과제의 범위와 마감일을 정해요' }
 const books = {
   label: '학습 목록',
@@ -41,13 +43,13 @@ const pomodoro = {
  */
 export const navGroups = [
   { title: '대시보드', items: [home] },
-  { title: '기록', items: [todos, assignments, books, studies, postings, jobs, pomodoro] },
+  { title: '기록', items: [todayTodos, todos, assignments, books, studies, postings, jobs, pomodoro] },
 ]
 
 export const navItems = navGroups.flatMap((group) => group.items)
 
 /** 모바일 하단 가운데 오디세이 버튼을 누르면 나오는 기능 목록 */
-export const exploreItems = [assignments, books, postings, pomodoro]
+export const exploreItems = [todayTodos, assignments, books, postings, pomodoro]
 
 export const mobileItems = [home, todos, { center: true, path: '#explore' }, studies, jobs]
 
