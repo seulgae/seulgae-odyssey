@@ -10,13 +10,13 @@ import { PRIORITY } from './todoMeta.js'
 /**
  * 할 일을 등록하거나 수정하는 양식.
  * @author seulgae
- * @version 1.0, 개별 삭제를 상세 화면으로 이동
+ * @version 1.0, 등록할 때 화면별 기본 마감일을 적용
  * @see TodoDetailDialog
  */
-export default function TodoFormDialog({ todo, onClose, onSave }) {
+export default function TodoFormDialog({ todo, onClose, onSave, defaultDueDate = '' }) {
   const [form, setForm] = useState({
     title: todo?.title ?? '',
-    dueDate: todo?.dueDate ?? '',
+    dueDate: todo ? todo.dueDate ?? '' : defaultDueDate,
     priority: todo?.priority ?? 'MEDIUM',
     memo: todo?.memo ?? '',
   })

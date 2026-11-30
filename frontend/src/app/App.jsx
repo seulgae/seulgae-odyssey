@@ -41,7 +41,8 @@ function AppRoutes() {
       <Routes>
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />
-          <Route path="todos" element={<TodosPage />} />
+          <Route path="today-todos" element={<TodosPage key="today" upcomingOnly />} />
+          <Route path="todos" element={<TodosPage key="planner" />} />
           <Route path="dev-assignments" element={<DevAssignmentsPage />} />
           <Route path="dev-assignments/:todoId" element={<DevAssignmentDetailPage />} />
           <Route path="books" element={<BooksPage />} />

@@ -11,7 +11,8 @@
 | 화면 | 경로 | 기능 |
 | --- | --- | --- |
 | 홈 | `/` | 할 일·학습·지원 현황 요약, 할 일과 채용 공고의 월간 마감 달력 |
-| 해야 할 일 | `/todos` | 마감일·중요도·메모 기록, 주간·월간 보기, 완료 체크, 상세 조회와 선택 삭제 |
+| 오늘 To-do List | `/today-todos` | 오늘과 내일 마감인 할 일, 완료 체크 |
+| 일정 플래너 | `/todos` | 마감일·중요도·메모 기록, 주간·월간 보기, 선택 삭제와 계획 달성 보상 |
 | 학습 목록 | `/books` | 문제집 등록과 구독, 문제집 풀이 |
 | 학습 진도 | `/studies` | 책·강의 진도 기록, 구독 문제집 연결, 페이지당 9건 표시 |
 | 채용 공고 | `/postings` | 공용 공고 등록, 검색·필터·정렬, 마감 확인, 지원 현황에 담기 |
@@ -49,6 +50,8 @@ Set-Location backend
 ```
 
 별도 개발 DB를 쓰는 환경에서는 [환경 변수 예시](backend/.env.example)를 참고해 실행 환경에 DB 변수를 설정하고, Spring 프로필을 `local`로 지정합니다. App 계정은 서비스 데이터를 읽고 쓰고, Migrator 계정은 Flyway에 사용합니다. 카카오 로그인을 확인하려면 예시 파일의 카카오 설정을 추가합니다. IntelliJ에서는 [개발 환경 실행 스크립트](deploy/dev-env-idea.bat)를 참고할 수 있습니다.
+
+Windows에서 IntelliJ가 `Command line is too long`을 표시하면 **Run → Edit Configurations → OdysseyApplication → Modify options → Shorten command line**에서 **`@argFiles (Java 9+)`**를 선택하고 다시 실행합니다. [IntelliJ 실행 설정 문서](https://www.jetbrains.com/help/idea/run-debug-configuration-spring-boot.html)
 
 ### 프런트엔드
 

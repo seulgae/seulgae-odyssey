@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import DeleteSweepOutlined from '@mui/icons-material/DeleteSweepOutlined'
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined'
+import TodayOutlined from '@mui/icons-material/TodayOutlined'
 import ChevronLeftRounded from '@mui/icons-material/ChevronLeftRounded'
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded'
 import Alert from '@mui/material/Alert'
@@ -14,7 +15,7 @@ import Tabs from '@mui/material/Tabs'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { createTodo, deleteSelectedTodos, deleteTodo, fetchTodos, setTodoCompleted, updateTodo } from '../api/odyssey.js'
 import EmptyState from '../components/common/EmptyState.jsx'
 import LoadState from '../components/common/LoadState.jsx'
@@ -62,10 +63,10 @@ function getPeriod(anchor, view, offset = 0) {
 /**
  * 할 일 목록과 상태 필터를 보여주고 상세 조회, 등록, 수정을 연결한다.
  * @author seulgae
- * @version 1.0, 마감일 기준 주간·월간 목록 추가
+ * @version 1.0, 오늘과 내일 마감 목록을 일정 플래너와 같은 할 일 데이터로 표시
  * @see TodoDetailDialog
  */
-export default function TodosPage() {
+export default function TodosPage({ upcomingOnly = false }) {
   const { requireLogin, openLogin } = useAuth()
   const navigate = useNavigate()
   const { data, error, loading, reload, isGuest } = useMemberData(fetchTodos, EMPTY_LIST)
@@ -80,9 +81,13 @@ export default function TodosPage() {
   const [developmentOpen, setDevelopmentOpen] = useState(false)
 
   const period = view === 'all' ? null : getPeriod(anchor, view)
+  const today = todayString()
+  const tomorrow = new Date(`${today}T00:00:00Z`)
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1)
+  const visiblePeriod = upcomingOnly ? { start: today, end: tomorrow.toISOString().slice(0, 10) } : period
   const regularTodos = (data ?? []).filter(({ developmentAssignment }) => !developmentAssignment)
-  const periodTodos = period
-    ? regularTodos.filter(({ dueDate }) => dueDate && dueDate >= period.start && dueDate <= period.end)
+  const periodTodos = visiblePeriod
+    ? regularTodos.filter(({ dueDate }) => dueDate && dueDate >= visiblePeriod.start && dueDate <= visiblePeriod.end)
     : regularTodos
   const todos = periodTodos.filter(FILTERS[filter].match)
   const selectedIds = selection ? regularTodos.filter(({ id }) => selection.has(id)).map(({ id }) => id) : []
@@ -194,20 +199,20 @@ export default function TodosPage() {
   return (
     <>
       <PageHeader
-        title="해야 할 일"
-        icon={TaskAltOutlined}
-        description="마감일이 가까운 순서로 정리했어요."
+        title={upcomingOnly ? '오늘 To-do List' : '일정 플래너'}
+        icon={upcomingOnly ? TodayOutlined : TaskAltOutlined}
+        description={upcomingOnly ? '오늘과 내일 마감인 할 일을 보여줘요.' : '마감일이 가까운 순서로 정리했어요.'}
         addLabel="할 일 추가"
         onAdd={() => requireLogin() && setEditing({})}
-        extraAction={
+        extraAction={upcomingOnly ? <Button component={Link} to="/todos" variant="outlined">일정 플래너</Button> : (
           <Button variant="outlined" onClick={() => requireLogin() && setDevelopmentOpen(true)}>
             개발 과제 추가
           </Button>
-        }
+        )}
       />
       {developmentOpen && <DevAssignmentDialog onClose={() => setDevelopmentOpen(false)} onDone={() => navigate('/dev-assignments')} />}
 
-      <Card sx={{ mb: 1.5, p: 1 }}>
+      {!upcomingOnly && <Card sx={{ mb: 1.5, p: 1 }}>
         <Stack direction={{ xs: 'column', sm: 'row' }} gap={1} alignItems={{ xs: 'stretch', sm: 'center' }}
           justifyContent="space-between">
           <ToggleButtonGroup size="small" exclusive value={view} aria-label="할 일 보기" disabled={deleting}
@@ -239,7 +244,7 @@ export default function TodosPage() {
             </Stack>
           )}
         </Stack>
-      </Card>
+      </Card>}
 
       <Card sx={{ mb: 1.5, p: 0.75 }}>
         <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 0.5 }}>
@@ -304,10 +309,11 @@ export default function TodosPage() {
             <EmptyState
               icon={TaskAltOutlined}
               title={isGuest ? '로그인하면 내 할 일을 기록할 수 있어요'
-                : period ? '이 기간에 해당하는 할 일이 없어요' : filter === 'done' ? '완료한 할 일이 없어요' : '할 일이 없어요'}
+                : upcomingOnly ? '오늘과 내일 마감인 할 일이 없어요'
+                  : period ? '이 기간에 해당하는 할 일이 없어요' : filter === 'done' ? '완료한 할 일이 없어요' : '할 일이 없어요'}
               description={isGuest ? undefined : period
                 ? '주간·월간 보기에는 마감일이 있는 할 일이 표시돼요.'
-                : filter === 'done' ? undefined : '위의 할 일 추가 버튼으로 첫 항목을 등록해 보세요.'}
+                : upcomingOnly || filter === 'done' ? undefined : '위의 할 일 추가 버튼으로 첫 항목을 등록해 보세요.'}
               action={isGuest ? <Button variant="contained" onClick={openLogin}>로그인하고 시작하기</Button> : null}
             />
           ) : (
@@ -334,11 +340,12 @@ export default function TodosPage() {
         />
       )}
 
-      <FoodRewardCard todos={data} />
+      {!upcomingOnly && <FoodRewardCard todos={data} />}
 
       {editing && (
         <TodoFormDialog
           todo={editing.id ? editing : null}
+          defaultDueDate={upcomingOnly ? today : ''}
           onClose={() => setEditing(null)}
           onSave={save}
         />
