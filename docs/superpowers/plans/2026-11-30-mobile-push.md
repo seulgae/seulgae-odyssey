@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - 패키지 `com.seulgae.odyssey.{notification,push}.{controller,dto,entity,repository,service,service.impl}` (+ `push.kafka`, `push.fcm`), DTO record `*DTO`, Javadoc 규칙, `gradlew javadoc` 통과.
-- V10 하나(`V10__create_notification_push.sql`), 테이블·제약 `tb_odsy_*`, `fk/ux/ix/ck_odsy_*`, 한국어 COMMENT.
+- V10 하나(`V15__create_notification_push.sql`), 테이블·제약 `tb_odsy_*`, `fk/ux/ix/ck_odsy_*`, 한국어 COMMENT.
 - 시간대 Asia/Seoul. 요약 보충 발송 마감 22:00, 스케줄 간격 10분, Outbox 폴링 5초·배치 50·최대 10회·backoff 30초×2^n(최대 1시간)·PUBLISHED 7일 후 삭제.
 - 토픽 `notification.push.requested`, `notification.push.dlt`, 그룹 `odyssey-push`, 키 memberId, 소비자 재시도 3회(1s→2s→4s).
 - 기능 스위치 기본값 false: `odyssey.push.kafka.enabled`, `odyssey.notification.scheduler.enabled`; FCM은 `odyssey.push.fcm.credentials-file`이 있을 때만.
