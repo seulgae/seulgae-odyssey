@@ -174,7 +174,7 @@ export default function MemoDrawer({ bookId, chapter, question, onClearQuestion,
         paper: {
           sx: mobile
             ? { height: '85dvh', borderTopLeftRadius: 16, borderTopRightRadius: 16 }
-            : { width: 420, maxWidth: '100vw' },
+            : { width: 480, maxWidth: '100vw' },
         },
       }}
     >
