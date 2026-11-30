@@ -176,14 +176,11 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          for script in deploy/ubuntu/*.sh; do bash -n "$script"; done
           for script in deploy/prd/*.sh; do bash -n "$script"; done
           for command in '' 'id' 'deploy 0 xyz' 'deploy 1 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa baseline'; do
             if SSH_ORIGINAL_COMMAND="$command" bash deploy/prd/ssh-deploy-gateway.sh; then exit 1; fi
           done
           export BACKEND_IMAGE=odyssey-backend:ci FRONTEND_IMAGE=odyssey-frontend:ci
-          export ODYSSEY_DB_ENV="$PWD/deploy/ubuntu/odyssey.env.example"
-          docker compose -f deploy/ubuntu/compose.images.yml config --quiet
           MIGRATION_IMAGE=odyssey-migration:ci docker compose --profile migration -f deploy/prd/compose.yaml config --quiet
 
   publish:
