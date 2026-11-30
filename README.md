@@ -51,6 +51,8 @@ Set-Location backend
 
 별도 개발 DB를 쓰는 환경에서는 [환경 변수 예시](backend/.env.example)를 참고해 실행 환경에 DB 변수를 설정하고, Spring 프로필을 `local`로 지정합니다. App 계정은 서비스 데이터를 읽고 쓰고, Migrator 계정은 Flyway에 사용합니다. 카카오 로그인을 확인하려면 예시 파일의 카카오 설정을 추가합니다. IntelliJ에서는 [개발 환경 실행 스크립트](deploy/dev-env-idea.bat)를 참고할 수 있습니다.
 
+Windows에서 IntelliJ가 `Command line is too long`을 표시하면 **Run → Edit Configurations → OdysseyApplication → Modify options → Shorten command line**에서 **`@argFiles (Java 9+)`**를 선택하고 다시 실행합니다. [IntelliJ 실행 설정 문서](https://www.jetbrains.com/help/idea/run-debug-configuration-spring-boot.html)
+
 ### 프런트엔드
 
 별도 터미널을 저장소 루트에서 엽니다.
