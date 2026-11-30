@@ -110,18 +110,18 @@ export async function disablePushOnThisDevice() {
 }
 
 /**
- * 앱을 열 때: 권한이 있고 이전에 등록했으면 토큰을 다시 받아 바뀌었으면 갱신한다.
+ * 로그인할 때: 권한이 있고 이 기기를 등록했던 적이 있으면 토큰을 다시 받아 **지금 로그인한 계정으로** 다시 등록한다.
+ * 토큰이 같아도 등록한다. (세션 만료 뒤 다른 계정이 같은 기기로 로그인하면 소유를 옮겨야 하므로)
  */
 export async function refreshPushToken() {
   if (!storedToken() || permissionState() !== 'granted' || !(await pushSupported())) return
   try {
     const token = await currentToken()
-    if (token && token !== storedToken()) {
-      await registerPushDevice({ token, platform: platformName(), userAgent: navigator.userAgent.slice(0, 300) })
-      localStorage.setItem(TOKEN_KEY, token)
-    }
+    if (!token) return
+    await registerPushDevice({ token, platform: platformName(), userAgent: navigator.userAgent.slice(0, 300) })
+    localStorage.setItem(TOKEN_KEY, token)
   } catch {
-    // 네트워크 오류 등은 다음에 다시 시도
+    // 네트워크 오류 등은 다음 로그인 때 다시 시도
   }
 }
 

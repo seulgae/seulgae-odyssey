@@ -19,6 +19,7 @@ import com.seulgae.odyssey.notification.service.NotificationService;
 import com.seulgae.odyssey.push.dto.PushRequestedEventDTO;
 import com.seulgae.odyssey.push.entity.OutboxEvent;
 import com.seulgae.odyssey.push.repository.OutboxEventRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -45,13 +46,17 @@ public class NotificationServiceImpl implements NotificationService {
     private final NotificationSettingRepository settingRepository;
     private final OutboxEventRepository outboxRepository;
     private final JsonMapper json = JsonMapper.builder().build();
+    private final boolean outboxEnabled;
 
     public NotificationServiceImpl(NotificationRepository notificationRepository,
                                    NotificationSettingRepository settingRepository,
-                                   OutboxEventRepository outboxRepository) {
+                                   OutboxEventRepository outboxRepository,
+                                   @Value("${odyssey.push.outbox.enabled:${odyssey.push.kafka.enabled:false}}")
+                                   boolean outboxEnabled) {
         this.notificationRepository = notificationRepository;
         this.settingRepository = settingRepository;
         this.outboxRepository = outboxRepository;
+        this.outboxEnabled = outboxEnabled;
     }
 
     @Override
@@ -66,7 +71,8 @@ public class NotificationServiceImpl implements NotificationService {
         }
         Notification saved = notificationRepository.save(new Notification(memberId, type, dedupKey, title, body,
                 linkPath));
-        if (setting(memberId).isPushEnabled()) {
+        // Kafka 가 꺼져 있으면 쌓지 않는다 (나중에 켰을 때 오래된 푸시가 한꺼번에 가지 않도록)
+        if (outboxEnabled && setting(memberId).isPushEnabled()) {
             OffsetDateTime now = OffsetDateTime.now(KOREA);
             PushRequestedEventDTO event = new PushRequestedEventDTO(UUID.randomUUID(), PushRequestedEventDTO.VERSION,
                     PushRequestedEventDTO.EVENT_TYPE, saved.getId(), memberId, type.name(), now);

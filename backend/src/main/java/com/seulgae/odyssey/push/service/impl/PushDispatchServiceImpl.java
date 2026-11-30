@@ -33,6 +33,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class PushDispatchServiceImpl implements PushDispatchService {
 
     private static final Logger log = LoggerFactory.getLogger(PushDispatchServiceImpl.class);
+    private static final ZoneId KOREA = ZoneId.of("Asia/Seoul");
+    /** 아침 요약이 아닌 알림의 푸시 유효 시간 */
+    private static final java.time.Duration MAX_AGE = java.time.Duration.ofHours(6);
 
     private final NotificationRepository notificationRepository;
     private final NotificationSettingRepository settingRepository;
@@ -58,6 +61,10 @@ public class PushDispatchServiceImpl implements PushDispatchService {
         if (n == null) {
             return DispatchOutcome.SKIPPED;
         }
+        if (isStale(n, java.time.OffsetDateTime.now(KOREA))) {
+            log.info("알림 {} 은 오래돼 푸시하지 않습니다.", notificationId);
+            return DispatchOutcome.SKIPPED;
+        }
         boolean pushEnabled = settingRepository.findById(n.getMemberId())
                 .map(NotificationSetting::isPushEnabled).orElse(true);
         if (!pushEnabled) {
@@ -72,7 +79,7 @@ public class PushDispatchServiceImpl implements PushDispatchService {
             return DispatchOutcome.SKIPPED;
         }
         PushMessage message = new PushMessage(n.getId(), n.getTitle(), n.getBody(), n.getLinkPath(),
-                n.getCreatedAt() == null ? java.time.OffsetDateTime.now(ZoneId.of("Asia/Seoul")) : n.getCreatedAt());
+                n.getCreatedAt() == null ? java.time.OffsetDateTime.now(KOREA) : n.getCreatedAt());
         boolean retry = false;
         for (PushDevice device : devices) {
             PushDelivery delivery = deliveryRepository.findByNotificationIdAndPushDeviceId(n.getId(), device.getId())
@@ -96,6 +103,24 @@ public class PushDispatchServiceImpl implements PushDispatchService {
             deliveryRepository.save(delivery);
         }
         return retry ? DispatchOutcome.RETRY : DispatchOutcome.COMPLETED;
+    }
+
+    /**
+     * 늦게 처리된(서버 중단·장애 뒤) 알림은 보내지 않는다.
+     * 아침 요약은 만든 날(한국 시간)에만, 그 밖의 알림은 6시간 안에만 푸시한다. (벨 목록에는 그대로 남는다)
+     *
+     * @param n (Notification) 알림
+     * @param now (java.time.OffsetDateTime) 지금
+     * @return 보내지 않아야 하면 true
+     */
+    static boolean isStale(Notification n, java.time.OffsetDateTime now) {
+        if (n.getCreatedAt() == null) {
+            return false;
+        }
+        if (n.getType() == com.seulgae.odyssey.notification.entity.NotificationType.DAILY_SUMMARY) {
+            return !n.getCreatedAt().atZoneSameInstant(KOREA).toLocalDate().equals(now.atZoneSameInstant(KOREA).toLocalDate());
+        }
+        return n.getCreatedAt().plus(MAX_AGE).isBefore(now);
     }
 
     // 발송기가 예상 못 한 예외를 던져도 일시 오류로 보고 다음 기기를 계속 처리한다

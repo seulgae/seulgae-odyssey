@@ -19,7 +19,8 @@ public record NotificationSettingDTO(
         @NotNull(message = "푸시 사용 여부가 필요합니다.") Boolean pushEnabled,
         @NotNull(message = "아침 요약 사용 여부가 필요합니다.") Boolean dailySummaryEnabled,
         @NotBlank(message = "아침 요약 시각이 필요합니다.")
-        @Pattern(regexp = "([01]\\d|2[0-3]):[0-5]\\d", message = "시각은 HH:mm 형식이어야 합니다.")
+        @Pattern(regexp = "([01]\\d|2[01]):[0-5]\\d",
+                message = "아침 요약 시각은 00:00~21:59 사이여야 합니다. (22시 이후에는 보내지 않음)")
         String dailySummaryTime) {
 
     /**

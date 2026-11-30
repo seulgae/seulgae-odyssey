@@ -141,8 +141,8 @@ export default function NotificationSettingsDialog({ onClose }) {
                 value={settings.dailySummaryTime}
                 disabled={busy || !settings.dailySummaryEnabled}
                 onChange={(e) => e.target.value && save({ ...settings, dailySummaryTime: e.target.value })}
-                slotProps={{ inputLabel: { shrink: true }, htmlInput: { step: 600 } }}
-                helperText="오늘 마감 할 일·기한 지난 할 일·마감 임박 지원을 한 번에 알려 줘요. 알릴 것이 없는 날은 보내지 않아요."
+                slotProps={{ inputLabel: { shrink: true }, htmlInput: { step: 600, max: '21:59' } }}
+                helperText="00:00~21:59 사이. 오늘 마감 할 일·기한 지난 할 일·마감 임박 지원을 한 번에 알려 줘요. 알릴 것이 없는 날은 보내지 않아요."
               />
             </Stack>
           )}
@@ -163,6 +163,9 @@ export default function NotificationSettingsDialog({ onClose }) {
             </Stack>
             {server && !server.web && (
               <Alert severity="warning">서버에 Firebase 웹 설정이 없어 이 기기를 등록할 수 없어요.</Alert>
+            )}
+            {server && server.fcmAvailable && !server.kafkaEnabled && (
+              <Alert severity="warning">서버의 푸시 발송(Kafka)이 아직 켜지지 않아 푸시가 가지 않아요. (벨 알림은 정상)</Alert>
             )}
             {server && !server.fcmAvailable && (
               <Alert severity="warning">서버에 Firebase 설정이 아직 없어 푸시가 발송되지 않아요. (벨 알림은 정상)</Alert>

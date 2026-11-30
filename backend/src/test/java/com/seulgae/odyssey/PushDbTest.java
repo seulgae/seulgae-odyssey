@@ -117,6 +117,14 @@ class PushDbTest extends DbTestBase {
                 "{\"token\":\"" + token + "\",\"platform\":\"android\"}")).hasStatus(204);
     }
 
+    // 개발 DB 에 남아 있는 다른 PENDING 이벤트가 먼저 처리되지 않게 미룬다 (테스트 트랜잭션이라 롤백됨)
+    private void onlyMineDue(LoginMember me) {
+        count("SELECT 1");
+        jdbc.update("UPDATE tb_odsy_outbox_event SET next_retry_at = now() + interval '1 day' "
+                + "WHERE status = 'PENDING' AND message_key <> ?", String.valueOf(me.memberId()));
+        entityManager.clear();
+    }
+
     private long notify(LoginMember me, String key) {
         return notificationService.create(me.memberId(), NotificationType.TEST, key, "제목", "내용", "/todos")
                 .orElseThrow().id();
@@ -206,6 +214,7 @@ class PushDbTest extends DbTestBase {
     void brokerFailureKeepsPendingWithBackoff() {
         LoginMember me = signup("push_c1");
         notify(me, "K5");
+        onlyMineDue(me);
         outboxSender.fail = true;
 
         publisher.publishDue(OffsetDateTime.now());
@@ -219,9 +228,44 @@ class PushDbTest extends DbTestBase {
     }
 
     @Test
+    void brokerFailureStopsBatch() {
+        LoginMember me = signup("push_c3");
+        notify(me, "K7");
+        notify(me, "K8");
+        onlyMineDue(me);
+        outboxSender.fail = true;
+
+        publisher.publishDue(OffsetDateTime.now());
+
+        List<OutboxEvent> mine = outboxRepository.findAll().stream()
+                .filter(e -> e.getMessageKey().equals(String.valueOf(me.memberId()))).toList();
+        assertThat(mine).hasSize(2);
+        assertThat(mine.stream().mapToInt(OutboxEvent::getRetryCount).sum())
+                .as("첫 실패에서 멈추므로 시도는 한 번").isEqualTo(1);
+    }
+
+    @Test
+    void staleNotificationIsNotPushed() {
+        LoginMember me = signup("push_c4");
+        register(me, "tok-c4");
+        long summary = notificationService.create(me.memberId(), NotificationType.DAILY_SUMMARY, "DAILY_SUMMARY:old",
+                "요약", "내용", "/todos").orElseThrow().id();
+        long test = notify(me, "K9");
+        count("SELECT 1");
+        jdbc.update("UPDATE tb_odsy_notification SET created_at = now() - interval '2 days' WHERE notification_id = ?", summary);
+        jdbc.update("UPDATE tb_odsy_notification SET created_at = now() - interval '7 hours' WHERE notification_id = ?", test);
+        entityManager.clear();
+
+        assertThat(dispatchService.dispatch(summary)).isEqualTo(DispatchOutcome.SKIPPED);
+        assertThat(dispatchService.dispatch(test)).isEqualTo(DispatchOutcome.SKIPPED);
+        assertThat(sender.calls).isEmpty();
+    }
+
+    @Test
     void publishMarksPublished() {
         LoginMember me = signup("push_c2");
         notify(me, "K6");
+        onlyMineDue(me);
 
         publisher.publishDue(OffsetDateTime.now());
 

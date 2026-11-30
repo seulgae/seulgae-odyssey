@@ -16,6 +16,11 @@ spring:
       # 로그인 세션을 DB 에 저장한다. (배포·재시작 후에도 로그인 유지) 테이블은 Flyway V5 가 만든다.
       table-name: tb_odsy_session
       initialize-schema: never
+  task:
+    scheduling:
+      # 아침 요약과 Outbox 발행이 서로 막지 않게
+      pool:
+        size: 2
   kafka:
     # 주소·보안 설정은 운영 프로파일에서 넣는다. (Kafka 가 꺼져 있으면 연결하지 않는다)
     producer:
@@ -23,6 +28,8 @@ spring:
       properties:
         enable.idempotence: true
         delivery.timeout.ms: 10000
+        # 브로커가 없을 때 send() 가 오래 멈추지 않게 (기본 60초)
+        max.block.ms: 5000
         request.timeout.ms: 5000
     consumer:
       auto-offset-reset: earliest

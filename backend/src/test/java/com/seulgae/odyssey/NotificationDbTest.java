@@ -84,6 +84,16 @@ class NotificationDbTest extends DbTestBase {
     }
 
     @Test
+    void summaryTimeAfterCutoffRejected() {
+        LoginMember me = signup("noti_a4");
+
+        assertThat(send("PUT", "/api/v1/notification-settings", me,
+                "{\"pushEnabled\":true,\"dailySummaryEnabled\":true,\"dailySummaryTime\":\"22:30\"}")).hasStatus(400);
+        assertThat(send("PUT", "/api/v1/notification-settings", me,
+                "{\"pushEnabled\":true,\"dailySummaryEnabled\":true,\"dailySummaryTime\":\"21:50\"}")).hasStatusOk();
+    }
+
+    @Test
     void dailySummaryCountsAndSkipsEmpty() {
         LoginMember busy = signup("noti_b1");
         LoginMember idle = signup("noti_b2");

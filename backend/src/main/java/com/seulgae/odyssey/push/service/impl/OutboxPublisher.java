@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Polling Publisher: 발행할 차례인 Outbox 이벤트를 읽어 브로커로 보내고 상태를 바꾼다.
  * 브로커 응답을 받은 뒤에만 PUBLISHED 로 바꾸므로, 장애 중에는 PENDING 으로 남아 있다가 나중에 다시 보낸다.
- * 보내는 쪽(OutboxSender)이 없으면(Kafka 꺼짐) 아무것도 하지 않는다.
+ * 보내는 쪽(OutboxSender)이 없으면(Kafka 꺼짐) 아무것도 하지 않는다. 한 건이라도 실패하면 이번 주기는 멈춘다.
  *
  * @author seulgae
  * @version 1.0, 모바일 푸시 알림
@@ -67,6 +67,8 @@ public class OutboxPublisher {
                 if (event.getStatus() == OutboxStatus.FAILED) {
                     log.warn("Outbox 이벤트 {} 발행을 {}회 실패해 중단합니다.", event.getEventId(), event.getRetryCount());
                 }
+                // 브로커 장애일 가능성이 크므로 남은 이벤트는 다음 주기로 미룬다 (스케줄러·DB 연결을 오래 잡지 않게)
+                break;
             }
         }
         return published;
