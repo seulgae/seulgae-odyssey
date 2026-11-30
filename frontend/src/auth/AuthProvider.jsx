@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { UNAUTHORIZED_EVENT } from '../api/client.js'
 import * as api from '../api/odyssey.js'
 import { kakaoRedirectNotice } from '../features/auth/kakaoLogin.js'
+import { disablePushOnThisDevice, refreshPushToken } from '../features/notification/pushClient.js'
 import { AuthContext } from './authContext.js'
 
 async function loadSession() {
@@ -62,6 +63,8 @@ export default function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     try {
+      // 로그아웃 전에 이 기기의 푸시 등록을 해제한다 (다른 계정 알림이 오지 않도록)
+      await disablePushOnThisDevice()
       await api.logout()
     } finally {
       setSession({ status: 'guest', member: null })
@@ -75,6 +78,11 @@ export default function AuthProvider({ children }) {
   }, [])
 
   const isMember = session.status === 'member'
+
+  // 로그인 상태가 되면, 이전에 이 기기를 푸시에 등록했던 경우 바뀐 토큰을 갱신한다
+  useEffect(() => {
+    if (isMember) refreshPushToken()
+  }, [isMember])
 
   /** 로그인한 상태면 true. 아니면 로그인 팝업을 열고 false (동작을 멈추게 한다). */
   const requireLogin = useCallback(() => {

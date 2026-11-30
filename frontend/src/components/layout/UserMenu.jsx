@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import ExpandMoreRounded from '@mui/icons-material/ExpandMoreRounded'
 import LogoutOutlined from '@mui/icons-material/LogoutOutlined'
+import NotificationsActiveOutlined from '@mui/icons-material/NotificationsActiveOutlined'
 import PersonOutlineRounded from '@mui/icons-material/PersonOutlineRounded'
 import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
@@ -13,6 +14,7 @@ import Typography from '@mui/material/Typography'
 import { alpha } from '@mui/material/styles'
 import { tokens } from '../../app/theme.js'
 import { useAuth } from '../../auth/authContext.js'
+import NotificationSettingsDialog from '../../features/notification/NotificationSettingsDialog.jsx'
 
 /**
  * 상단 왼쪽에서 비회원에게 로그인, 회원에게 프로필과 계정 메뉴를 제공한다.
@@ -23,6 +25,7 @@ import { useAuth } from '../../auth/authContext.js'
 export default function UserMenu() {
   const { member, logout, isMember, openLogin } = useAuth()
   const [anchor, setAnchor] = useState(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const initial = member?.nickname?.slice(0, 1) ?? '?'
 
   /**
@@ -86,6 +89,17 @@ export default function UserMenu() {
         <MenuItem
           onClick={() => {
             setAnchor(null)
+            setSettingsOpen(true)
+          }}
+        >
+          <ListItemIcon>
+            <NotificationsActiveOutlined fontSize="small" />
+          </ListItemIcon>
+          알림 설정
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            setAnchor(null)
             logout()
           }}
         >
@@ -95,6 +109,7 @@ export default function UserMenu() {
           로그아웃
         </MenuItem>
       </Menu>
+      {settingsOpen && <NotificationSettingsDialog onClose={() => setSettingsOpen(false)} />}
     </>
   )
 }

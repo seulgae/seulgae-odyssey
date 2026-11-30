@@ -28,7 +28,8 @@ import tools.jackson.databind.json.JsonMapper;
  * @see BookFlowDbTest
  */
 @Tag("db")
-@SpringBootTest
+// 다른 DB 테스트는 Outbox 저장까지 확인하므로 켠다 (실제 Kafka 연결은 하지 않음)
+@SpringBootTest(properties = "odyssey.push.outbox.enabled=true")
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
 @Transactional
