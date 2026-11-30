@@ -63,7 +63,7 @@ function getPeriod(anchor, view, offset = 0) {
 /**
  * 할 일 목록과 상태 필터를 보여주고 상세 조회, 등록, 수정을 연결한다.
  * @author seulgae
- * @version 1.1, 오늘 To-do List 는 오늘 마감인 할 일만 표시
+ * @version 1.2, 오늘 To-do List 는 오늘 마감 + 마감 지난 미완료 할 일 표시
  * @see TodoDetailDialog
  */
 export default function TodosPage({ upcomingOnly = false }) {
@@ -82,12 +82,13 @@ export default function TodosPage({ upcomingOnly = false }) {
 
   const period = view === 'all' ? null : getPeriod(anchor, view)
   const today = todayString()
-  // 오늘 To-do List 는 마감일이 오늘인 할 일만 보여 준다
-  const visiblePeriod = upcomingOnly ? { start: today, end: today } : period
   const regularTodos = (data ?? []).filter(({ developmentAssignment }) => !developmentAssignment)
-  const periodTodos = visiblePeriod
-    ? regularTodos.filter(({ dueDate }) => dueDate && dueDate >= visiblePeriod.start && dueDate <= visiblePeriod.end)
-    : regularTodos
+  // 오늘 To-do List: 오늘 마감인 할 일 + 마감이 지났는데 아직 끝내지 못한 할 일
+  const periodTodos = upcomingOnly
+    ? regularTodos.filter(({ dueDate, completed }) => dueDate && (dueDate === today || (dueDate < today && !completed)))
+    : period
+      ? regularTodos.filter(({ dueDate }) => dueDate && dueDate >= period.start && dueDate <= period.end)
+      : regularTodos
   const todos = periodTodos.filter(FILTERS[filter].match)
   const selectedIds = selection ? regularTodos.filter(({ id }) => selection.has(id)).map(({ id }) => id) : []
   const allVisibleSelected = todos.length > 0 && todos.every(({ id }) => selection?.has(id))
@@ -200,7 +201,7 @@ export default function TodosPage({ upcomingOnly = false }) {
       <PageHeader
         title={upcomingOnly ? '오늘 To-do List' : '일정 플래너'}
         icon={upcomingOnly ? TodayOutlined : TaskAltOutlined}
-        description={upcomingOnly ? '오늘 해야 할 일만 보여줘요.' : '마감일이 가까운 순서로 정리했어요.'}
+        description={upcomingOnly ? '오늘 마감인 할 일과 아직 못 끝낸 지난 할 일을 보여줘요.' : '마감일이 가까운 순서로 정리했어요.'}
         addLabel="할 일 추가"
         onAdd={() => requireLogin() && setEditing({})}
         extraAction={upcomingOnly ? <Button component={Link} to="/todos" variant="outlined">일정 플래너</Button> : (
