@@ -17,6 +17,10 @@ export const updateTodo = (id, form) => apiPut(`/api/v1/todos/${id}`, form)
 export const setTodoCompleted = (id, completed) => apiPatch(`/api/v1/todos/${id}/completed`, { completed })
 export const deleteTodo = (id) => apiDelete(`/api/v1/todos/${id}`)
 export const deleteSelectedTodos = (ids) => apiPost('/api/v1/todos/bulk-delete', { ids })
+export const holdTodo = (id, held, reason) => apiPatch(`/api/v1/todos/${id}/hold`, { held, reason: reason ?? null })
+export const saveCompletionNote = (id, note) => apiPut(`/api/v1/todos/${id}/completion-note`, { note })
+export const fetchTodoFeedbackPrompt = () => apiGet('/api/v1/todos/feedback-prompt')
+export const applyTodoFeedback = (rawText) => apiPost('/api/v1/todos/feedback', { rawText })
 
 // 학습 진도
 export const fetchStudies = () => apiGet('/api/v1/studies')

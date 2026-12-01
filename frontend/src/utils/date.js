@@ -31,3 +31,22 @@ export function formatDate(value) {
   if (!value) return ''
   return toDate(value).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })
 }
+
+/** 서버 시각(ISO)을 이 기기 시간대의 'YYYY-MM-DD' 로 */
+export function localDateOf(isoDateTime) {
+  if (!isoDateTime) return null
+  const date = new Date(isoDateTime)
+  const offset = date.getTimezoneOffset() * 60000
+  return new Date(date.getTime() - offset).toISOString().slice(0, 10)
+}
+
+/** 완료 시각 표시: '오늘 14:05', '어제 09:30', '11월 26일 (목) 14:05' */
+export function formatDoneAt(isoDateTime) {
+  if (!isoDateTime) return ''
+  const day = localDateOf(isoDateTime)
+  const time = new Date(isoDateTime).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false })
+  const diff = daysFromToday(day)
+  if (diff === 0) return `오늘 ${time}`
+  if (diff === -1) return `어제 ${time}`
+  return `${formatDate(day)} ${time}`
+}

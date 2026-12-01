@@ -16,6 +16,7 @@ import com.seulgae.odyssey.member.service.KakaoLoginService;
 import com.seulgae.odyssey.todo.controller.TodoController;
 import com.seulgae.odyssey.todo.dto.TodoViewDTO;
 import com.seulgae.odyssey.todo.entity.TodoPriority;
+import com.seulgae.odyssey.todo.service.TodoFeedbackService;
 import com.seulgae.odyssey.todo.service.TodoService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,6 +57,9 @@ class SecurityConfigTest {
     @MockitoBean
     private TodoService todoService;
 
+    @MockitoBean
+    private TodoFeedbackService todoFeedbackService;
+
     @Test
     void apiRequiresLogin() {
         assertThat(mvc.get().uri("/api/v1/todos")).hasStatus(401);
@@ -95,7 +99,7 @@ class SecurityConfigTest {
     @Test
     void writeWithCsrfTokenSucceedsForLoginMember() {
         given(todoService.create(eq(1L), any())).willReturn(new TodoViewDTO(10L, "운동", null, null,
-                TodoPriority.MEDIUM, false, null, OffsetDateTime.now(), null, false));
+                TodoPriority.MEDIUM, false, null, OffsetDateTime.now(), null, false, false, null, null, null, null));
 
         assertThat(mvc.post().uri("/api/v1/todos").with(user(ME)).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"운동\"}"))
