@@ -6,6 +6,7 @@ import SettingsOutlined from '@mui/icons-material/SettingsOutlined'
 import { Alert, Box, Button, Card, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, LinearProgress, Stack, TextField, Typography } from '@mui/material'
 import { apiGet, apiPost, apiPut } from '../../api/client.js'
 import useMemberData from '../../hooks/useMemberData.js'
+import { todayString } from '../../utils/date.js'
 
 const amountLabel = (amount) => `${amount.toLocaleString('ko-KR')}원`
 
@@ -23,13 +24,14 @@ function shiftMonth(month, offset) {
 /**
  * 월간 완료 실적과 계획 달성 보상, 사용 내역을 보여준다.
  * @author seulgae
- * @version 1.0, 보상 적립 완료 건수와 금액 설정
+ * @version 1.1, 기존 사용 금액의 사용한 날 기록·빨간색 표시
  * @see "TodosPage"
  */
 export default function FoodRewardCard({ todos }) {
   const [month, setMonth] = useState('')
   const [amount, setAmount] = useState('')
   const [foodAmount, setFoodAmount] = useState('')
+  const [foodDate, setFoodDate] = useState('')
   const [editingBudget, setEditingBudget] = useState(false)
   const [busy, setBusy] = useState(false)
   const [submitError, setSubmitError] = useState('')
@@ -61,7 +63,7 @@ export default function FoodRewardCard({ todos }) {
     setSubmitError('')
     try {
       if (existing) {
-        await apiPut(`/api/v1/rewards/food-budget?month=${data.month}`, { amount: Number(foodAmount) })
+        await apiPut(`/api/v1/rewards/food-budget?month=${data.month}`, { amount: Number(foodAmount), spentOn: foodDate || null })
         setEditingBudget(false)
       } else {
         await apiPost('/api/v1/rewards/spend', { amount: Number(amount) })
@@ -104,7 +106,11 @@ export default function FoodRewardCard({ todos }) {
   const changingMonth = loading || Boolean(month && month !== data.month)
   const partial = data.completed % data.completionsPerReward
   const canSpend = /^\d+$/.test(amount) && Number(amount) > 0 && Number(amount) <= data.available
+  const today = todayString()
+  const monthEnd = shiftMonth(data.month, 1) + '-01' > today ? today
+    : new Date(Date.UTC(Number(data.month.slice(0, 4)), Number(data.month.slice(5, 7)), 0)).toISOString().slice(0, 10)
   const canSaveBudget = /^\d+$/.test(foodAmount) && Number(foodAmount) <= data.monthlyLimit - data.spent
+    && (!foodDate || (foodDate.slice(0, 7) === data.month && foodDate <= today))
   const canSaveSettings = settings
     && /^\d+$/.test(settings.completions) && Number(settings.completions) >= 1 && Number(settings.completions) <= 100
     && /^\d+$/.test(settings.amount) && Number(settings.amount) >= 1 && Number(settings.amount) <= data.monthlyLimit
@@ -181,6 +187,10 @@ export default function FoodRewardCard({ todos }) {
               helperText="이미 기록한 결제액을 제외한 이달 사용 금액의 합계예요."
               onChange={(event) => setFoodAmount(event.target.value)}
               slotProps={{ htmlInput: { min: 0, max: data.monthlyLimit - data.spent, step: 1, inputMode: 'numeric' } }} />
+            <TextField type="date" label="사용한 날" value={foodDate}
+              onChange={(event) => setFoodDate(event.target.value)}
+              helperText="이달 사용 기록에 이 날짜로 빨간색 표시돼요."
+              slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: `${data.month}-01`, max: monthEnd } }} />
             <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
               <Button disabled={busy || changingMonth} onClick={() => setFoodAmount(String(data.monthlyLimit - data.spent))}>
                 한도 모두 사용
@@ -192,6 +202,7 @@ export default function FoodRewardCard({ todos }) {
         ) : (
           <Button sx={{ alignSelf: 'flex-start' }} disabled={busy || changingMonth} onClick={() => {
             setFoodAmount(String(data.previousSpend))
+            setFoodDate(data.previousSpendOn ?? monthEnd)
             setEditingBudget(true)
           }}>기존 사용 금액 기록</Button>
         )}
@@ -199,12 +210,21 @@ export default function FoodRewardCard({ todos }) {
         {data.entries.length > 0 && (
           <Box>
             <Typography component="h3" fontWeight={700}>이달 사용 기록</Typography>
-            {data.entries.map((entry) => (
-              <Stack key={entry.id} direction="row" sx={{ justifyContent: 'space-between', py: 0.5 }}>
-                <Typography variant="body2">{entry.date}</Typography>
-                <Typography variant="body2">{amountLabel(entry.amount)}</Typography>
-              </Stack>
-            ))}
+            {data.entries.map((entry) => {
+              // 기존 사용 금액(미리 쓴 돈)은 빨간색으로 구분한다
+              const previous = entry.kind === 'PREVIOUS'
+              const color = previous ? 'error.main' : 'text.primary'
+              return (
+                <Stack key={entry.id} direction="row" sx={{ justifyContent: 'space-between', py: 0.5, gap: 1 }}>
+                  <Typography variant="body2" color={color}>
+                    {entry.date ?? '날짜 미기록'}{previous && ' · 기존 사용'}
+                  </Typography>
+                  <Typography variant="body2" color={color} fontWeight={previous ? 700 : 400}>
+                    {amountLabel(entry.amount)}
+                  </Typography>
+                </Stack>
+              )
+            })}
           </Box>
         )}
       </Stack>

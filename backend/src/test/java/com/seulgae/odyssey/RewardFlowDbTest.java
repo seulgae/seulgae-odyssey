@@ -69,4 +69,36 @@ class RewardFlowDbTest extends DbTestBase {
         assertThat(json(get(base, member)).get("earned").asInt()).isEqualTo(21000);
         assertThat(json(get(base, other)).get("available").asInt()).isZero();
     }
+
+    /** 기존 사용 금액은 사용한 날짜와 함께 저장되고, 이달 사용 기록에 PREVIOUS 로 섞여 나온다. */
+    @Test
+    void previousSpendKeepsDateAndAppearsInEntries() {
+        var member = signup("reward_prev");
+        var seoul = ZoneId.of("Asia/Seoul");
+        var today = LocalDate.now(seoul);
+        var month = YearMonth.from(today);
+        var base = "/api/v1/rewards";
+
+        assertThat(send("PUT", base + "/food-budget?month=" + month, member,
+            "{\"amount\":12000,\"spentOn\":\"" + month.atDay(1) + "\"}")).hasStatus(204);
+        assertThat(send("PUT", base + "/food-budget?month=" + month, member,
+            "{\"amount\":1000,\"spentOn\":\"" + today.plusDays(1) + "\"}")).hasStatus(400);
+        assertThat(send("PUT", base + "/food-budget?month=" + month, member,
+            "{\"amount\":1000,\"spentOn\":\"" + month.minusMonths(1).atDay(1) + "\"}")).hasStatus(400);
+
+        var view = json(get(base, member));
+        assertThat(view.get("previousSpend").asInt()).isEqualTo(12000);
+        assertThat(view.get("previousSpendOn").asString()).isEqualTo(month.atDay(1).toString());
+        var entries = view.get("entries");
+        assertThat(entries.size()).isEqualTo(1);
+        assertThat(entries.get(0).get("kind").asString()).isEqualTo("PREVIOUS");
+        assertThat(entries.get(0).get("date").asString()).isEqualTo(month.atDay(1).toString());
+        assertThat(entries.get(0).get("amount").asInt()).isEqualTo(12000);
+
+        assertThat(send("PUT", base + "/food-budget?month=" + month, member, "{\"amount\":3000}")).hasStatus(204);
+        var defaulted = json(get(base, member));
+        assertThat(defaulted.get("previousSpendOn").asString()).isEqualTo(today.toString());
+        assertThat(send("PUT", base + "/food-budget?month=" + month, member, "{\"amount\":0}")).hasStatus(204);
+        assertThat(json(get(base, member)).get("entries").size()).isZero();
+    }
 }
