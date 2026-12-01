@@ -41,7 +41,7 @@ function groupByDate(items, dateField) {
  * 할 일과 공용 채용 공고를 마감일별로 요약하는 월간 달력.
  * 모바일에서는 건수를 보여주고 선택한 날짜의 목록은 달력 아래에 펼친다.
  * @author seulgae
- * @version 1.0, 날짜 칸 안의 할 일과 기간 막대 간격 조정
+ * @version 1.1, 날짜 칸의 "외 n건" 이 잘리지 않게, 날짜 목록의 할 일은 첫 항목 외 n건으로 접기
  * @see DashboardPage
  */
 export default function DeadlineCalendar({ todos, todosError, onRetryTodos }) {
@@ -59,6 +59,14 @@ export default function DeadlineCalendar({ todos, todosError, onRetryTodos }) {
   const selectedTodos = selectedDay ? todos.filter(({ startDate, dueDate }) =>
     dueDate === selectedDay || (startDate && startDate <= selectedDay && selectedDay <= dueDate)) : []
   const selectedPostings = postingsByDate.get(selectedDay) ?? []
+  // 할 일은 맨 위 하나만 보이고 "외 n건" 으로 접는다 (개발 과제는 그대로 모두 표시)
+  const [expandedDay, setExpandedDay] = useState(null)
+  const todosExpanded = expandedDay === selectedDay
+  const regularTodos = selectedTodos.filter(({ developmentAssignment }) => !developmentAssignment)
+  const visibleTodos = todosExpanded
+    ? selectedTodos
+    : selectedTodos.filter((todo) => todo.developmentAssignment || todo === regularTodos[0])
+  const hiddenCount = todosExpanded ? 0 : regularTodos.length - (regularTodos.length > 0 ? 1 : 0)
   const daySlots = [
     ...Array(monthStart.getDay()).fill(null),
     ...Array.from({ length: dayCount }, (_, index) => `${month}-${String(index + 1).padStart(2, '0')}`),
@@ -151,7 +159,11 @@ export default function DeadlineCalendar({ todos, todosError, onRetryTodos }) {
                     { key: 'posting', items: dayPostings, first: dayPostings[0]?.companyName, tone: POSTING_TONE },
                   ].filter(({ items }) => items.length > 0).map(({ key, items, first, tone }) => (
                     <Typography key={key} component="span" variant="caption" noWrap sx={{ ...tone, mt: 0.25, px: 0.5, borderRadius: 0.75, lineHeight: 1.35 }}>
-                      <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>{first}{items.length > 1 && ` 외 ${items.length - 1}건`}</Box>
+                      {/* 제목만 말줄임하고 "외 n건" 은 항상 보이게 */}
+                      <Box component="span" sx={{ display: { xs: 'none', sm: 'flex' }, minWidth: 0 }}>
+                        <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{first}</Box>
+                        {items.length > 1 && <Box component="span" sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}>&nbsp;외 {items.length - 1}건</Box>}
+                      </Box>
                       <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>{items.length}</Box>
                     </Typography>
                   ))}
@@ -180,7 +192,7 @@ export default function DeadlineCalendar({ todos, todosError, onRetryTodos }) {
           {selectedTodos.length === 0 && selectedPostings.length === 0 && (
             <Typography variant="body2" color="text.secondary">예정된 마감이 없어요.</Typography>
           )}
-          {selectedTodos.map((todo) => (
+          {visibleTodos.map((todo) => (
             <Button key={todo.id} component={RouterLink}
               to={todo.developmentAssignment ? `/dev-assignments/${todo.id}` : `/todos?todo=${todo.id}`}
               sx={{ ...(todo.developmentAssignment ? DEVELOPMENT_TONE : TODO_TONE),
@@ -188,6 +200,16 @@ export default function DeadlineCalendar({ todos, todosError, onRetryTodos }) {
               {todo.title}{todo.completed && ' (완료)'}
             </Button>
           ))}
+          {hiddenCount > 0 && (
+            <Button size="small" onClick={() => setExpandedDay(selectedDay)} sx={{ alignSelf: 'flex-start' }}>
+              할 일 외 {hiddenCount}건 더 보기
+            </Button>
+          )}
+          {todosExpanded && regularTodos.length > 1 && (
+            <Button size="small" onClick={() => setExpandedDay(null)} sx={{ alignSelf: 'flex-start' }}>
+              할 일 접기
+            </Button>
+          )}
           {selectedPostings.map((posting) => (
             <Button
               key={posting.id}
