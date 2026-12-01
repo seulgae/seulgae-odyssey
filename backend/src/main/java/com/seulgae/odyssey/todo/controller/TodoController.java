@@ -5,8 +5,14 @@ import java.util.List;
 import com.seulgae.odyssey.global.security.LoginMember;
 import com.seulgae.odyssey.todo.dto.TodoBulkDeleteRequestDTO;
 import com.seulgae.odyssey.todo.dto.TodoCompletedRequestDTO;
+import com.seulgae.odyssey.todo.dto.TodoFeedbackPromptDTO;
+import com.seulgae.odyssey.todo.dto.TodoFeedbackRequestDTO;
+import com.seulgae.odyssey.todo.dto.TodoFeedbackResultDTO;
+import com.seulgae.odyssey.todo.dto.TodoHoldRequestDTO;
+import com.seulgae.odyssey.todo.dto.TodoNoteRequestDTO;
 import com.seulgae.odyssey.todo.dto.TodoViewDTO;
 import com.seulgae.odyssey.todo.dto.TodoRequestDTO;
+import com.seulgae.odyssey.todo.service.TodoFeedbackService;
 import com.seulgae.odyssey.todo.service.TodoService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -26,7 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
  * 해야 할 일 API. 로그인 회원의 할 일만 다룬다.
  *
  * @author seulgae
- * @version 1.0, 할 일 선택 삭제 추가
+ * @version 1.1, 보류·완료 내용·AI 피드백
  * @see com.seulgae.odyssey.todo.service.TodoService
  */
 @RestController
@@ -34,9 +40,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class TodoController {
 
     private final TodoService todoService;
+    private final TodoFeedbackService feedbackService;
 
-    public TodoController(TodoService todoService) {
+    public TodoController(TodoService todoService, TodoFeedbackService feedbackService) {
         this.todoService = todoService;
+        this.feedbackService = feedbackService;
     }
 
     /**
@@ -89,6 +97,58 @@ public class TodoController {
     public TodoViewDTO changeCompleted(@AuthenticationPrincipal LoginMember me, @PathVariable Long todoId,
                                     @Valid @RequestBody TodoCompletedRequestDTO request) {
         return todoService.changeCompleted(me.memberId(), todoId, request.completed());
+    }
+
+    /**
+     * PATCH /api/v1/todos/{todoId}/hold — 보류 (사유 필수) / 보류 해제.
+     *
+     * @param me (LoginMember) 로그인 회원 (세션)
+     * @param todoId (Long) 할 일 ID
+     * @param request (TodoHoldRequestDTO) 보류 여부와 사유
+     * @return 변경된 할 일
+     */
+    @PatchMapping("/{todoId}/hold")
+    public TodoViewDTO changeHold(@AuthenticationPrincipal LoginMember me, @PathVariable Long todoId,
+                                  @Valid @RequestBody TodoHoldRequestDTO request) {
+        return todoService.changeHold(me.memberId(), todoId, request.held(), request.reason());
+    }
+
+    /**
+     * PUT /api/v1/todos/{todoId}/completion-note — 완료 내용 (완료한 할 일만, 비우면 삭제).
+     *
+     * @param me (LoginMember) 로그인 회원 (세션)
+     * @param todoId (Long) 할 일 ID
+     * @param request (TodoNoteRequestDTO) 완료 내용
+     * @return 변경된 할 일
+     */
+    @PutMapping("/{todoId}/completion-note")
+    public TodoViewDTO writeCompletionNote(@AuthenticationPrincipal LoginMember me, @PathVariable Long todoId,
+                                           @Valid @RequestBody TodoNoteRequestDTO request) {
+        return todoService.writeCompletionNote(me.memberId(), todoId, request.note());
+    }
+
+    /**
+     * GET /api/v1/todos/feedback-prompt — 오늘 완료한 일·보류 중인 일로 만든 AI 피드백 프롬프트.
+     *
+     * @param me (LoginMember) 로그인 회원 (세션)
+     * @return 프롬프트와 건수
+     */
+    @GetMapping("/feedback-prompt")
+    public TodoFeedbackPromptDTO feedbackPrompt(@AuthenticationPrincipal LoginMember me) {
+        return feedbackService.prompt(me.memberId());
+    }
+
+    /**
+     * POST /api/v1/todos/feedback — AI 피드백 결과를 할 일마다 저장한다.
+     *
+     * @param me (LoginMember) 로그인 회원 (세션)
+     * @param request (TodoFeedbackRequestDTO) AI 답변 원문
+     * @return 저장한 수
+     */
+    @PostMapping("/feedback")
+    public TodoFeedbackResultDTO applyFeedback(@AuthenticationPrincipal LoginMember me,
+                                               @Valid @RequestBody TodoFeedbackRequestDTO request) {
+        return feedbackService.apply(me.memberId(), request.rawText());
     }
 
     /**

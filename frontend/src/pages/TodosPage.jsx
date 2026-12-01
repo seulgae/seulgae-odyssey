@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded'
 import DeleteSweepOutlined from '@mui/icons-material/DeleteSweepOutlined'
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined'
 import TodayOutlined from '@mui/icons-material/TodayOutlined'
@@ -23,6 +24,7 @@ import PageHeader from '../components/common/PageHeader.jsx'
 import TodoDetailDialog from '../features/todo/TodoDetailDialog.jsx'
 import DevAssignmentDialog from '../features/todo/DevAssignmentDialog.jsx'
 import FoodRewardCard from '../features/todo/FoodRewardCard.jsx'
+import TodoFeedbackDialog from '../features/todo/TodoFeedbackDialog.jsx'
 import TodoFormDialog from '../features/todo/TodoFormDialog.jsx'
 import TodoItem from '../features/todo/TodoItem.jsx'
 import { useAuth } from '../auth/authContext.js'
@@ -30,7 +32,8 @@ import useMemberData from '../hooks/useMemberData.js'
 import { formatDate, localDateOf, todayString } from '../utils/date.js'
 
 const FILTERS = {
-  open: { label: '진행 중', match: (todo) => !todo.completed },
+  open: { label: '진행 중', match: (todo) => !todo.completed && !todo.held },
+  held: { label: '보류', match: (todo) => !todo.completed && todo.held },
   // 완료 처리한 날(완료 시각)이 오늘인 할 일. 마감일과는 상관없다
   doneToday: { label: '오늘 완료', match: (todo) => todo.completed && localDateOf(todo.completedAt) === todayString() },
   done: { label: '완료', match: (todo) => todo.completed },
@@ -65,7 +68,7 @@ function getPeriod(anchor, view, offset = 0) {
 /**
  * 할 일 목록과 상태 필터를 보여주고 상세 조회, 등록, 수정을 연결한다.
  * @author seulgae
- * @version 1.3, 완료 처리한 날 기준 "오늘 완료" 탭 추가
+ * @version 1.4, 보류 탭·AI 피드백
  * @see TodoDetailDialog
  */
 export default function TodosPage({ upcomingOnly = false }) {
@@ -81,6 +84,7 @@ export default function TodosPage({ upcomingOnly = false }) {
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState(null)
   const [developmentOpen, setDevelopmentOpen] = useState(false)
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
 
   const period = view === 'all' ? null : getPeriod(anchor, view)
   const today = todayString()
@@ -206,12 +210,20 @@ export default function TodosPage({ upcomingOnly = false }) {
         description={upcomingOnly ? '오늘 마감인 할 일과 아직 못 끝낸 지난 할 일을 보여줘요.' : '마감일이 가까운 순서로 정리했어요.'}
         addLabel="할 일 추가"
         onAdd={() => requireLogin() && setEditing({})}
-        extraAction={upcomingOnly ? <Button component={Link} to="/todos" variant="outlined">일정 플래너</Button> : (
-          <Button variant="outlined" onClick={() => requireLogin() && setDevelopmentOpen(true)}>
-            개발 과제 추가
-          </Button>
-        )}
+        extraAction={
+          <>
+            <Button variant="outlined" startIcon={<AutoAwesomeRounded />} onClick={() => requireLogin() && setFeedbackOpen(true)}>
+              AI 피드백
+            </Button>
+            {upcomingOnly ? <Button component={Link} to="/todos" variant="outlined">일정 플래너</Button> : (
+              <Button variant="outlined" onClick={() => requireLogin() && setDevelopmentOpen(true)}>
+                개발 과제 추가
+              </Button>
+            )}
+          </>
+        }
       />
+      {feedbackOpen && <TodoFeedbackDialog onClose={() => setFeedbackOpen(false)} onApplied={reload} />}
       {developmentOpen && <DevAssignmentDialog onClose={() => setDevelopmentOpen(false)} onDone={() => navigate('/dev-assignments')} />}
 
       {!upcomingOnly && <Card sx={{ mb: 1.5, p: 1 }}>
@@ -313,10 +325,10 @@ export default function TodosPage({ upcomingOnly = false }) {
               icon={TaskAltOutlined}
               title={isGuest ? '로그인하면 내 할 일을 기록할 수 있어요'
                 : upcomingOnly ? '오늘 해야 할 일이 없어요'
-                  : period ? '이 기간에 해당하는 할 일이 없어요' : filter === 'doneToday' ? '오늘 완료한 할 일이 없어요' : filter === 'done' ? '완료한 할 일이 없어요' : '할 일이 없어요'}
+                  : period ? '이 기간에 해당하는 할 일이 없어요' : filter === 'held' ? '보류한 할 일이 없어요' : filter === 'doneToday' ? '오늘 완료한 할 일이 없어요' : filter === 'done' ? '완료한 할 일이 없어요' : '할 일이 없어요'}
               description={isGuest ? undefined : period
                 ? '주간·월간 보기에는 마감일이 있는 할 일이 표시돼요.'
-                : upcomingOnly || filter === 'done' || filter === 'doneToday' ? undefined : '위의 할 일 추가 버튼으로 첫 항목을 등록해 보세요.'}
+                : upcomingOnly || filter !== 'open' ? undefined : '위의 할 일 추가 버튼으로 첫 항목을 등록해 보세요.'}
               action={isGuest ? <Button variant="contained" onClick={openLogin}>로그인하고 시작하기</Button> : null}
             />
           ) : (
@@ -338,6 +350,7 @@ export default function TodosPage({ upcomingOnly = false }) {
           }}
           onEdit={() => setEditing(detail)}
           onDelete={() => remove(detail)}
+          onChanged={reload}
           deleting={deleting}
           deleteError={deleteError}
         />

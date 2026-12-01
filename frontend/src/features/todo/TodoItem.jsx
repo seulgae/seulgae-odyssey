@@ -11,13 +11,14 @@ import { PRIORITY } from './todoMeta.js'
 /**
  * 일반 목록에서는 완료 체크박스를 오른쪽에, 선택 삭제 모드에서는 대상 체크박스를 왼쪽에 표시한다.
  * @author seulgae
- * @version 1.1, 완료한 할 일에 완료 시각 표시
+ * @version 1.2, 보류 표시·사유
  * @see TodoDetailDialog
  */
 export default function TodoItem({ todo, onToggle, onOpen, onSelect, selected, selectingDisabled, divider = true, detailed = false }) {
   const due = todo.completed ? null : dDay(todo.dueDate)
   const priority = PRIORITY[todo.priority]
   const showPriority = todo.priority === 'HIGH' && !todo.completed
+  const heldNow = todo.held && !todo.completed
   const doneAt = todo.completed && todo.completedAt ? formatDoneAt(todo.completedAt) : null
   const checkbox = (
     <Checkbox
@@ -71,10 +72,17 @@ export default function TodoItem({ todo, onToggle, onOpen, onSelect, selected, s
             {todo.memo}
           </Typography>
         )}
-        {(due || doneAt || showPriority || (!detailed && todo.memo)) && (
+        {(due || doneAt || heldNow || showPriority || (!detailed && todo.memo)) && (
           <Stack direction="row" sx={{ mt: detailed ? 0.75 : 0.5, alignItems: 'center', minWidth: 0, gap: 0.75,
             flexWrap: detailed ? 'wrap' : 'nowrap' }}>
+            {heldNow && <Chip size="small" label="보류" color="warning" />}
             {due && <Chip size="small" label={due.label} color={due.color} variant="outlined" />}
+            {heldNow && todo.holdReason && (
+              <Typography variant="caption" color="text.secondary"
+                sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
+                {todo.holdReason}
+              </Typography>
+            )}
             {doneAt && (
               <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
                 {doneAt} 완료
