@@ -27,10 +27,12 @@ import TodoFormDialog from '../features/todo/TodoFormDialog.jsx'
 import TodoItem from '../features/todo/TodoItem.jsx'
 import { useAuth } from '../auth/authContext.js'
 import useMemberData from '../hooks/useMemberData.js'
-import { formatDate, todayString } from '../utils/date.js'
+import { formatDate, localDateOf, todayString } from '../utils/date.js'
 
 const FILTERS = {
   open: { label: '진행 중', match: (todo) => !todo.completed },
+  // 완료 처리한 날(완료 시각)이 오늘인 할 일. 마감일과는 상관없다
+  doneToday: { label: '오늘 완료', match: (todo) => todo.completed && localDateOf(todo.completedAt) === todayString() },
   done: { label: '완료', match: (todo) => todo.completed },
   all: { label: '전체', match: () => true },
 }
@@ -63,7 +65,7 @@ function getPeriod(anchor, view, offset = 0) {
 /**
  * 할 일 목록과 상태 필터를 보여주고 상세 조회, 등록, 수정을 연결한다.
  * @author seulgae
- * @version 1.2, 오늘 To-do List 는 오늘 마감 + 마감 지난 미완료 할 일 표시
+ * @version 1.3, 완료 처리한 날 기준 "오늘 완료" 탭 추가
  * @see TodoDetailDialog
  */
 export default function TodosPage({ upcomingOnly = false }) {
@@ -249,6 +251,7 @@ export default function TodosPage({ upcomingOnly = false }) {
       <Card sx={{ mb: 1.5, p: 0.75 }}>
         <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 0.5 }}>
           <Tabs value={filter} onChange={(_, value) => setFilter(value)} aria-label="할 일 상태"
+            variant="scrollable" scrollButtons={false}
             sx={{
               minHeight: 42, minWidth: 0,
               '& .MuiTabs-list': { gap: { xs: 0.25, sm: 0.5 } },
@@ -310,10 +313,10 @@ export default function TodosPage({ upcomingOnly = false }) {
               icon={TaskAltOutlined}
               title={isGuest ? '로그인하면 내 할 일을 기록할 수 있어요'
                 : upcomingOnly ? '오늘 해야 할 일이 없어요'
-                  : period ? '이 기간에 해당하는 할 일이 없어요' : filter === 'done' ? '완료한 할 일이 없어요' : '할 일이 없어요'}
+                  : period ? '이 기간에 해당하는 할 일이 없어요' : filter === 'doneToday' ? '오늘 완료한 할 일이 없어요' : filter === 'done' ? '완료한 할 일이 없어요' : '할 일이 없어요'}
               description={isGuest ? undefined : period
                 ? '주간·월간 보기에는 마감일이 있는 할 일이 표시돼요.'
-                : upcomingOnly || filter === 'done' ? undefined : '위의 할 일 추가 버튼으로 첫 항목을 등록해 보세요.'}
+                : upcomingOnly || filter === 'done' || filter === 'doneToday' ? undefined : '위의 할 일 추가 버튼으로 첫 항목을 등록해 보세요.'}
               action={isGuest ? <Button variant="contained" onClick={openLogin}>로그인하고 시작하기</Button> : null}
             />
           ) : (

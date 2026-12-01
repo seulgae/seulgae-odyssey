@@ -10,7 +10,7 @@ import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { formatDate } from '../../utils/date.js'
+import { formatDate, formatDoneAt } from '../../utils/date.js'
 import { PRIORITY } from './todoMeta.js'
 
 /**
@@ -42,7 +42,7 @@ export default function TodoDetailDialog({ todo, onClose, onEdit, onDelete, dele
             '& dd': { m: 0 },
           }}>
             <Typography component="dt" variant="body2" color="text.secondary">상태</Typography>
-            <Typography component="dd" variant="body2">{todo.completed ? '완료' : '진행 중'}</Typography>
+            <Typography component="dd" variant="body2">{todo.completed ? (todo.completedAt ? `완료 (${formatDoneAt(todo.completedAt)})` : '완료') : '진행 중'}</Typography>
             <Typography component="dt" variant="body2" color="text.secondary">마감일</Typography>
             <Typography component="dd" variant="body2">
               {todo.dueDate ? (
