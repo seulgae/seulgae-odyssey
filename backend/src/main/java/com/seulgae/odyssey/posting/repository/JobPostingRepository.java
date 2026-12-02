@@ -3,7 +3,6 @@ package com.seulgae.odyssey.posting.repository;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 
 import com.seulgae.odyssey.posting.dto.JobPostingDeadlineDTO;
 import com.seulgae.odyssey.posting.entity.JobPosting;
@@ -20,14 +19,6 @@ import org.springframework.data.jpa.repository.Query;
  * @see com.seulgae.odyssey.posting.entity.JobPosting
  */
 public interface JobPostingRepository extends JpaRepository<JobPosting, Long>, JpaSpecificationExecutor<JobPosting> {
-
-    /**
-     * 정규화한 링크로 공고를 찾는다.
-     *
-     * @param urlKey (String) 정규화 링크
-     * @return 공고 (없으면 empty)
-     */
-    Optional<JobPosting> findByUrlKey(String urlKey);
 
     /**
      * 정규화한 링크들 중 이미 있는 공고를 찾는다. (붙여넣기 중복 판단)
