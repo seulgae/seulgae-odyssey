@@ -11,7 +11,7 @@ import org.springframework.data.jpa.repository.Query;
  * 장애 과제 저장소. 모든 조회는 회원 ID 로 범위를 좁힌다.
  *
  * @author seulgae
- * @version 1.0, 장애 과제 (SM 유지보수 실습)
+ * @version 1.1, 바탕이 된 개발 과제로 찾기
  * @see DevIncident
  */
 public interface DevIncidentRepository extends JpaRepository<DevIncident, Long> {
@@ -33,6 +33,15 @@ public interface DevIncidentRepository extends JpaRepository<DevIncident, Long> 
      * @return 장애 과제 (없으면 empty)
      */
     Optional<DevIncident> findByTodoIdAndMemberId(Long todoId, Long memberId);
+
+    /**
+     * 한 개발 과제를 바탕으로 만든 내 장애 과제 (최근 순).
+     *
+     * @param sourceTodoId (Long) 바탕이 된 개발 과제 ID
+     * @param memberId (Long) 회원 ID
+     * @return 장애 과제 목록
+     */
+    List<DevIncident> findBySourceTodoIdAndMemberIdOrderByIdDesc(Long sourceTodoId, Long memberId);
 
     /**
      * 이미 낸 장애 과제 제목 (최근 순). 출제 때 주제가 겹치지 않게 알려 준다.

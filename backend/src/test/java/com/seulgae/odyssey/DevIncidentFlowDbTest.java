@@ -110,6 +110,49 @@ class DevIncidentFlowDbTest extends DbTestBase {
     }
 
     @Test
+    void incidentFromAssignmentDefinition() {
+        LoginMember me = signup("incident_src");
+        LoginMember other = signup("incident_src_other");
+        long source = jdbc.queryForObject("""
+                INSERT INTO tb_odsy_todo(member_id, title, memo, development_assignment, start_date, due_date)
+                VALUES (?, '주문 목록 N+1 개선', '## 목표\n주문 상세를 반복 조회하지 않게 한다', true, current_date, current_date + 3)
+                RETURNING todo_id
+                """, Long.class, me.memberId());
+        String raw = IncidentSamples.ticket(IncidentSamples.seal(IncidentSamples.ANSWER));
+
+        // 출제 프롬프트에 과제 정의서가 들어간다 (없으면 자유 주제)
+        String prompt = json(send("POST", "/api/v1/dev-incidents/create-prompt", me,
+                body("type", "ANY", "difficulty", "EASY", "sourceTodoId", source))).get("prompt").asString();
+        assertThat(prompt).contains("제목: 주문 목록 N+1 개선", "주문 상세를 반복 조회하지 않게 한다").doesNotContain("{{SOURCE}}");
+        assertThat(json(send("POST", "/api/v1/dev-incidents/create-prompt", me, body("type", "ANY", "difficulty", "EASY")))
+                .get("prompt").asString()).contains("자유롭게 고른다");
+
+        // 남의 과제는 바탕이 될 수 없다
+        assertThat(send("POST", "/api/v1/dev-incidents/create-prompt", other,
+                body("type", "ANY", "difficulty", "EASY", "sourceTodoId", source))).hasStatus(404);
+
+        JsonNode incident = json(send("POST", "/api/v1/dev-incidents", me,
+                body("type", "ANY", "difficulty", "EASY", "rawText", raw, "sourceTodoId", source)));
+        assertThat(incident.get("sourceTodoId").asLong()).isEqualTo(source);
+        assertThat(incident.get("sourceTitle").asString()).isEqualTo("주문 목록 N+1 개선");
+
+        JsonNode linked = json(get("/api/v1/dev-incidents/by-source/" + source, me));
+        assertThat(linked).hasSize(1);
+        assertThat(linked.get(0).get("todoId").asLong()).isEqualTo(incident.get("todoId").asLong());
+        assertThat(json(get("/api/v1/dev-incidents/by-source/" + source, other))).isEmpty();
+
+        // 장애 과제는 다시 바탕이 될 수 없다
+        assertThat(send("POST", "/api/v1/dev-incidents/create-prompt", me,
+                body("type", "ANY", "difficulty", "EASY", "sourceTodoId", incident.get("todoId").asLong()))).hasStatus(400);
+
+        // 원본 과제를 지워도 장애 과제는 남고 연결만 끊긴다
+        send("POST", "/api/v1/todos/bulk-delete", me, "{\"ids\":[" + source + "]}");
+        entityManager.clear();
+        JsonNode after = json(get("/api/v1/dev-incidents/by-todo/" + incident.get("todoId").asLong(), me));
+        assertThat(after.get("sourceTodoId").isNull()).isTrue();
+    }
+
+    @Test
     void brokenTicketCreatesNothing() {
         LoginMember me = signup("incident_bad");
         var result = send("POST", "/api/v1/dev-incidents", me,

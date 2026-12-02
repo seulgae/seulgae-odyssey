@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import CodeRounded from '@mui/icons-material/CodeRounded'
-import BugReportOutlined from '@mui/icons-material/BugReportOutlined'
 import DeleteSweepOutlined from '@mui/icons-material/DeleteSweepOutlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
@@ -9,13 +8,12 @@ import Card from '@mui/material/Card'
 import Checkbox from '@mui/material/Checkbox'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { deleteSelectedTodos, fetchTodos } from '../api/odyssey.js'
 import EmptyState from '../components/common/EmptyState.jsx'
 import LoadState from '../components/common/LoadState.jsx'
 import PageHeader from '../components/common/PageHeader.jsx'
 import { useAuth } from '../auth/authContext.js'
-import IncidentCreateDialog from '../features/incident/IncidentCreateDialog.jsx'
 import DevAssignmentDialog from '../features/todo/DevAssignmentDialog.jsx'
 import useMemberData from '../hooks/useMemberData.js'
 import { tokens } from '../app/theme.js'
@@ -25,18 +23,16 @@ const EMPTY_TODOS = []
 /**
  * 개발 과제 목록. 위쪽 "개발 과제 추가" 로 AI 가 만든 과제 JSON 을 붙여넣어 등록한다.
  * "선택 삭제" 로 여러 과제를 골라 한 번에 지운다. (일정 플래너와 같은 방식)
- * "장애 과제 만들기" 로 실습 저장소에 장애를 심은 SM 유지보수 과제를 받는다.
+ * 장애 과제는 각 개발 과제 상세에서 그 과제 정의서를 바탕으로 만든다.
  * @author seulgae
- * @version 1.3, 장애 과제 만들기
+ * @version 1.4, 장애 과제 만들기를 개발 과제 상세로 이동
  * @see "DevAssignmentDialog"
  */
 export default function DevAssignmentsPage() {
   const { data, error, loading, reload, isGuest } = useMemberData(fetchTodos, EMPTY_TODOS)
   const items = (data ?? EMPTY_TODOS).filter((todo) => todo.developmentAssignment)
   const { requireLogin } = useAuth()
-  const navigate = useNavigate()
   const [adding, setAdding] = useState(false)
-  const [incidentOpen, setIncidentOpen] = useState(false)
   const [selection, setSelection] = useState(null) // null: 선택 모드 아님, Set: 고른 과제 ID
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState(null)
@@ -79,24 +75,14 @@ export default function DevAssignmentsPage() {
       <PageHeader icon={CodeRounded} title="개발 과제" addLabel="개발 과제 추가"
         onAdd={() => requireLogin() && setAdding(true)}
         extraAction={!isGuest && !selection && (
-          <Stack direction="row" useFlexGap sx={{ gap: 1, flexWrap: 'wrap' }}>
-            <Button variant="outlined" color="error" startIcon={<BugReportOutlined />}
-              onClick={() => requireLogin() && setIncidentOpen(true)}>
-              장애 과제 만들기
-            </Button>
-            <Button variant="outlined" startIcon={<DeleteSweepOutlined />} disabled={items.length === 0 || loading}
-              onClick={() => {
-                setDeleteError(null)
-                setSelection(new Set())
-              }}>
-              선택 삭제
-            </Button>
-          </Stack>
+          <Button variant="outlined" startIcon={<DeleteSweepOutlined />} disabled={items.length === 0 || loading}
+            onClick={() => {
+              setDeleteError(null)
+              setSelection(new Set())
+            }}>
+            선택 삭제
+          </Button>
         )} />
-      {incidentOpen && <IncidentCreateDialog onClose={() => setIncidentOpen(false)} onCreated={(incident) => {
-        setIncidentOpen(false)
-        navigate(`/dev-assignments/${incident.todoId}`)
-      }} />}
       {adding && <DevAssignmentDialog onClose={() => setAdding(false)} onDone={() => {
         setAdding(false)
         reload()
