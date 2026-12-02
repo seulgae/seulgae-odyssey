@@ -4,8 +4,6 @@ import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded'
 import ChevronLeftRounded from '@mui/icons-material/ChevronLeftRounded'
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded'
 import LibraryBooksOutlined from '@mui/icons-material/LibraryBooksOutlined'
-import RateReviewOutlined from '@mui/icons-material/RateReviewOutlined'
-import StickyNote2Outlined from '@mui/icons-material/StickyNote2Outlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -36,24 +34,18 @@ import GradingDialog from '../features/book/GradingDialog.jsx'
 import MarkdownView from '../features/book/MarkdownView.jsx'
 import MemoDrawer from '../features/book/MemoDrawer.jsx'
 import QuestionCard from '../features/book/QuestionCard.jsx'
+import StudyFabs from '../features/book/StudyFabs.jsx'
 import { BOOK_CATEGORY } from '../features/book/bookMeta.js'
 import useMemberData from '../hooks/useMemberData.js'
 
 // "서술형 n · 메모 m" (기다리는 것만)
-function gradingCountLabel(info) {
-  const parts = []
-  if (info.pendingGradeCount > 0) parts.push(`서술형 ${info.pendingGradeCount}`)
-  if (info.pendingMemoCount > 0) parts.push(`메모 ${info.pendingMemoCount}`)
-  return parts.length > 0 ? ` (${parts.join(' · ')})` : ''
-}
-
 /**
  * 문제집 보기: 목차 · 챕터 본문(md) · 문제 카드 · 이전/다음 챕터
- * 위쪽에서 구독/구독 취소, 메모, AI 채점, (등록자) 관리 메뉴를 쓴다.
+ * 위쪽에서 구독/구독 취소, (등록자) 관리 메뉴를 쓴다. 메모·AI 채점은 오른쪽 아래 떠 있는 버튼으로 연다.
  * 메모는 채팅처럼 남기고, AI 채점 프롬프트에 함께 들어가 설명을 받는다.
  * 보고 있는 챕터는 URL(?chapter=n)에 담는다.
  * @author seulgae
- * @version 1.1, 문제집 메모
+ * @version 1.2, 메모·AI 채점을 떠 있는 버튼으로
  */
 export default function BookReaderPage() {
   const { bookId } = useParams()
@@ -205,12 +197,6 @@ export default function BookReaderPage() {
               </Box>
             </Stack>
             <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', flexWrap: 'wrap', rowGap: 1 }}>
-              <Button size="small" variant="outlined" startIcon={<StickyNote2Outlined />} onClick={() => openMemo()}>
-                메모{info.pendingMemoCount > 0 ? ` (${info.pendingMemoCount})` : ''}
-              </Button>
-              <Button size="small" variant="outlined" startIcon={<RateReviewOutlined />} onClick={() => setGrading(true)}>
-                AI 채점{gradingCountLabel(info)}
-              </Button>
               <Button size="small" color="inherit" onClick={() => setConfirmLeave(true)} disabled={busy}>
                 구독 취소
               </Button>
@@ -307,6 +293,18 @@ export default function BookReaderPage() {
         </DialogActions>
       </Dialog>
 
+      {info.subscribed && (
+        <>
+          {/* 떠 있는 버튼이 마지막 문제·다음 챕터 버튼을 가리지 않게 아래 여백 */}
+          <Box sx={{ height: { xs: 112, md: 120 } }} />
+          <StudyFabs
+            memoCount={info.pendingMemoCount ?? 0}
+            gradeCount={(info.pendingGradeCount ?? 0) + (info.pendingMemoCount ?? 0)}
+            onMemo={() => openMemo()}
+            onGrade={() => setGrading(true)}
+          />
+        </>
+      )}
       {grading && <GradingDialog bookId={bookId} onClose={() => setGrading(false)} onGraded={refresh} />}
       {memoOpen && info.subscribed && (
         <MemoDrawer
