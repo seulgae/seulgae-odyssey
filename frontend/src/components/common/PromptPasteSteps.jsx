@@ -30,7 +30,7 @@ export function ProblemAlert({ error }) {
 /**
  * "① 프롬프트 복사 → ② 결과 붙여넣기" 두 단계 공통 화면.
  * @author seulgae
- * @version 1.0, 장애 과제 (SM 유지보수 실습)
+ * @version 1.1, 공통 컴포넌트로 이동 (장애 과제·오답 노트)
  * @param {object} props
  * @param {string} props.copyTitle ① 제목
  * @param {string} [props.copyHelp] ① 설명
@@ -40,8 +40,11 @@ export function ProblemAlert({ error }) {
  * @param {(text: string) => void} props.onRawText 결과 바뀜
  * @param {string} props.placeholder 붙여넣기 칸 예시
  * @param {(error: Error) => void} props.onError 복사 실패
+ * @param {string} [props.pasteTitle] ② 제목
  */
-export default function PromptPasteSteps({ copyTitle, copyHelp, loadPrompt, disabled, rawText, onRawText, placeholder, onError }) {
+export default function PromptPasteSteps({
+  copyTitle, copyHelp, loadPrompt, disabled, rawText, onRawText, placeholder, onError, pasteTitle = '코딩 AI 가 준 결과 붙여넣기',
+}) {
   const [copied, setCopied] = useState(false)
   const [copying, setCopying] = useState(false)
 
@@ -70,7 +73,7 @@ export default function PromptPasteSteps({ copyTitle, copyHelp, loadPrompt, disa
         </Box>
       </Stack>
       <Stack spacing={1}>
-        <Typography variant="subtitle2">② 코딩 AI 가 준 결과 붙여넣기</Typography>
+        <Typography variant="subtitle2">② {pasteTitle}</Typography>
         <TextField multiline minRows={5} maxRows={12} value={rawText} placeholder={placeholder}
           onChange={(event) => onRawText(event.target.value)}
           slotProps={{ htmlInput: { style: { fontFamily: tokens.fontMono, fontSize: 13 } } }} />

@@ -19,12 +19,13 @@ import JobsPage from '../pages/JobsPage.jsx'
 import PomodoroPage from '../pages/PomodoroPage.jsx'
 import StudiesPage from '../pages/StudiesPage.jsx'
 import TodosPage from '../pages/TodosPage.jsx'
+import WrongNotesPage from '../pages/WrongNotesPage.jsx'
 import theme from './theme.js'
 
 /**
  * 공통 레이아웃과 로그인 팝업을 사용하는 화면 경로를 구성한다.
  * @author seulgae
- * @version 1.1, 업계 기사 경로 등록
+ * @version 1.2, 오답 노트 경로 등록
  * @see PomodoroPage
  */
 function AppRoutes() {
@@ -49,6 +50,7 @@ function AppRoutes() {
           <Route path="dev-assignments/:todoId" element={<DevAssignmentDetailPage />} />
           <Route path="books" element={<BooksPage />} />
           <Route path="books/:bookId" element={<BookReaderPage />} />
+          <Route path="books/:bookId/wrong-notes" element={<WrongNotesPage />} />
           <Route path="studies" element={<StudiesPage />} />
           <Route path="postings" element={<JobPostingsPage />} />
           <Route path="jobs" element={<JobsPage />} />

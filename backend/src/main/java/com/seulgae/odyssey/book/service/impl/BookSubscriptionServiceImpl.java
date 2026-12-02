@@ -17,6 +17,7 @@ import com.seulgae.odyssey.book.repository.BookMemoRepository;
 import com.seulgae.odyssey.book.repository.BookQuestionRepository;
 import com.seulgae.odyssey.book.repository.BookRepository;
 import com.seulgae.odyssey.book.repository.BookSubscriptionRepository;
+import com.seulgae.odyssey.book.repository.BookWrongNoteRepository;
 import com.seulgae.odyssey.book.service.BookSubscriptionService;
 import com.seulgae.odyssey.global.error.ConflictException;
 import com.seulgae.odyssey.global.error.ForbiddenException;
@@ -31,7 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 학습 진도의 현재 분량은 언제나 "제출한 문제 수"로 다시 계산한다. (어긋날 일이 없도록)
  *
  * @author seulgae
- * @version 1.0, 문제집 서재
+ * @version 1.1, 구독 취소 때 오답 노트도 삭제
  * @see com.seulgae.odyssey.book.service.BookSubscriptionService
  */
 @Service
@@ -44,17 +45,19 @@ public class BookSubscriptionServiceImpl implements BookSubscriptionService {
     private final BookAnswerRepository answerRepository;
     private final StudyRepository studyRepository;
     private final BookMemoRepository memoRepository;
+    private final BookWrongNoteRepository wrongNoteRepository;
 
     public BookSubscriptionServiceImpl(BookRepository bookRepository, BookQuestionRepository questionRepository,
                                        BookSubscriptionRepository subscriptionRepository,
                                        BookAnswerRepository answerRepository, StudyRepository studyRepository,
-                                       BookMemoRepository memoRepository) {
+                                       BookMemoRepository memoRepository, BookWrongNoteRepository wrongNoteRepository) {
         this.bookRepository = bookRepository;
         this.questionRepository = questionRepository;
         this.subscriptionRepository = subscriptionRepository;
         this.answerRepository = answerRepository;
         this.studyRepository = studyRepository;
         this.memoRepository = memoRepository;
+        this.wrongNoteRepository = wrongNoteRepository;
     }
 
     @Override
@@ -84,6 +87,7 @@ public class BookSubscriptionServiceImpl implements BookSubscriptionService {
         // 대량 삭제는 영속성 컨텍스트를 비우므로, 엔티티는 그 뒤에 다시 읽는다
         answerRepository.deleteByMemberIdAndBookId(memberId, bookId);
         memoRepository.deleteByMemberIdAndBookId(memberId, bookId);
+        wrongNoteRepository.deleteByMemberIdAndBookId(memberId, bookId);
 
         BookSubscription subscription = subscriptionRepository.findByBookIdAndMemberId(bookId, memberId)
                 .orElseThrow(() -> new NotFoundException("구독 중인 문제집이 아닙니다."));

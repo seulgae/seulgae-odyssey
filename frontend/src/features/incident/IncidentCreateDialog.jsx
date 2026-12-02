@@ -11,7 +11,7 @@ import TextField from '@mui/material/TextField'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { useTheme } from '@mui/material/styles'
 import { createIncident, fetchIncidentCreatePrompt } from '../../api/odyssey.js'
-import PromptPasteSteps, { ProblemAlert } from './PromptPasteSteps.jsx'
+import PromptPasteSteps, { ProblemAlert } from '../../components/common/PromptPasteSteps.jsx'
 import { INCIDENT_DIFFICULTIES, INCIDENT_TYPES } from './incidentMeta.js'
 
 /**

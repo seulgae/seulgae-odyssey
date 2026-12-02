@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded'
+import AssignmentLateOutlined from '@mui/icons-material/AssignmentLateOutlined'
 import ChevronLeftRounded from '@mui/icons-material/ChevronLeftRounded'
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded'
 import LibraryBooksOutlined from '@mui/icons-material/LibraryBooksOutlined'
@@ -45,7 +46,7 @@ import useMemberData from '../hooks/useMemberData.js'
  * 메모는 채팅처럼 남기고, AI 채점 프롬프트에 함께 들어가 설명을 받는다.
  * 보고 있는 챕터는 URL(?chapter=n)에 담는다.
  * @author seulgae
- * @version 1.2, 메모·AI 채점을 떠 있는 버튼으로
+ * @version 1.3, 오답 노트 링크
  */
 export default function BookReaderPage() {
   const { bookId } = useParams()
@@ -196,7 +197,11 @@ export default function BookReaderPage() {
                 <LinearProgress variant="determinate" value={info.progressPercent ?? 0} />
               </Box>
             </Stack>
-            <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', flexWrap: 'wrap', rowGap: 1 }}>
+            <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', flexWrap: 'wrap', rowGap: 1 }}>
+              <Button size="small" color="error" startIcon={<AssignmentLateOutlined />} sx={{ fontWeight: 700 }}
+                onClick={() => navigate(`/books/${bookId}/wrong-notes`)}>
+                오답 노트
+              </Button>
               <Button size="small" color="inherit" onClick={() => setConfirmLeave(true)} disabled={busy}>
                 구독 취소
               </Button>
@@ -281,7 +286,7 @@ export default function BookReaderPage() {
       <Dialog open={confirmLeave} onClose={busy ? undefined : () => setConfirmLeave(false)}>
         <DialogTitle>구독 취소</DialogTitle>
         <DialogContent>
-          <DialogContentText>학습 진도와 이 문제집에서 푼 기록(답안·채점 결과·메모)이 모두 삭제됩니다.</DialogContentText>
+          <DialogContentText>학습 진도와 이 문제집에서 푼 기록(답안·채점 결과·메모·오답 노트)이 모두 삭제됩니다.</DialogContentText>
         </DialogContent>
         <DialogActions>
           <Button color="inherit" onClick={() => setConfirmLeave(false)} disabled={busy}>
