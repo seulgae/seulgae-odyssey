@@ -20,6 +20,14 @@ const TONES = {
     iconBg: alpha('#fff', 0.12),
     circle: alpha(tokens.accentLight, 0.18),
   },
+  // 개발 과제 (달력의 개발 과제 기간 색과 같은 보라 계열)
+  violet: {
+    background: 'linear-gradient(135deg, #3f3474 0%, #6656b8 120%)',
+    color: '#fff',
+    sub: alpha('#fff', 0.85),
+    iconBg: alpha('#fff', 0.14),
+    circle: alpha('#fff', 0.1),
+  },
   light: {
     background: tokens.surface,
     color: tokens.text,
@@ -33,7 +41,7 @@ const TONES = {
  * 대시보드 상단 요약 카드 (관리자 대시보드의 큰 숫자 카드 + 반투명 원 장식)
  * 누르면 해당 메뉴로 이동한다.
  * @author seulgae
- * @version 1.0, 요약 수치와 설명의 크기 및 대비 조정
+ * @version 1.1, 개발 과제용 보라 톤 추가
  * @see "None"
  */
 export default function SummaryCard({ tone = 'teal', icon: Icon, title, value, unit, caption, to }) {
