@@ -37,7 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 업계 기사 스크랩·토론 서비스 구현. "오늘" 은 한국 시간 기준이다.
  *
  * @author seulgae
- * @version 1.0, 업계 기사 스크랩·토론
+ * @version 1.1, 토론 메시지 삭제
  * @see com.seulgae.odyssey.article.service.ArticleService
  */
 @Service
@@ -165,6 +165,17 @@ public class ArticleServiceImpl implements ArticleService {
     public ArticleDetailDTO addMyMessage(Long memberId, Long articleId, String content) {
         Article article = find(memberId, articleId);
         messageRepository.save(new ArticleMessage(article.getId(), ArticleMessage.Role.ME, content.strip()));
+        return toDetail(article);
+    }
+
+    @Override
+    @Transactional
+    public ArticleDetailDTO deleteMessage(Long memberId, Long articleId, Long messageId) {
+        Article article = find(memberId, articleId);
+        ArticleMessage message = messageRepository.findByIdAndArticleId(messageId, article.getId())
+                .orElseThrow(() -> new NotFoundException("메시지를 찾을 수 없습니다."));
+        messageRepository.delete(message);
+        messageRepository.flush();
         return toDetail(article);
     }
 

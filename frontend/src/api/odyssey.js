@@ -96,6 +96,7 @@ export const previewArticles = (rawText) => apiPost('/api/v1/articles/preview', 
 export const pickArticle = (rawText, number) => apiPost('/api/v1/articles', { rawText, number })
 export const saveArticleComment = (id, comment) => apiPut(`/api/v1/articles/${id}/comment`, { comment })
 export const addArticleMessage = (id, content) => apiPost(`/api/v1/articles/${id}/messages`, { content })
+export const deleteArticleMessage = (id, messageId) => apiDelete(`/api/v1/articles/${id}/messages/${messageId}`)
 export const fetchArticleDiscussionPrompt = (id) => apiGet(`/api/v1/articles/${id}/discussion-prompt`)
 export const addArticleAiReply = (id, rawText) => apiPost(`/api/v1/articles/${id}/ai-reply`, { rawText })
 export const deleteArticle = (id) => apiDelete(`/api/v1/articles/${id}`)

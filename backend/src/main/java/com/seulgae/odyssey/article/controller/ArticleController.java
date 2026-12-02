@@ -30,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
  * 업계 기사 스크랩·토론 API. 모두 로그인이 필요하고, 내 기사만 다룬다.
  *
  * @author seulgae
- * @version 1.0, 업계 기사 스크랩·토론
+ * @version 1.1, 토론 메시지 삭제
  * @see com.seulgae.odyssey.article.service.ArticleService
  */
 @RestController
@@ -133,6 +133,20 @@ public class ArticleController {
     public ArticleDetailDTO addMyMessage(@AuthenticationPrincipal LoginMember me, @PathVariable Long articleId,
                                          @Valid @RequestBody ArticleMessageRequestDTO request) {
         return articleService.addMyMessage(me.memberId(), articleId, request.content());
+    }
+
+    /**
+     * 토론 메시지 하나 지우기.
+     *
+     * @param me (LoginMember) 로그인 회원
+     * @param articleId (Long) 기사 ID
+     * @param messageId (Long) 메시지 ID
+     * @return 상세
+     */
+    @DeleteMapping("/{articleId}/messages/{messageId}")
+    public ArticleDetailDTO deleteMessage(@AuthenticationPrincipal LoginMember me, @PathVariable Long articleId,
+                                          @PathVariable Long messageId) {
+        return articleService.deleteMessage(me.memberId(), articleId, messageId);
     }
 
     /**

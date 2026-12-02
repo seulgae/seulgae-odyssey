@@ -17,7 +17,7 @@ import com.seulgae.odyssey.article.dto.ArticleSummaryDTO;
  * </ol>
  *
  * @author seulgae
- * @version 1.0, 업계 기사 스크랩·토론
+ * @version 1.1, 토론 메시지 삭제
  * @see com.seulgae.odyssey.article.service.impl.ArticleServiceImpl
  */
 public interface ArticleService {
@@ -90,6 +90,17 @@ public interface ArticleService {
      * @return 상세
      */
     ArticleDetailDTO addMyMessage(Long memberId, Long articleId, String content);
+
+    /**
+     * 토론 메시지 하나를 지운다. (내 생각·AI 답변 모두)
+     *
+     * @param memberId (Long) 로그인 회원 ID
+     * @param articleId (Long) 기사 ID
+     * @param messageId (Long) 메시지 ID
+     * @return 상세
+     * @exception com.seulgae.odyssey.global.error.NotFoundException 없거나 남의 기사·다른 기사의 메시지일 때
+     */
+    ArticleDetailDTO deleteMessage(Long memberId, Long articleId, Long messageId);
 
     /**
      * 토론 프롬프트를 만든다. AI 답변이 아직 없으면 기사 검증과 논점 5가지를, 있으면 내 마지막 메시지에 대한 답을 요청한다.
