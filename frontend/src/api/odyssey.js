@@ -87,3 +87,15 @@ export const saveNotificationSettings = (settings) => apiPut('/api/v1/notificati
 export const registerPushDevice = (device) => apiPost('/api/v1/push-devices', device)
 export const unregisterPushDevice = (token) => apiDelete(`/api/v1/push-devices?token=${encodeURIComponent(token)}`)
 export const fetchPushConfig = () => apiGet('/api/v1/push/config')
+
+// 업계 기사 스크랩·토론
+export const fetchArticles = () => apiGet('/api/v1/articles')
+export const fetchArticle = (id) => apiGet(`/api/v1/articles/${id}`)
+export const fetchArticleFindPrompt = (keywords, days) => apiPost('/api/v1/articles/find-prompt', { keywords, days })
+export const previewArticles = (rawText) => apiPost('/api/v1/articles/preview', { rawText })
+export const pickArticle = (rawText, number) => apiPost('/api/v1/articles', { rawText, number })
+export const saveArticleComment = (id, comment) => apiPut(`/api/v1/articles/${id}/comment`, { comment })
+export const addArticleMessage = (id, content) => apiPost(`/api/v1/articles/${id}/messages`, { content })
+export const fetchArticleDiscussionPrompt = (id) => apiGet(`/api/v1/articles/${id}/discussion-prompt`)
+export const addArticleAiReply = (id, rawText) => apiPost(`/api/v1/articles/${id}/ai-reply`, { rawText })
+export const deleteArticle = (id) => apiDelete(`/api/v1/articles/${id}`)

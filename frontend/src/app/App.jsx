@@ -7,6 +7,8 @@ import AuthProvider from '../auth/AuthProvider.jsx'
 import { useAuth } from '../auth/authContext.js'
 import AppLayout from '../components/layout/AppLayout.jsx'
 import LoginModal from '../features/auth/LoginModal.jsx'
+import ArticleDetailPage from '../pages/ArticleDetailPage.jsx'
+import ArticlesPage from '../pages/ArticlesPage.jsx'
 import BookReaderPage from '../pages/BookReaderPage.jsx'
 import BooksPage from '../pages/BooksPage.jsx'
 import DashboardPage from '../pages/DashboardPage.jsx'
@@ -22,7 +24,7 @@ import theme from './theme.js'
 /**
  * 공통 레이아웃과 로그인 팝업을 사용하는 화면 경로를 구성한다.
  * @author seulgae
- * @version 1.0, 개발 과제 경로 등록
+ * @version 1.1, 업계 기사 경로 등록
  * @see PomodoroPage
  */
 function AppRoutes() {
@@ -50,6 +52,8 @@ function AppRoutes() {
           <Route path="studies" element={<StudiesPage />} />
           <Route path="postings" element={<JobPostingsPage />} />
           <Route path="jobs" element={<JobsPage />} />
+          <Route path="articles" element={<ArticlesPage />} />
+          <Route path="articles/:articleId" element={<ArticleDetailPage />} />
           <Route path="pomodoro" element={<PomodoroPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
