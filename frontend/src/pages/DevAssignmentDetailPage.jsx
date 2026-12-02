@@ -9,6 +9,8 @@ import EmptyState from '../components/common/EmptyState.jsx'
 import LoadState from '../components/common/LoadState.jsx'
 import PageHeader from '../components/common/PageHeader.jsx'
 import MarkdownView from '../features/book/MarkdownView.jsx'
+import IncidentLoader from '../features/incident/IncidentWorkspace.jsx'
+import { INCIDENT_TITLE_PREFIX } from '../features/incident/incidentMeta.js'
 import TodoFormDialog from '../features/todo/TodoFormDialog.jsx'
 import useMemberData from '../hooks/useMemberData.js'
 
@@ -28,9 +30,9 @@ function formatAssignmentMemo(memo) {
 }
 
 /**
- * 개발 과제의 기간, 상태, 작업 정의서를 표시하는 상세 페이지.
+ * 개발 과제의 기간, 상태, 작업 정의서를 표시하는 상세 페이지. 장애 과제면 정의서 대신 장애 처리 화면을 보여 준다.
  * @author seulgae
- * @version 1.0, 할 일 상세와 별도의 개발 과제 상세 경로
+ * @version 1.1, 장애 과제 처리 화면
  * @see DevAssignmentsPage
  */
 export default function DevAssignmentDetailPage() {
@@ -86,11 +88,13 @@ export default function DevAssignmentDetailPage() {
               <Chip label={todo.completed ? '완료' : '진행 중'} color={todo.completed ? 'success' : 'default'} />
             </Stack>
           </Card>
-          <Card component="section" aria-labelledby="assignment-spec-title" sx={{ p: { xs: 2, sm: 3 } }}>
-            <Typography id="assignment-spec-title" component="h2" variant="h6" sx={{ mb: 2 }}>과제 정의서</Typography>
-            {todo.memo ? <MarkdownView source={formatAssignmentMemo(todo.memo)} />
-              : <Typography variant="body2" color="text.secondary">아직 작성한 정의서가 없어요.</Typography>}
-          </Card>
+          {todo.title.startsWith(INCIDENT_TITLE_PREFIX) ? <IncidentLoader todoId={todo.id} onCompleted={reload} /> : (
+            <Card component="section" aria-labelledby="assignment-spec-title" sx={{ p: { xs: 2, sm: 3 } }}>
+              <Typography id="assignment-spec-title" component="h2" variant="h6" sx={{ mb: 2 }}>과제 정의서</Typography>
+              {todo.memo ? <MarkdownView source={formatAssignmentMemo(todo.memo)} />
+                : <Typography variant="body2" color="text.secondary">아직 작성한 정의서가 없어요.</Typography>}
+            </Card>
+          )}
           <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             <Button color="error" disabled={busy} onClick={() => {
               if (window.confirm('이 개발 과제를 삭제할까요?')) void change(async () => {

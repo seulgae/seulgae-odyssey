@@ -99,3 +99,14 @@ export const addArticleMessage = (id, content) => apiPost(`/api/v1/articles/${id
 export const fetchArticleDiscussionPrompt = (id) => apiGet(`/api/v1/articles/${id}/discussion-prompt`)
 export const addArticleAiReply = (id, rawText) => apiPost(`/api/v1/articles/${id}/ai-reply`, { rawText })
 export const deleteArticle = (id) => apiDelete(`/api/v1/articles/${id}`)
+
+// 장애 과제 (SM 유지보수 실습)
+export const fetchIncidentCreatePrompt = (type, difficulty, focus) =>
+  apiPost('/api/v1/dev-incidents/create-prompt', { type, difficulty, focus })
+export const createIncident = (type, difficulty, rawText) => apiPost('/api/v1/dev-incidents', { type, difficulty, rawText })
+export const fetchIncidentByTodo = (todoId) => apiGet(`/api/v1/dev-incidents/by-todo/${todoId}`)
+export const moveIncidentStage = (id, stage) => apiPatch(`/api/v1/dev-incidents/${id}/stage`, { stage })
+export const saveIncidentReport = (id, report) => apiPut(`/api/v1/dev-incidents/${id}/report`, report)
+export const openIncidentHint = (id) => apiPost(`/api/v1/dev-incidents/${id}/hints`)
+export const fetchIncidentVerifyPrompt = (id) => apiGet(`/api/v1/dev-incidents/${id}/verify-prompt`)
+export const applyIncidentVerification = (id, rawText) => apiPost(`/api/v1/dev-incidents/${id}/verification`, { rawText })
