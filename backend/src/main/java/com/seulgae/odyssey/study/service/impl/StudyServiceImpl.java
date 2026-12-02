@@ -1,11 +1,13 @@
 package com.seulgae.odyssey.study.service.impl;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 
 import com.seulgae.odyssey.book.service.BookSubscriptionService;
 import com.seulgae.odyssey.global.error.ConflictException;
 import com.seulgae.odyssey.global.error.NotFoundException;
+import com.seulgae.odyssey.study.dto.StudyBulkDeleteResultDTO;
 import com.seulgae.odyssey.study.dto.StudyRequestDTO;
 import com.seulgae.odyssey.study.dto.StudyViewDTO;
 import com.seulgae.odyssey.study.entity.Study;
@@ -19,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 문제집을 구독해 생긴 항목은 분량·진도·단위를 직접 바꿀 수 없고, 지우면 구독이 취소된다.
  *
  * @author seulgae
- * @version 1.2, 학습 진도를 등록·구독 순으로 제공
+ * @version 1.3, 선택 삭제·구독 취소
  * @see com.seulgae.odyssey.study.service.StudyService
  */
 @Service
@@ -83,6 +85,26 @@ public class StudyServiceImpl implements StudyService {
         if (!bookSubscriptionService.unsubscribeByStudy(memberId, studyId)) {
             studyRepository.delete(study);
         }
+    }
+
+    @Override
+    @Transactional
+    public StudyBulkDeleteResultDTO deleteSelected(Long memberId, List<Long> ids) {
+        int deleted = 0;
+        int unsubscribed = 0;
+        for (Long id : new LinkedHashSet<>(ids)) {
+            Study study = studyRepository.findByIdAndMemberId(id, memberId).orElse(null);
+            if (study == null) {
+                continue;
+            }
+            if (bookSubscriptionService.unsubscribeByStudy(memberId, id)) {
+                unsubscribed++;
+            } else {
+                studyRepository.delete(study);
+            }
+            deleted++;
+        }
+        return new StudyBulkDeleteResultDTO(deleted, unsubscribed);
     }
 
     private Study get(Long memberId, Long studyId) {

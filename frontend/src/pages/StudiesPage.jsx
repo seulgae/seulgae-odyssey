@@ -1,11 +1,14 @@
 import { useState } from 'react'
+import DeleteSweepOutlined from '@mui/icons-material/DeleteSweepOutlined'
 import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined'
+import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
 import Pagination from '@mui/material/Pagination'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { createStudy, deleteStudy, fetchStudies, setStudyProgress, updateStudy } from '../api/odyssey.js'
+import { createStudy, deleteSelectedStudies, deleteStudy, fetchStudies, setStudyProgress, updateStudy } from '../api/odyssey.js'
+import { tokens } from '../app/theme.js'
 import EmptyState from '../components/common/EmptyState.jsx'
 import LoadState from '../components/common/LoadState.jsx'
 import PageHeader from '../components/common/PageHeader.jsx'
@@ -21,8 +24,9 @@ const PAGE_SIZE = 9
 
 /**
  * 학습 진도를 등록·구독 순으로 표시하고, 페이지당 9건을 보여준다.
+ * "선택 삭제" 로 여러 항목을 한 번에 지운다. 문제집 항목은 구독 취소되어 그 문제집의 답안·채점·메모·오답 노트도 함께 지워진다.
  * @author seulgae
- * @version 1.0, 학습 진도 페이지당 9건 표시
+ * @version 1.1, 선택 삭제·전체 선택 (문제집은 구독 취소)
  * @see StudyCard
  */
 export default function StudiesPage() {
@@ -30,6 +34,9 @@ export default function StudiesPage() {
   const { data, error, loading, reload, isGuest } = useMemberData(fetchStudies, EMPTY_LIST)
   const [editing, setEditing] = useState(null)
   const [page, setPage] = useState(1)
+  const [selection, setSelection] = useState(null) // null: 선택 모드 아님, Set: 고른 학습 ID
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState(null)
   const pageCount = Math.ceil((data?.length ?? 0) / PAGE_SIZE)
   const currentPage = Math.min(page, Math.max(1, pageCount))
   const offset = (currentPage - 1) * PAGE_SIZE
@@ -39,6 +46,42 @@ export default function StudiesPage() {
     { label: '진행 중', value: data?.filter(({ status }) => status === 'IN_PROGRESS').length },
     { label: '완료', value: data?.filter(({ status }) => status === 'COMPLETED').length },
   ]
+
+  const all = data ?? EMPTY_LIST
+  const selectedStudies = selection ? all.filter(({ id }) => selection.has(id)) : []
+  const allSelected = all.length > 0 && all.every(({ id }) => selection?.has(id))
+
+  /**
+   * 한 학습을 삭제 대상에 넣거나 뺀다.
+   * @param {number} id 학습 ID
+   */
+  const toggle = (id) => {
+    const next = new Set(selection)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    setSelection(next)
+  }
+
+  /** 확인 후 고른 학습을 지운다. 문제집 항목은 구독 취소된다. */
+  const removeSelected = async () => {
+    const books = selectedStudies.filter(({ bookId }) => bookId != null).length
+    const message = `선택한 학습 ${selectedStudies.length}개를 삭제할까요?`
+      + (books > 0 ? `\n문제집 ${books}개는 구독 취소되어 답안·채점 결과·메모·오답 노트가 모두 삭제됩니다.` : '')
+      + '\n되돌릴 수 없습니다.'
+    if (!window.confirm(message)) return
+    setDeleting(true)
+    setDeleteError(null)
+    try {
+      await deleteSelectedStudies(selectedStudies.map(({ id }) => id))
+      setSelection(null)
+      setPage(1)
+      reload()
+    } catch (problem) {
+      setDeleteError(problem.message)
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   /**
    * 학습의 완료 분량을 변경한다.
@@ -77,7 +120,42 @@ export default function StudiesPage() {
         description="읽는 책과 듣는 강의의 진행률을 확인해요."
         addLabel="학습 추가"
         onAdd={() => requireLogin() && setEditing({})}
+        extraAction={!isGuest && !selection && (
+          <Button variant="outlined" startIcon={<DeleteSweepOutlined />} disabled={all.length === 0 || loading}
+            onClick={() => {
+              setDeleteError(null)
+              setSelection(new Set())
+            }}>
+            선택 삭제
+          </Button>
+        )}
       />
+
+      {selection && (
+        <Stack direction="row" useFlexGap sx={{
+          justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 0.75,
+          bgcolor: tokens.dangerSoft, border: `1px solid ${tokens.dangerLine}`, borderRadius: 1, p: 1, mb: 1.5,
+        }}>
+          <Typography variant="body2" color="error.dark" sx={{ fontWeight: 700, px: 0.5 }} role="status">
+            {selectedStudies.length}개 선택됨
+            {selectedStudies.some(({ bookId }) => bookId != null) && ' · 문제집은 구독 취소'}
+          </Typography>
+          <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 0.5 }}>
+            <Button disabled={all.length === 0 || deleting}
+              onClick={() => setSelection(allSelected ? new Set() : new Set(all.map(({ id }) => id)))}>
+              {allSelected ? '전체 선택 해제' : `전체 선택 (${all.length})`}
+            </Button>
+            <Button disabled={deleting} onClick={() => {
+              setSelection(null)
+              setDeleteError(null)
+            }}>취소</Button>
+            <Button color="error" variant="contained" disabled={!selectedStudies.length || deleting} onClick={removeSelected}>
+              삭제
+            </Button>
+          </Stack>
+        </Stack>
+      )}
+      {deleteError && <Alert severity="error" sx={{ mb: 1.5 }}>{deleteError}</Alert>}
 
       <LoadState loading={loading} error={error} data={data} onRetry={reload} />
 
@@ -113,7 +191,8 @@ export default function StudiesPage() {
               gap: { xs: 1.5, md: 2.5 },
             }}>
               {visibleStudies.map((study) => (
-                <StudyCard key={study.id} study={study} onStep={step} onEdit={setEditing} />
+                <StudyCard key={study.id} study={study} onStep={step} onEdit={setEditing}
+                  selecting={Boolean(selection)} selected={Boolean(selection?.has(study.id))} onToggle={toggle} />
               ))}
             </Box>
             {pageCount > 1 && (
