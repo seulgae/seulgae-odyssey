@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded'
+import CloseRounded from '@mui/icons-material/CloseRounded'
 import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded'
 import ForumOutlined from '@mui/icons-material/ForumOutlined'
 import NewspaperOutlined from '@mui/icons-material/NewspaperOutlined'
@@ -10,11 +11,14 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import Chip from '@mui/material/Chip'
+import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { addArticleMessage, deleteArticle, fetchArticle, saveArticleComment } from '../api/odyssey.js'
+import {
+  addArticleAiReply, addArticleMessage, deleteArticle, deleteArticleMessage, fetchArticle, saveArticleComment,
+} from '../api/odyssey.js'
 import { tokens } from '../app/theme.js'
 import { useAuth } from '../auth/authContext.js'
 import EmptyState from '../components/common/EmptyState.jsx'
@@ -22,18 +26,28 @@ import LoadState from '../components/common/LoadState.jsx'
 import DiscussionReplyDialog from '../features/article/DiscussionReplyDialog.jsx'
 import useMemberData from '../hooks/useMemberData.js'
 
+// AI 토론 답변 JSON({"reply": ...})을 "내 생각" 칸에 붙여넣었는지
+const AI_REPLY_JSON = /^\s*(```(?:json)?\s*)?\{[\s\S]*"reply"\s*:/
+
 /**
- * 토론 메시지 한 건 (나: 오른쪽, AI: 왼쪽 말풍선).
+ * 토론 메시지 한 건 (나: 오른쪽, AI: 왼쪽 말풍선). 이름 옆 X 로 지운다.
  * @param {object} props
  * @param {{ role: string, content: string, createdAt: string }} props.message 메시지
+ * @param {boolean} props.disabled 진행 중
+ * @param {() => void} props.onDelete 지우기
  */
-function Bubble({ message }) {
+function Bubble({ message, disabled, onDelete }) {
   const mine = message.role === 'ME'
   return (
     <Stack sx={{ alignItems: mine ? 'flex-end' : 'flex-start' }}>
-      <Typography variant="caption" color="text.secondary" sx={{ px: 0.5 }}>
-        {mine ? '나' : 'AI'} · {message.createdAt.slice(0, 16).replace('T', ' ')}
-      </Typography>
+      <Stack direction="row" sx={{ alignItems: 'center', gap: 0.25, px: 0.5 }}>
+        <Typography variant="caption" color="text.secondary">
+          {mine ? '나' : 'AI'} · {message.createdAt.slice(0, 16).replace('T', ' ')}
+        </Typography>
+        <IconButton size="small" aria-label="메시지 삭제" disabled={disabled} onClick={onDelete} sx={{ p: 0.25 }}>
+          <CloseRounded sx={{ fontSize: 14 }} />
+        </IconButton>
+      </Stack>
       <Box sx={{
         maxWidth: { xs: '92%', sm: '80%' }, px: 1.75, py: 1.25, borderRadius: 2, whiteSpace: 'pre-line',
         overflowWrap: 'anywhere', typography: 'body2',
@@ -49,7 +63,7 @@ function Bubble({ message }) {
  * 스크랩한 기사 상세: 기사 정보, 내 코멘트, AI 와의 토론.
  * 토론은 내 생각을 남기고 → "AI 와 토론하기" 로 프롬프트 복사·결과 붙여넣기를 되풀이한다.
  * @author seulgae
- * @version 1.0, 업계 기사 스크랩·토론
+ * @version 1.1, 토론 메시지 삭제·AI 답변 오입력 안내
  * @see "ArticlesPage"
  */
 export default function ArticleDetailPage() {
@@ -114,7 +128,16 @@ function ArticleDetail({ initial }) {
   }
 
   const send = async () => {
-    if (await change(() => addArticleMessage(article.id, message))) setMessage('')
+    // AI 답변 JSON 을 잘못 붙여넣었으면 AI 답변으로 붙일지 묻는다
+    const asAiReply = AI_REPLY_JSON.test(message)
+      && window.confirm('AI 답변(JSON)처럼 보여요. 내 생각이 아니라 AI 답변으로 붙일까요?')
+    const action = asAiReply ? () => addArticleAiReply(article.id, message) : () => addArticleMessage(article.id, message)
+    if (await change(action)) setMessage('')
+  }
+
+  const removeMessage = (messageId) => {
+    if (!window.confirm('이 메시지를 삭제할까요? 다음 AI 답변 프롬프트에서도 빠져요.')) return
+    void change(() => deleteArticleMessage(article.id, messageId))
   }
 
   const remove = async () => {
@@ -188,7 +211,9 @@ function ArticleDetail({ initial }) {
             </Typography>
           )}
           <Stack spacing={1.5}>
-            {article.messages.map((m) => <Bubble key={m.id} message={m} />)}
+            {article.messages.map((m) => (
+              <Bubble key={m.id} message={m} disabled={busy} onDelete={() => removeMessage(m.id)} />
+            ))}
           </Stack>
           <Stack direction="row" sx={{ mt: 2, gap: 1, alignItems: 'flex-end' }}>
             <TextField multiline minRows={1} maxRows={8} fullWidth size="small" value={message}

@@ -99,6 +99,28 @@ class ArticleFlowDbTest extends DbTestBase {
     }
 
     @Test
+    void deleteDiscussionMessage() {
+        LoginMember me = signup("article_msg_del");
+        LoginMember other = signup("article_msg_other");
+        long id = json(send("POST", "/api/v1/articles", me, body("rawText", AI_ANSWER, "number", 1))).get("id").asLong();
+        long otherId = json(send("POST", "/api/v1/articles", other, body("rawText", AI_ANSWER, "number", 2)))
+                .get("id").asLong();
+        send("POST", "/api/v1/articles/" + id + "/messages", me, body("content", "잘못 붙여넣은 글"));
+        JsonNode detail = json(send("POST", "/api/v1/articles/" + id + "/messages", me, body("content", "남길 글")));
+        long wrong = detail.get("messages").get(0).get("id").asLong();
+
+        // 남이 지우거나, 다른 기사 경로로 지울 수 없다
+        assertThat(send("DELETE", "/api/v1/articles/" + id + "/messages/" + wrong, other, null)).hasStatus(404);
+        assertThat(send("DELETE", "/api/v1/articles/" + otherId + "/messages/" + wrong, other, null)).hasStatus(404);
+
+        JsonNode after = json(send("DELETE", "/api/v1/articles/" + id + "/messages/" + wrong, me, null));
+        assertThat(after.get("messages")).hasSize(1);
+        assertThat(after.get("messages").get(0).get("content").asString()).isEqualTo("남길 글");
+        String prompt = json(get("/api/v1/articles/" + id + "/discussion-prompt", me)).get("prompt").asString();
+        assertThat(prompt).doesNotContain("잘못 붙여넣은 글");
+    }
+
+    @Test
     void brokenAiReplyIsRejected() {
         LoginMember me = signup("article_bad");
         long id = json(send("POST", "/api/v1/articles", me, body("rawText", AI_ANSWER, "number", 2)))
