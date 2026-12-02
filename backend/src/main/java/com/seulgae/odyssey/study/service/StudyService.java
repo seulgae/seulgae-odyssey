@@ -2,6 +2,7 @@ package com.seulgae.odyssey.study.service;
 
 import java.util.List;
 
+import com.seulgae.odyssey.study.dto.StudyBulkDeleteResultDTO;
 import com.seulgae.odyssey.study.dto.StudyRequestDTO;
 import com.seulgae.odyssey.study.dto.StudyViewDTO;
 
@@ -10,7 +11,7 @@ import com.seulgae.odyssey.study.dto.StudyViewDTO;
  * 모든 메서드는 memberId 범위 안에서만 동작한다.
  *
  * @author seulgae
- * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @version 1.1, 선택 삭제·구독 취소
  * @see com.seulgae.odyssey.study.service.impl.StudyServiceImpl
  */
 public interface StudyService {
@@ -62,4 +63,14 @@ public interface StudyService {
      * @exception com.seulgae.odyssey.global.error.NotFoundException 학습 항목이 없거나 다른 회원의 것일 때
      */
     void delete(Long memberId, Long studyId);
+
+    /**
+     * 고른 학습을 한 번에 지운다. 문제집에 연결된 항목은 구독 취소로 처리해
+     * 그 문제집의 내 답안·채점 결과·메모·오답 노트까지 함께 지운다. 내 것이 아닌 ID 는 무시한다.
+     *
+     * @param memberId (Long) 로그인 회원 ID
+     * @param ids (List&lt;Long&gt;) 학습 ID 목록
+     * @return 지운 수와 그중 구독 취소 수
+     */
+    StudyBulkDeleteResultDTO deleteSelected(Long memberId, List<Long> ids);
 }

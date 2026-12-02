@@ -3,6 +3,8 @@ package com.seulgae.odyssey.study.controller;
 import java.util.List;
 
 import com.seulgae.odyssey.global.security.LoginMember;
+import com.seulgae.odyssey.study.dto.StudyBulkDeleteRequestDTO;
+import com.seulgae.odyssey.study.dto.StudyBulkDeleteResultDTO;
 import com.seulgae.odyssey.study.dto.StudyProgressRequestDTO;
 import com.seulgae.odyssey.study.dto.StudyViewDTO;
 import com.seulgae.odyssey.study.dto.StudyRequestDTO;
@@ -25,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
  * 학습 진도 API. 로그인 회원의 학습 항목만 다룬다.
  *
  * @author seulgae
- * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @version 1.1, 선택 삭제·구독 취소
  * @see com.seulgae.odyssey.study.service.StudyService
  */
 @RestController
@@ -88,6 +90,20 @@ public class StudyController {
     public StudyViewDTO changeProgress(@AuthenticationPrincipal LoginMember me, @PathVariable Long studyId,
                                    @Valid @RequestBody StudyProgressRequestDTO request) {
         return studyService.changeProgress(me.memberId(), studyId, request.currentAmount());
+    }
+
+    /**
+     * POST /api/v1/studies/bulk-delete — 고른 학습을 한 번에 지운다. 문제집 항목은 구독 취소(답안·메모·오답 노트 삭제)한다.
+     *
+     * @param me (LoginMember) 로그인 회원 (세션)
+     * @param request (StudyBulkDeleteRequestDTO) 지울 학습 ID
+     * @return 지운 수와 구독 취소 수
+     */
+    @PostMapping("/bulk-delete")
+    public StudyBulkDeleteResultDTO deleteSelected(
+            @AuthenticationPrincipal LoginMember me,
+            @Valid @RequestBody StudyBulkDeleteRequestDTO request) {
+        return studyService.deleteSelected(me.memberId(), request.ids());
     }
 
     /**

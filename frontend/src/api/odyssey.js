@@ -29,6 +29,7 @@ export const updateStudy = (id, form) => apiPut(`/api/v1/studies/${id}`, form)
 export const setStudyProgress = (id, currentAmount) =>
   apiPatch(`/api/v1/studies/${id}/progress`, { currentAmount })
 export const deleteStudy = (id) => apiDelete(`/api/v1/studies/${id}`)
+export const deleteSelectedStudies = (ids) => apiPost('/api/v1/studies/bulk-delete', { ids })
 
 // 회사 지원 현황
 export const fetchJobs = () => apiGet('/api/v1/job-applications')
