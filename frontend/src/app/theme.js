@@ -45,6 +45,18 @@ const theme = createTheme({
     button: { fontWeight: 600 },
   },
   components: {
+    // MUI 9 의 Typography 는 color 에 'error' 같은 팔레트 이름만 받는다.
+    // 화면 곳곳에서 쓰는 'text.secondary' 같은 점 표기도 실제 색이 되도록 여기서 맞춘다.
+    MuiTypography: {
+      variants: ['text.secondary', 'text.primary', 'primary.dark', 'primary.main', 'error.dark', 'error.main']
+        .map((color) => ({
+          props: { color },
+          style: ({ theme }) => {
+            const [group, shade] = color.split('.')
+            return { color: theme.palette[group][shade] }
+          },
+        })),
+    },
     MuiCssBaseline: {
       styleOverrides: {
         body: { WebkitFontSmoothing: 'antialiased' },

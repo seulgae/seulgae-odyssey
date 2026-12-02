@@ -273,7 +273,7 @@ export default function PomodoroPage() {
         <div className="pomodoro-settings">
           <div>
             <div className="pomodoro-settings-heading">
-              <Typography component="h2" variant="subtitle1" fontWeight={700}>집중 시간</Typography>
+              <Typography sx={{ fontWeight: 700 }} component="h2" variant="subtitle1">집중 시간</Typography>
               <Button type="button" size="small" endIcon={<ExpandMoreRounded className="pomodoro-expand-icon" />}
                 aria-expanded={customTimeOpen} aria-controls="pomodoro-custom-time"
                 onClick={() => setCustomTimeOpen((open) => !open)}>
@@ -303,7 +303,7 @@ export default function PomodoroPage() {
 
           <div className="pomodoro-setting-row">
             <div>
-              <Typography component="label" htmlFor="pomodoro-rest-minutes" variant="subtitle1" fontWeight={700}>
+              <Typography sx={{ fontWeight: 700 }} component="label" htmlFor="pomodoro-rest-minutes" variant="subtitle1">
                 휴식 시간
               </Typography>
               <Typography id="pomodoro-rest-hint" variant="body2" color="text.secondary">
@@ -321,7 +321,7 @@ export default function PomodoroPage() {
             />
           </div>
           <div className="pomodoro-setting-row">
-            <Typography component="label" htmlFor="pomodoro-rounds" variant="subtitle1" fontWeight={700}>반복 횟수</Typography>
+            <Typography sx={{ fontWeight: 700 }} component="label" htmlFor="pomodoro-rounds" variant="subtitle1">반복 횟수</Typography>
             <div className="pomodoro-stepper">
               <IconButton type="button" aria-label="반복 횟수 줄이기" disabled={rounds <= 1}
                 onClick={() => changeValue('rounds', String(Math.min(MAX_ROUNDS, Math.floor(rounds) - 1)))}>
