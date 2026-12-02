@@ -4,9 +4,6 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -35,7 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 일반 할 일의 월간 완료 수로 배달 보상을 계산하고 식비 지출을 기록한다.
  * @author seulgae
- * @version 1.2, 사용 기록 수정·삭제
+ * @version 1.3, 기존 사용을 덮어쓰기 대신 한 줄씩 누적
  * @see "None"
  */
 @RestController
@@ -88,35 +85,27 @@ public class RewardController {
     }
 
     /**
-     * 선택한 월의 기존 식비 합계와 사용한 날을 기록한다.
-     * 날짜를 비우면 이번 달은 오늘, 지난 달은 그 달 마지막 날로 기록한다.
+     * 보상 밖에서 미리 쓴 식비(기존 사용)를 한 줄 더한다. 기록할 때마다 쌓이고, 그 달 예산에서만 빠진다.
      * @param member 로그인 회원
-     * @param month 식비가 지출된 월
-     * @param request 배달 보상 결제 기록 외 식비 합계와 사용한 날
+     * @param request 쓴 금액과 사용한 날 (오늘 이전, 이번 달까지)
      */
-    @PutMapping("/food-budget")
+    @PostMapping("/previous-spend")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
-    public void recordFoodBudget(@AuthenticationPrincipal LoginMember member, @RequestParam String month,
-                                 @Valid @RequestBody FoodBudgetRequest request) {
-        YearMonth current = YearMonth.now(SEOUL);
-        YearMonth selected = parseMonth(month, current);
+    public void addPreviousSpend(@AuthenticationPrincipal LoginMember member,
+                                 @Valid @RequestBody PreviousSpendRequest request) {
         long id = member.memberId();
         LocalDate today = LocalDate.now(SEOUL);
-        LocalDate spentOn = request.spentOn() != null ? request.spentOn()
-            : selected.equals(current) ? today : selected.atEndOfMonth();
-        if (!YearMonth.from(spentOn).equals(selected) || spentOn.isAfter(today)) {
-            throw new IllegalArgumentException("사용한 날은 " + selected + " 안의 오늘 이전 날짜여야 해요.");
+        if (request.spentOn().isAfter(today)) {
+            throw new IllegalArgumentException("사용한 날은 오늘 이전 날짜여야 해요.");
         }
+        YearMonth month = YearMonth.from(request.spentOn());
         lockMember(id);
-        if (request.amount() + summary(id, selected, current).spent() > MONTHLY_LIMIT) {
-            throw new ConflictException("이미 기록된 결제액과 합쳐 월 예산 한도를 넘을 수 없어요.");
+        if (request.amount() > summary(id, month, YearMonth.now(SEOUL)).budgetRemaining()) {
+            throw new ConflictException("그 달 예산 잔액보다 큰 금액은 기록할 수 없어요.");
         }
-        jdbc.update("""
-            INSERT INTO tb_odsy_food_budget(member_id, month_start, previous_spend, spent_on) VALUES (?, ?, ?, ?)
-            ON CONFLICT (member_id, month_start) DO UPDATE SET
-                previous_spend = EXCLUDED.previous_spend, spent_on = EXCLUDED.spent_on
-            """, id, selected.atDay(1), request.amount(), spentOn);
+        jdbc.update("INSERT INTO tb_odsy_reward_spend(member_id, spent_on, amount, kind) VALUES (?, ?, ?, 'PREVIOUS')",
+            id, request.spentOn(), request.amount());
     }
 
     /**
@@ -135,12 +124,13 @@ public class RewardController {
         if (request.amount() > summary(id, month, month).available()) {
             throw new ConflictException("사용 가능 금액보다 큰 결제액은 기록할 수 없어요.");
         }
-        jdbc.update("INSERT INTO tb_odsy_reward_spend(member_id, spent_on, amount) VALUES (?, ?, ?)", id, today, request.amount());
+        jdbc.update("INSERT INTO tb_odsy_reward_spend(member_id, spent_on, amount, kind) VALUES (?, ?, ?, 'SPEND')",
+            id, today, request.amount());
     }
 
     /**
-     * 기록한 배달 결제액과 날짜를 고친다. 날짜는 원래 기록과 같은 달 안의 오늘 이전 날짜여야 한다.
-     * 금액을 늘리면 늘어난 만큼이 그 달 사용 가능 금액 안이어야 한다.
+     * 사용 기록(배달 결제·기존 사용)의 금액과 날짜를 고친다. 날짜는 원래 기록과 같은 달 안의 오늘 이전 날짜여야 한다.
+     * 금액을 늘리면 늘어난 만큼이 배달 결제는 그 달 사용 가능 금액, 기존 사용은 그 달 예산 잔액 안이어야 한다.
      * @param member 로그인 회원
      * @param spendId 결제 기록 ID
      * @param request 고친 결제액과 사용한 날
@@ -160,15 +150,17 @@ public class RewardController {
         if (!YearMonth.from(request.spentOn()).equals(month) || request.spentOn().isAfter(today)) {
             throw new IllegalArgumentException("사용한 날은 " + month + " 안의 오늘 이전 날짜여야 해요.");
         }
-        if (request.amount() - oldAmount > summary(id, month, YearMonth.now(SEOUL)).available()) {
-            throw new ConflictException("늘린 금액이 사용 가능 금액보다 커요.");
+        RewardView view = summary(id, month, YearMonth.now(SEOUL));
+        boolean previous = "PREVIOUS".equals(row.get("kind"));
+        if (request.amount() - oldAmount > (previous ? view.budgetRemaining() : view.available())) {
+            throw new ConflictException(previous ? "늘린 금액이 예산 잔액보다 커요." : "늘린 금액이 사용 가능 금액보다 커요.");
         }
         jdbc.update("UPDATE tb_odsy_reward_spend SET amount = ?, spent_on = ? WHERE spend_id = ? AND member_id = ?",
             request.amount(), request.spentOn(), spendId, id);
     }
 
     /**
-     * 기록한 배달 결제를 지운다. (사용 가능 금액이 그만큼 돌아온다)
+     * 사용 기록(배달 결제·기존 사용) 한 줄을 지운다. (그만큼 잔액이 돌아온다)
      * @param member 로그인 회원
      * @param spendId 결제 기록 ID
      */
@@ -184,9 +176,9 @@ public class RewardController {
 
     // 내 결제 기록 한 건 (남의 것이면 404)
     private Map<String, Object> findSpend(long memberId, long spendId) {
-        return jdbc.queryForList("SELECT spent_on, amount FROM tb_odsy_reward_spend WHERE spend_id = ? AND member_id = ?",
+        return jdbc.queryForList("SELECT spent_on, amount, kind FROM tb_odsy_reward_spend WHERE spend_id = ? AND member_id = ?",
             spendId, memberId).stream().findFirst()
-            .orElseThrow(() -> new NotFoundException("결제 기록을 찾을 수 없어요."));
+            .orElseThrow(() -> new NotFoundException("사용 기록을 찾을 수 없어요."));
     }
 
     /** 회원별 식비 변경을 직렬화해 중복 차감으로 한도를 넘기지 않도록 한다. */
@@ -225,36 +217,26 @@ public class RewardController {
             WHERE member_id = ? AND completed AND NOT development_assignment
               AND completed_at >= ? AND completed_at < ?
             """, Integer.class, memberId, start.atStartOfDay(SEOUL).toOffsetDateTime(), end.atStartOfDay(SEOUL).toOffsetDateTime());
+        // 배달 결제(SPEND)와 기존 사용(PREVIOUS)을 날짜 최신 순으로 함께 보여 준다 (화면에서 기존 사용은 빨간색)
         var entries = jdbc.queryForList("""
-            SELECT spend_id AS id, to_char(spent_on, 'YYYY-MM-DD') AS date, amount, 'SPEND' AS kind
+            SELECT spend_id AS id, to_char(spent_on, 'YYYY-MM-DD') AS date, amount, kind
             FROM tb_odsy_reward_spend WHERE member_id = ? AND spent_on >= ? AND spent_on < ?
             ORDER BY spent_on DESC, spend_id DESC
             """, memberId, start, end);
-        int spent = entries.stream().mapToInt(entry -> ((Number) entry.get("amount")).intValue()).sum();
-        var previous = jdbc.queryForList("""
-            SELECT previous_spend, to_char(spent_on, 'YYYY-MM-DD') AS spent_on
-            FROM tb_odsy_food_budget WHERE member_id = ? AND month_start = ?
-            """, memberId, start).stream().findFirst();
-        int previousSpend = previous.map(row -> ((Number) row.get("previous_spend")).intValue()).orElse(0);
-        String previousSpendOn = previous.map(row -> (String) row.get("spent_on")).orElse(null);
-        List<Map<String, Object>> allEntries = new ArrayList<>(entries);
-        if (previousSpend > 0) {
-            // 기존 사용 금액도 이달 사용 기록에 날짜와 함께 보여 준다 (화면에서 빨간색)
-            Map<String, Object> entry = new LinkedHashMap<>();
-            entry.put("id", "previous-" + month);
-            entry.put("date", previousSpendOn);
-            entry.put("amount", previousSpend);
-            entry.put("kind", "PREVIOUS");
-            allEntries.add(entry);
-            allEntries.sort(Comparator.comparing((Map<String, Object> e) -> (String) e.get("date"),
-                Comparator.nullsLast(Comparator.reverseOrder())));
-        }
+        int spent = sumOf(entries, "SPEND");
+        int previousSpend = sumOf(entries, "PREVIOUS");
         RewardSettings settings = settingsFor(memberId, start);
         int earned = (int) Math.min(MONTHLY_LIMIT, completed / settings.completions() * (long) settings.amount());
         int budgetRemaining = Math.max(0, MONTHLY_LIMIT - previousSpend - spent);
         int available = Math.max(0, Math.min(earned - spent, budgetRemaining));
         return new RewardView(month.toString(), month.equals(current), completed, settings.completions(), settings.amount(),
-            earned, spent, available, MONTHLY_LIMIT, previousSpend, previousSpendOn, budgetRemaining, allEntries);
+            earned, spent, available, MONTHLY_LIMIT, previousSpend, budgetRemaining, entries);
+    }
+
+    // 사용 기록 중 한 종류의 합계
+    private static int sumOf(List<Map<String, Object>> entries, String kind) {
+        return entries.stream().filter(e -> kind.equals(e.get("kind")))
+            .mapToInt(e -> ((Number) e.get("amount")).intValue()).sum();
     }
 
     /**
@@ -299,14 +281,14 @@ public class RewardController {
     public record SpendEditRequest(@Min(1) @Max(MONTHLY_LIMIT) int amount, @NotNull LocalDate spentOn) {}
 
     /**
-     * 월별 기존 식비 합계와 사용한 날 입력값.
-     * @param amount 기존 식비 합계
-     * @param spentOn 사용한 날 (없으면 기본값)
+     * 기존 사용(보상 밖에서 미리 쓴 식비) 한 줄 입력값.
+     * @param amount 쓴 금액
+     * @param spentOn 사용한 날
      * @author seulgae
-     * @version 1.1, 사용한 날 추가
+     * @version 1.0, 기존 사용을 한 줄씩 누적
      * @see RewardController
      */
-    public record FoodBudgetRequest(@Min(0) @Max(MONTHLY_LIMIT) int amount, LocalDate spentOn) {}
+    public record PreviousSpendRequest(@Min(1) @Max(MONTHLY_LIMIT) int amount, @NotNull LocalDate spentOn) {}
 
     /**
      * 보상 적립에 필요한 완료 건수와 선택 적립 금액.
@@ -325,5 +307,5 @@ public class RewardController {
      */
     public record RewardView(String month, boolean currentMonth, int completed, int completionsPerReward, int rewardAmount,
                              int earned, int spent, int available, int monthlyLimit, int previousSpend,
-                             String previousSpendOn, int budgetRemaining, List<Map<String, Object>> entries) {}
+                             int budgetRemaining, List<Map<String, Object>> entries) {}
 }
