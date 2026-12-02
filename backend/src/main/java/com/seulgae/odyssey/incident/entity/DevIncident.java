@@ -17,7 +17,7 @@ import jakarta.persistence.Table;
  * 개발 과제(할 일) 한 건과 1:1 로 붙는다.
  *
  * @author seulgae
- * @version 1.0, 장애 과제 (SM 유지보수 실습)
+ * @version 1.1, 바탕이 된 개발 과제 연결
  * @see "tb_odsy_dev_incident"
  */
 @Entity
@@ -37,6 +37,10 @@ public class DevIncident extends BaseTimeEntity {
 
     @Column(name = "member_id", nullable = false, updatable = false)
     private Long memberId;
+
+    // 바탕이 된 개발 과제 (없으면 null, 원본을 지우면 DB 가 null 로 바꾼다)
+    @Column(name = "source_todo_id", updatable = false)
+    private Long sourceTodoId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "incident_type", nullable = false, length = 30, updatable = false)
@@ -122,11 +126,13 @@ public class DevIncident extends BaseTimeEntity {
      * @param ticket (IncidentTicket) 검사를 마친 티켓
      * @param reproduceJson (String) 재현 순서 JSON 배열
      * @param checklistJson (String) 확인 항목 JSON 배열
+     * @param sourceTodoId (Long) 바탕이 된 개발 과제 ID (없으면 null)
      */
     public DevIncident(Long todoId, Long memberId, IncidentType type, IncidentDifficulty difficulty,
-                       IncidentTicket ticket, String reproduceJson, String checklistJson) {
+                       IncidentTicket ticket, String reproduceJson, String checklistJson, Long sourceTodoId) {
         this.todoId = todoId;
         this.memberId = memberId;
+        this.sourceTodoId = sourceTodoId;
         this.type = type;
         this.difficulty = difficulty;
         this.title = ticket.title();
@@ -211,6 +217,10 @@ public class DevIncident extends BaseTimeEntity {
 
     public Long getMemberId() {
         return memberId;
+    }
+
+    public Long getSourceTodoId() {
+        return sourceTodoId;
     }
 
     public IncidentType getType() {

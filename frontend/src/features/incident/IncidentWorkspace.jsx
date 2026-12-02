@@ -14,6 +14,7 @@ import StepButton from '@mui/material/StepButton'
 import Stepper from '@mui/material/Stepper'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
+import { Link } from 'react-router-dom'
 import { fetchIncidentByTodo, moveIncidentStage, openIncidentHint, saveIncidentReport } from '../../api/odyssey.js'
 import { tokens } from '../../app/theme.js'
 import LoadState from '../../components/common/LoadState.jsx'
@@ -64,7 +65,7 @@ function CodeLine({ text }) {
 /**
  * 개발 과제에 붙은 장애 과제를 불러와 작업 화면을 보여 준다.
  * @author seulgae
- * @version 1.0, 장애 과제 (SM 유지보수 실습)
+ * @version 1.1, 바탕이 된 개발 과제 링크
  * @see "DevAssignmentDetailPage"
  * @param {object} props
  * @param {number} props.todoId 개발 과제(할 일) ID
@@ -138,6 +139,15 @@ function IncidentWorkspace({ initial, onCompleted }) {
           <Chip size="small" variant="outlined" label={`난이도 ${incident.difficultyLabel}`} />
           <Chip size="small" variant="outlined" label={`브랜치 ${incident.branch}`} />
         </Stack>
+        {incident.sourceTodoId != null && (
+          <Box component={Link} to={`/dev-assignments/${incident.sourceTodoId}`} sx={{
+            display: 'flex', alignItems: 'center', gap: 0.75, mb: 1.5, px: 1.25, py: 0.75, borderRadius: 1,
+            bgcolor: tokens.accentSoft, color: 'primary.dark', textDecoration: 'none', typography: 'body2', fontWeight: 600,
+            '&:hover': { textDecoration: 'underline' },
+          }}>
+            📘 바탕이 된 개발 과제: {incident.sourceTitle ?? '(삭제된 과제)'} →
+          </Box>
+        )}
         <Stack spacing={2}>
           <Section title="민원">
             <Box sx={{ borderLeft: `3px solid ${tokens.line}`, pl: 1.5, whiteSpace: 'pre-line', typography: 'body2' }}>

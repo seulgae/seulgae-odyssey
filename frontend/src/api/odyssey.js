@@ -102,9 +102,11 @@ export const addArticleAiReply = (id, rawText) => apiPost(`/api/v1/articles/${id
 export const deleteArticle = (id) => apiDelete(`/api/v1/articles/${id}`)
 
 // 장애 과제 (SM 유지보수 실습)
-export const fetchIncidentCreatePrompt = (type, difficulty, focus) =>
-  apiPost('/api/v1/dev-incidents/create-prompt', { type, difficulty, focus })
-export const createIncident = (type, difficulty, rawText) => apiPost('/api/v1/dev-incidents', { type, difficulty, rawText })
+export const fetchIncidentCreatePrompt = (type, difficulty, focus, sourceTodoId) =>
+  apiPost('/api/v1/dev-incidents/create-prompt', { type, difficulty, focus, sourceTodoId })
+export const createIncident = (type, difficulty, rawText, sourceTodoId) =>
+  apiPost('/api/v1/dev-incidents', { type, difficulty, rawText, sourceTodoId })
+export const fetchIncidentsBySource = (todoId) => apiGet(`/api/v1/dev-incidents/by-source/${todoId}`)
 export const fetchIncidentByTodo = (todoId) => apiGet(`/api/v1/dev-incidents/by-todo/${todoId}`)
 export const moveIncidentStage = (id, stage) => apiPatch(`/api/v1/dev-incidents/${id}/stage`, { stage })
 export const saveIncidentReport = (id, report) => apiPut(`/api/v1/dev-incidents/${id}/report`, report)

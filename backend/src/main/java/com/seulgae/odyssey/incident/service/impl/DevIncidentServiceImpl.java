@@ -38,7 +38,7 @@ import tools.jackson.databind.json.JsonMapper;
  * 장애 과제 서비스 구현. "오늘" 은 한국 시간 기준이다.
  *
  * @author seulgae
- * @version 1.0, 장애 과제 (SM 유지보수 실습)
+ * @version 1.1, 과제 정의서 바탕 출제·연결
  * @see com.seulgae.odyssey.incident.service.DevIncidentService
  */
 @Service
@@ -73,19 +73,30 @@ public class DevIncidentServiceImpl implements DevIncidentService {
         String pastText = past.isEmpty() ? "(없음)"
                 : past.stream().limit(MAX_PAST).map(t -> "\n  - " + t).collect(Collectors.joining());
         String focus = request.focus() == null || request.focus().isBlank() ? "(없음)" : request.focus().strip();
+        String source = "(없음 — 장애 유형에 어울리는 기능을 자유롭게 고른다)";
+        if (request.sourceTodoId() != null) {
+            Todo assignment = sourceAssignment(memberId, request.sourceTodoId());
+            source = "제목: " + assignment.getTitle() + "\n기간: "
+                    + (assignment.getStartDate() == null ? "" : assignment.getStartDate() + " ~ ")
+                    + (assignment.getDueDate() == null ? "미정" : assignment.getDueDate()) + "\n\n"
+                    + (assignment.getMemo() == null || assignment.getMemo().isBlank() ? "(정의서 본문 없음)" : assignment.getMemo());
+        }
         String prompt = createTemplate
                 .replace("{{TODAY}}", today.toString())
                 .replace("{{DATE}}", today.format(COMPACT))
                 .replace("{{TYPE}}", request.type().label() + " — " + request.type().description())
                 .replace("{{DIFFICULTY}}", request.difficulty().label())
                 .replace("{{FOCUS}}", focus)
-                .replace("{{PAST}}", pastText);
+                .replace("{{PAST}}", pastText)
+                .replace("{{SOURCE}}", source);
         return new PromptDTO(prompt);
     }
 
     @Override
     @Transactional
     public IncidentDetailDTO create(Long memberId, IncidentCreateRequestDTO request) {
+        Long sourceTodoId = request.sourceTodoId() == null ? null
+                : sourceAssignment(memberId, request.sourceTodoId()).getId();
         IncidentTicket ticket = parser.parseTicket(request.rawText());
         LocalDate today = LocalDate.now(SEOUL);
         String memo = "## 민원\n" + ticket.complaint() + "\n\n## 기능\n" + ticket.feature()
@@ -96,7 +107,7 @@ public class DevIncidentServiceImpl implements DevIncidentService {
         todoRepository.save(todo);
         DevIncident incident = incidentRepository.save(new DevIncident(todo.getId(), memberId, request.type(),
                 request.difficulty(), ticket, json.writeValueAsString(ticket.reproduce()),
-                json.writeValueAsString(ticket.checklist())));
+                json.writeValueAsString(ticket.checklist()), sourceTodoId));
         return toDetail(incident);
     }
 
@@ -104,6 +115,14 @@ public class DevIncidentServiceImpl implements DevIncidentService {
     public IncidentDetailDTO byTodo(Long memberId, Long todoId) {
         return toDetail(incidentRepository.findByTodoIdAndMemberId(todoId, memberId)
                 .orElseThrow(() -> new NotFoundException("장애 과제를 찾을 수 없습니다.")));
+    }
+
+    @Override
+    public List<IncidentDetailDTO.Linked> bySource(Long memberId, Long sourceTodoId) {
+        return incidentRepository.findBySourceTodoIdAndMemberIdOrderByIdDesc(sourceTodoId, memberId).stream()
+                .map(i -> new IncidentDetailDTO.Linked(i.getId(), i.getTodoId(), i.getTitle(), i.getType().label(),
+                        i.getDifficulty().label(), i.getStage().name(), i.getVerdict()))
+                .toList();
     }
 
     @Override
@@ -179,6 +198,18 @@ public class DevIncidentServiceImpl implements DevIncidentService {
         return toDetail(incident);
     }
 
+    // 바탕으로 삼을 내 개발 과제 (장애 과제 자체는 바탕이 될 수 없다)
+    private Todo sourceAssignment(Long memberId, Long todoId) {
+        Todo todo = todoRepository.findByIdAndMemberId(todoId, memberId)
+                .filter(Todo::isDevelopmentAssignment)
+                .orElseThrow(() -> new NotFoundException("바탕으로 삼을 개발 과제를 찾을 수 없습니다."));
+        if (incidentRepository.findByTodoIdAndMemberId(todoId, memberId).isPresent()) {
+            throw new InvalidRequestException("장애 과제는 바탕이 될 수 없습니다.",
+                    List.of("일반 개발 과제의 상세에서 장애 과제를 만들어 주세요"));
+        }
+        return todo;
+    }
+
     private DevIncident find(Long memberId, Long incidentId) {
         return incidentRepository.findByIdAndMemberId(incidentId, memberId)
                 .orElseThrow(() -> new NotFoundException("장애 과제를 찾을 수 없습니다."));
@@ -193,7 +224,10 @@ public class DevIncidentServiceImpl implements DevIncidentService {
         }
         IncidentDetailDTO.Report report = new IncidentDetailDTO.Report(i.getReportSymptom(), i.getReportCause(),
                 i.getReportFix(), i.getReportMeasure());
-        return new IncidentDetailDTO(i.getId(), i.getTodoId(), i.getType().name(), i.getType().label(),
+        String sourceTitle = i.getSourceTodoId() == null ? null
+                : todoRepository.findByIdAndMemberId(i.getSourceTodoId(), i.getMemberId()).map(Todo::getTitle).orElse(null);
+        return new IncidentDetailDTO(i.getId(), i.getTodoId(), i.getSourceTodoId(), sourceTitle,
+                i.getType().name(), i.getType().label(),
                 i.getDifficulty().name(), i.getDifficulty().label(), i.getTitle(), i.getBranch(), i.getCommitHash(),
                 i.getComplaint(), i.getFeature(), readList(i.getReproduceJson()), i.getDataSetup(), i.getTarget(),
                 readList(i.getChecklistJson()), i.getSymptomTest(), i.getStage().name(), hints, DevIncident.MAX_HINTS,

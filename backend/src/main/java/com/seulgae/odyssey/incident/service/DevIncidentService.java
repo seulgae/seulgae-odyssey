@@ -16,7 +16,7 @@ import com.seulgae.odyssey.incident.entity.IncidentStage;
  * </ol>
  *
  * @author seulgae
- * @version 1.0, 장애 과제 (SM 유지보수 실습)
+ * @version 1.1, 과제 정의서 바탕 출제·연결
  * @see com.seulgae.odyssey.incident.service.impl.DevIncidentServiceImpl
  */
 public interface DevIncidentService {
@@ -49,6 +49,15 @@ public interface DevIncidentService {
      * @exception com.seulgae.odyssey.global.error.NotFoundException 장애 과제가 아니거나 남의 것일 때
      */
     IncidentDetailDTO byTodo(Long memberId, Long todoId);
+
+    /**
+     * 한 개발 과제를 바탕으로 만든 장애 과제 목록.
+     *
+     * @param memberId (Long) 로그인 회원 ID
+     * @param sourceTodoId (Long) 바탕이 된 개발 과제 ID
+     * @return 연결된 장애 과제 (최근 순)
+     */
+    java.util.List<IncidentDetailDTO.Linked> bySource(Long memberId, Long sourceTodoId);
 
     /**
      * 처리 단계를 옮긴다.

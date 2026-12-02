@@ -10,6 +10,7 @@ import LoadState from '../components/common/LoadState.jsx'
 import PageHeader from '../components/common/PageHeader.jsx'
 import MarkdownView from '../features/book/MarkdownView.jsx'
 import IncidentLoader from '../features/incident/IncidentWorkspace.jsx'
+import LinkedIncidents from '../features/incident/LinkedIncidents.jsx'
 import { INCIDENT_TITLE_PREFIX } from '../features/incident/incidentMeta.js'
 import TodoFormDialog from '../features/todo/TodoFormDialog.jsx'
 import useMemberData from '../hooks/useMemberData.js'
@@ -30,9 +31,10 @@ function formatAssignmentMemo(memo) {
 }
 
 /**
- * 개발 과제의 기간, 상태, 작업 정의서를 표시하는 상세 페이지. 장애 과제면 정의서 대신 장애 처리 화면을 보여 준다.
+ * 개발 과제의 기간, 상태, 작업 정의서를 표시하는 상세 페이지. 정의서 아래에서 그 정의서로 장애 과제를 만들고 오간다.
+ * 장애 과제면 정의서 대신 장애 처리 화면(위에 바탕이 된 과제 링크)을 보여 준다.
  * @author seulgae
- * @version 1.1, 장애 과제 처리 화면
+ * @version 1.2, 과제 정의서 바탕 장애 과제 만들기·연결
  * @see DevAssignmentsPage
  */
 export default function DevAssignmentDetailPage() {
@@ -89,11 +91,14 @@ export default function DevAssignmentDetailPage() {
             </Stack>
           </Card>
           {todo.title.startsWith(INCIDENT_TITLE_PREFIX) ? <IncidentLoader todoId={todo.id} onCompleted={reload} /> : (
-            <Card component="section" aria-labelledby="assignment-spec-title" sx={{ p: { xs: 2, sm: 3 } }}>
-              <Typography id="assignment-spec-title" component="h2" variant="h6" sx={{ mb: 2 }}>과제 정의서</Typography>
-              {todo.memo ? <MarkdownView source={formatAssignmentMemo(todo.memo)} />
-                : <Typography variant="body2" color="text.secondary">아직 작성한 정의서가 없어요.</Typography>}
-            </Card>
+            <>
+              <Card component="section" aria-labelledby="assignment-spec-title" sx={{ p: { xs: 2, sm: 3 } }}>
+                <Typography id="assignment-spec-title" component="h2" variant="h6" sx={{ mb: 2 }}>과제 정의서</Typography>
+                {todo.memo ? <MarkdownView source={formatAssignmentMemo(todo.memo)} />
+                  : <Typography variant="body2" color="text.secondary">아직 작성한 정의서가 없어요.</Typography>}
+              </Card>
+              {!isGuest && <LinkedIncidents assignment={{ id: todo.id, title: todo.title }} />}
+            </>
           )}
           <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             <Button color="error" disabled={busy} onClick={() => {

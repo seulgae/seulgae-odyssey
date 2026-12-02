@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
  * 장애 과제 (SM 유지보수 실습) API. 모두 로그인이 필요하고, 내 과제만 다룬다.
  *
  * @author seulgae
- * @version 1.0, 장애 과제 (SM 유지보수 실습)
+ * @version 1.1, 바탕이 된 개발 과제로 찾기
  * @see com.seulgae.odyssey.incident.service.DevIncidentService
  */
 @RestController
@@ -76,6 +76,19 @@ public class DevIncidentController {
     @GetMapping("/by-todo/{todoId}")
     public IncidentDetailDTO byTodo(@AuthenticationPrincipal LoginMember me, @PathVariable Long todoId) {
         return incidentService.byTodo(me.memberId(), todoId);
+    }
+
+    /**
+     * 한 개발 과제를 바탕으로 만든 장애 과제 목록.
+     *
+     * @param me (LoginMember) 로그인 회원
+     * @param todoId (Long) 바탕이 된 개발 과제 ID
+     * @return 연결된 장애 과제
+     */
+    @GetMapping("/by-source/{todoId}")
+    public java.util.List<IncidentDetailDTO.Linked> bySource(@AuthenticationPrincipal LoginMember me,
+                                                             @PathVariable Long todoId) {
+        return incidentService.bySource(me.memberId(), todoId);
     }
 
     /**

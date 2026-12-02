@@ -8,6 +8,8 @@ import java.util.List;
  *
  * @param id (Long) 장애 과제 ID
  * @param todoId (Long) 붙은 개발 과제(할 일) ID
+ * @param sourceTodoId (Long) 바탕이 된 개발 과제 ID (없으면 null)
+ * @param sourceTitle (String) 바탕이 된 개발 과제 제목
  * @param type (String) 유형 코드
  * @param typeLabel (String) 유형 이름
  * @param difficulty (String) 난이도 코드
@@ -30,15 +32,30 @@ import java.util.List;
  * @param verifiedAt (OffsetDateTime) 마지막 검증 시각
  * @param answer (Answer) 해설 (검증 통과 전에는 null)
  * @author seulgae
- * @version 1.0, 장애 과제 (SM 유지보수 실습)
+ * @version 1.1, 바탕이 된 개발 과제 연결
  * @see com.seulgae.odyssey.incident.service.DevIncidentService
  */
-public record IncidentDetailDTO(Long id, Long todoId, String type, String typeLabel, String difficulty,
-                                String difficultyLabel, String title, String branch, String commit, String complaint,
+public record IncidentDetailDTO(Long id, Long todoId, Long sourceTodoId, String sourceTitle, String type,
+                                String typeLabel, String difficulty, String difficultyLabel, String title, String branch, String commit, String complaint,
                                 String feature, List<String> reproduce, String dataSetup, String target,
                                 List<String> checklist, String symptomTest, String stage, List<String> hints,
                                 int hintTotal, Report report, Verification verification, OffsetDateTime verifiedAt,
                                 Answer answer) {
+
+    /**
+     * 개발 과제에서 보는 연결된 장애 과제 한 줄.
+     *
+     * @param id (Long) 장애 과제 ID
+     * @param todoId (Long) 장애 과제의 개발 과제(할 일) ID — 상세로 갈 때 쓴다
+     * @param title (String) 티켓 제목
+     * @param typeLabel (String) 유형 이름
+     * @param difficultyLabel (String) 난이도 이름
+     * @param stage (String) 처리 단계
+     * @param verdict (String) 마지막 판정 (없으면 null)
+     */
+    public record Linked(Long id, Long todoId, String title, String typeLabel, String difficultyLabel, String stage,
+                         String verdict) {
+    }
 
     /**
      * 내 장애 보고서.
