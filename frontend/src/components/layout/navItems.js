@@ -51,7 +51,7 @@ const pomodoro = {
  */
 export const navGroups = [
   { title: '대시보드', items: [home] },
-  { title: '기록', items: [todayTodos, todos, books, studies, assignments, postings, articles, jobs, pomodoro] },
+  { title: '기록', items: [todayTodos, todos, books, studies, assignments, articles, postings, jobs, pomodoro] },
 ]
 
 export const navItems = navGroups.flatMap((group) => group.items)
