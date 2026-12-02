@@ -8,7 +8,7 @@ import Stack from '@mui/material/Stack'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { useTheme } from '@mui/material/styles'
 import { applyIncidentVerification, fetchIncidentVerifyPrompt } from '../../api/odyssey.js'
-import PromptPasteSteps, { ProblemAlert } from './PromptPasteSteps.jsx'
+import PromptPasteSteps, { ProblemAlert } from '../../components/common/PromptPasteSteps.jsx'
 
 /**
  * 장애 조치 검증 팝업. 검증 프롬프트(티켓·봉인된 정답·내 보고서)를 실습 저장소의 코딩 AI 에 보내고,

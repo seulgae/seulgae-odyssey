@@ -111,3 +111,9 @@ export const saveIncidentReport = (id, report) => apiPut(`/api/v1/dev-incidents/
 export const openIncidentHint = (id) => apiPost(`/api/v1/dev-incidents/${id}/hints`)
 export const fetchIncidentVerifyPrompt = (id) => apiGet(`/api/v1/dev-incidents/${id}/verify-prompt`)
 export const applyIncidentVerification = (id, rawText) => apiPost(`/api/v1/dev-incidents/${id}/verification`, { rawText })
+
+// 문제집 오답 노트
+export const fetchWrongNotes = (bookId) => apiGet(`/api/v1/books/${bookId}/wrong-notes`)
+export const saveWrongNote = (bookId, questionId, note) => apiPut(`/api/v1/books/${bookId}/wrong-notes/${questionId}`, { note })
+export const fetchWrongNotePrompt = (bookId, all) => apiGet(`/api/v1/books/${bookId}/wrong-notes/supplement-prompt?all=${all}`)
+export const applyWrongNoteSupplement = (bookId, rawText) => apiPost(`/api/v1/books/${bookId}/wrong-notes/supplement`, { rawText })

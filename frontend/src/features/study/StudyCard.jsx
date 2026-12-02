@@ -1,4 +1,5 @@
 import AddRounded from '@mui/icons-material/AddRounded'
+import AssignmentLateOutlined from '@mui/icons-material/AssignmentLateOutlined'
 import ArrowForwardRounded from '@mui/icons-material/ArrowForwardRounded'
 import EditOutlined from '@mui/icons-material/EditOutlined'
 import LibraryBooksOutlined from '@mui/icons-material/LibraryBooksOutlined'
@@ -19,7 +20,7 @@ import { STUDY_STATUS } from './studyMeta.js'
 /**
  * 학습 상태와 진행률을 표시하고 수동 진도 조절 또는 구독 문제집으로 연결한다.
  * @author seulgae
- * @version 1.0, 진행률 영역과 편집·진도 조절 버튼 구분
+ * @version 1.1, 문제집 카드에 오답 노트 링크
  * @see "StudiesPage"
  */
 export default function StudyCard({ study, onStep, onEdit }) {
@@ -60,7 +61,11 @@ export default function StudyCard({ study, onStep, onEdit }) {
         </Stack>
         <LinearProgress aria-label={`${study.title} 진행률`} variant="determinate" value={study.progressPercent} />
         {study.bookId != null ? (
-          <Stack direction="row" sx={{ mt: 1, justifyContent: 'flex-end' }}>
+          <Stack direction="row" sx={{ mt: 1, justifyContent: 'space-between', alignItems: 'center' }}>
+            <Button component={RouterLink} to={`/books/${study.bookId}/wrong-notes`} color="error"
+              startIcon={<AssignmentLateOutlined />} sx={{ minHeight: 44, fontWeight: 700 }}>
+              오답 노트
+            </Button>
             <Button component={RouterLink} to={`/books/${study.bookId}`} endIcon={<ArrowForwardRounded />} sx={{ minHeight: 44 }}>
               풀러 가기
             </Button>
