@@ -8,8 +8,8 @@ import { tokens } from '../../app/theme.js'
 
 const STATUS_VIEW = {
   loading: { label: '확인 중', color: tokens.muted },
-  up: { label: '정상 연결', color: '#16a34a' },
-  error: { label: '연결 실패', color: '#dc2626' },
+  up: { label: '정상 연결', color: tokens.success },
+  error: { label: '연결 실패', color: tokens.danger },
 }
 
 // 'up' | 'error' | null(취소됨). 상태 변경 없이 결과만 반환한다.

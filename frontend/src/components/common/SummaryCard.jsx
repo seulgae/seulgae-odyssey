@@ -14,7 +14,7 @@ const TONES = {
     circle: alpha('#fff', 0.12),
   },
   navy: {
-    background: `linear-gradient(135deg, ${tokens.navy} 0%, #334155 120%)`,
+    background: `linear-gradient(135deg, ${tokens.navy} 0%, #34506e 120%)`,
     color: '#fff',
     sub: alpha('#fff', 0.75),
     iconBg: alpha('#fff', 0.12),
@@ -22,7 +22,7 @@ const TONES = {
   },
   // 개발 과제 (달력의 개발 과제 기간 색과 같은 보라 계열)
   violet: {
-    background: 'linear-gradient(135deg, #3f3474 0%, #6656b8 120%)',
+    background: 'linear-gradient(135deg, #1d575c 0%, #3a8f96 120%)',
     color: '#fff',
     sub: alpha('#fff', 0.85),
     iconBg: alpha('#fff', 0.14),
@@ -63,7 +63,7 @@ export default function SummaryCard({ tone = 'teal', icon: Icon, title, value, u
         color: t.color,
         border: tone === 'light' ? `1px solid ${tokens.line}` : 'none',
         transition: 'transform 0.15s ease, box-shadow 0.15s ease',
-        '&:hover': { transform: 'translateY(-2px)', boxShadow: '0 6px 20px #191f2814' },
+        '&:hover': { transform: 'translateY(-2px)', boxShadow: `0 8px 22px ${alpha(tokens.navy, 0.12)}` },
         '&::before, &::after': {
           content: '""',
           position: 'absolute',

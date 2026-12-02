@@ -19,8 +19,8 @@ import LoadState from '../components/common/LoadState.jsx'
 import WrongNoteSupplementDialog from '../features/book/WrongNoteSupplementDialog.jsx'
 import useMemberData from '../hooks/useMemberData.js'
 
-const WRONG_BG = '#fff4f2'
-const RIGHT_BG = '#eef7f1'
+const WRONG_BG = tokens.dangerSoft
+const RIGHT_BG = tokens.successSoft
 
 /**
  * 제목이 있는 한 칸.

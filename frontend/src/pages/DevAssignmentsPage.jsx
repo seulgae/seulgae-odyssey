@@ -18,6 +18,7 @@ import { useAuth } from '../auth/authContext.js'
 import IncidentCreateDialog from '../features/incident/IncidentCreateDialog.jsx'
 import DevAssignmentDialog from '../features/todo/DevAssignmentDialog.jsx'
 import useMemberData from '../hooks/useMemberData.js'
+import { tokens } from '../app/theme.js'
 
 const EMPTY_TODOS = []
 
@@ -104,7 +105,7 @@ export default function DevAssignmentsPage() {
       {selection && (
         <Stack direction="row" useFlexGap sx={{
           justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 0.75,
-          bgcolor: '#fff4f2', border: '1px solid #f4ddd8', borderRadius: 1, p: 1, mb: 1.5,
+          bgcolor: tokens.dangerSoft, border: `1px solid ${tokens.dangerLine}`, borderRadius: 1, p: 1, mb: 1.5,
         }}>
           <Typography variant="body2" color="error.dark" sx={{ fontWeight: 700, px: 0.5 }} role="status">
             {selectedIds.length}개 선택됨
@@ -137,7 +138,7 @@ export default function DevAssignmentsPage() {
           const selected = Boolean(selection?.has(todo.id))
           return (
             <Card key={todo.id} sx={{ p: 2, display: 'flex', alignItems: 'center', gap: 1,
-              ...(selected && { bgcolor: '#fff2ef' }) }}>
+              ...(selected && { bgcolor: tokens.dangerSoft }) }}>
               {selection && (
                 <Checkbox checked={selected} disabled={deleting} onChange={() => toggle(todo.id)}
                   slotProps={{ input: { 'aria-label': `${todo.title} 삭제 대상 선택` } }} />

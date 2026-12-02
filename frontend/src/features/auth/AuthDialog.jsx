@@ -103,7 +103,7 @@ export default function AuthDialog({ onClose }) {
           <div className="auth-bar">
             {isSignup && <button type="button" className="auth-icon auth-back" aria-label="로그인으로 돌아가기"
               disabled={submitting} onClick={() => switchMode('login')}><ArrowBackRounded /></button>}
-            <Logo label="로그인" color="inherit" accent="#bce9cb" />
+            <Logo label="로그인" color="inherit" accent="#bcd8f2" />
             <span className="auth-brand-mark"><ExploreRounded aria-hidden="true" /></span>
             {onClose && <button type="button" className="auth-icon auth-close" aria-label="로그인 닫기"
               disabled={submitting} onClick={onClose}><CloseRounded /></button>}

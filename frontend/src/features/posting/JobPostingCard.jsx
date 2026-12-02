@@ -19,6 +19,7 @@ import Typography from '@mui/material/Typography'
 import { applyJobPosting, deleteJobPosting, unapplyJobPosting } from '../../api/odyssey.js'
 import { JOB_STATUS } from '../job/jobMeta.js'
 import { CAREER_LEVEL, COMPANY_TYPE, deadlineLabel } from './postingMeta.js'
+import { tokens } from '../../app/theme.js'
 
 /**
  * 채용 공고 카드
@@ -84,7 +85,7 @@ export default function JobPostingCard({ posting, onChanged }) {
     <Card component="article" sx={{ p: { xs: 1.5, sm: 2 }, display: 'flex', flexDirection: 'column', gap: 1.25, height: '100%' }}>
       <Stack direction="row" sx={{ alignItems: 'center', gap: { xs: 0.75, sm: 1 }, minHeight: 40 }}>
         <Box sx={{
-          width: 36, height: 36, borderRadius: 0.75, bgcolor: '#e8f4f0', color: 'primary.dark',
+          width: 36, height: 36, borderRadius: 0.75, bgcolor: tokens.accentSoft, color: 'primary.dark',
           display: 'grid', placeItems: 'center', flexShrink: 0,
         }}>
           <BusinessOutlined fontSize="small" />
@@ -151,7 +152,7 @@ export default function JobPostingCard({ posting, onChanged }) {
         <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 0.5 }}>
           {posting.tags.map((tag, index) => (
             <Box key={`${tag}-${index}`} component="span" sx={{
-              typography: 'caption', bgcolor: '#f0f3f5', color: 'text.secondary', px: 0.75, py: 0.25,
+              typography: 'caption', bgcolor: tokens.surfaceSoft, color: 'text.secondary', px: 0.75, py: 0.25,
               borderRadius: 0.5, overflowWrap: 'anywhere',
             }}>
               {tag}

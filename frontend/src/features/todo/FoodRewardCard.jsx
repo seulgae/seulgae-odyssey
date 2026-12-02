@@ -7,6 +7,7 @@ import { Alert, Box, Button, Card, Dialog, DialogActions, DialogContent, DialogT
 import { apiGet, apiPost, apiPut } from '../../api/client.js'
 import useMemberData from '../../hooks/useMemberData.js'
 import { todayString } from '../../utils/date.js'
+import { tokens } from '../../app/theme.js'
 
 const amountLabel = (amount) => `${amount.toLocaleString('ko-KR')}원`
 
@@ -146,12 +147,12 @@ export default function FoodRewardCard({ todos }) {
           </Stack>
         </Stack>
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 1 }}>
-          <Box sx={{ bgcolor: '#14594f', color: '#fff', p: 1.5, borderRadius: 1 }}>
+          <Box sx={{ bgcolor: tokens.accentInk, color: '#fff', p: 1.5, borderRadius: 1 }}>
             <Typography variant="body2">보상 사용 가능액</Typography>
             <Typography variant="h5">{amountLabel(data.available)}</Typography>
             <Typography variant="body2">적립 {amountLabel(data.earned)} · 사용 {amountLabel(data.spent)}</Typography>
           </Box>
-          <Box sx={{ bgcolor: '#eef6f3', p: 1.5, borderRadius: 1 }}>
+          <Box sx={{ bgcolor: tokens.accentSoft, p: 1.5, borderRadius: 1 }}>
             <Typography variant="body2">이달 예산 잔액</Typography>
             <Typography variant="h5">{amountLabel(data.budgetRemaining)}</Typography>
             <Typography variant="body2">

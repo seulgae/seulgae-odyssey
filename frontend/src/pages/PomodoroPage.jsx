@@ -346,7 +346,7 @@ export default function PomodoroPage() {
         open={Boolean(session)}
         fullScreen
         aria-labelledby="pomodoro-focus-title"
-        slotProps={{ paper: { sx: { overflow: 'hidden', bgcolor: '#0c2527' } } }}
+        slotProps={{ paper: { sx: { overflow: 'hidden', bgcolor: '#0f1f30' } } }}
       >
         {session && (
           <div className="pomodoro-screen" ref={screenRef}>
@@ -368,11 +368,11 @@ export default function PomodoroPage() {
               <Stack direction="row" spacing={1.5} sx={{ mt: 'clamp(10px, 5cqh, 32px)' }}>
                 {!complete && (
                   <Button variant="contained" onClick={togglePause}
-                    sx={{ bgcolor: '#bcebe0', color: '#103634', '&:hover': { bgcolor: '#e3fbf5' } }}>
+                    sx={{ bgcolor: '#bcd8f2', color: '#13304a', '&:hover': { bgcolor: '#e6f0fb' } }}>
                     {paused ? '계속' : '일시정지'}
                   </Button>
                 )}
-                <Button variant="outlined" onClick={stop} sx={{ color: 'inherit', borderColor: '#a2c8c0' }}>
+                <Button variant="outlined" onClick={stop} sx={{ color: 'inherit', borderColor: '#a7c0d8' }}>
                   {complete ? '설정으로 돌아가기' : '종료'}
                 </Button>
               </Stack>
