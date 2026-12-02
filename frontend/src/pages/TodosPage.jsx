@@ -16,13 +16,12 @@ import Tabs from '@mui/material/Tabs'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { createTodo, deleteSelectedTodos, deleteTodo, fetchTodos, setTodoCompleted, updateTodo } from '../api/odyssey.js'
 import EmptyState from '../components/common/EmptyState.jsx'
 import LoadState from '../components/common/LoadState.jsx'
 import PageHeader from '../components/common/PageHeader.jsx'
 import TodoDetailDialog from '../features/todo/TodoDetailDialog.jsx'
-import DevAssignmentDialog from '../features/todo/DevAssignmentDialog.jsx'
 import FoodRewardCard from '../features/todo/FoodRewardCard.jsx'
 import TodoFeedbackDialog from '../features/todo/TodoFeedbackDialog.jsx'
 import TodoFormDialog from '../features/todo/TodoFormDialog.jsx'
@@ -73,7 +72,6 @@ function getPeriod(anchor, view, offset = 0) {
  */
 export default function TodosPage({ upcomingOnly = false }) {
   const { requireLogin, openLogin } = useAuth()
-  const navigate = useNavigate()
   const { data, error, loading, reload, isGuest } = useMemberData(fetchTodos, EMPTY_LIST)
   const [searchParams, setSearchParams] = useSearchParams()
   const [filter, setFilter] = useState('open')
@@ -83,7 +81,6 @@ export default function TodosPage({ upcomingOnly = false }) {
   const [editing, setEditing] = useState(null) // null: 닫힘, {}: 새로 추가, todo: 수정
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState(null)
-  const [developmentOpen, setDevelopmentOpen] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
 
   const period = view === 'all' ? null : getPeriod(anchor, view)
@@ -215,16 +212,11 @@ export default function TodosPage({ upcomingOnly = false }) {
             <Button variant="outlined" startIcon={<AutoAwesomeRounded />} onClick={() => requireLogin() && setFeedbackOpen(true)}>
               AI 피드백
             </Button>
-            {upcomingOnly ? <Button component={Link} to="/todos" variant="outlined">일정 플래너</Button> : (
-              <Button variant="outlined" onClick={() => requireLogin() && setDevelopmentOpen(true)}>
-                개발 과제 추가
-              </Button>
-            )}
+            {upcomingOnly && <Button component={Link} to="/todos" variant="outlined">일정 플래너</Button>}
           </>
         }
       />
       {feedbackOpen && <TodoFeedbackDialog onClose={() => setFeedbackOpen(false)} onApplied={reload} />}
-      {developmentOpen && <DevAssignmentDialog onClose={() => setDevelopmentOpen(false)} onDone={() => navigate('/dev-assignments')} />}
 
       {!upcomingOnly && <Card sx={{ mb: 1.5, p: 1 }}>
         <Stack direction={{ xs: 'column', sm: 'row' }} gap={1} alignItems={{ xs: 'stretch', sm: 'center' }}
