@@ -11,15 +11,19 @@ import java.util.List;
 import java.util.Map;
 
 import com.seulgae.odyssey.global.error.ConflictException;
+import com.seulgae.odyssey.global.error.NotFoundException;
 import com.seulgae.odyssey.global.security.LoginMember;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -31,7 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 일반 할 일의 월간 완료 수로 배달 보상을 계산하고 식비 지출을 기록한다.
  * @author seulgae
- * @version 1.1, 기존 사용 금액에 사용한 날짜 기록
+ * @version 1.2, 사용 기록 수정·삭제
  * @see "None"
  */
 @RestController
@@ -134,6 +138,57 @@ public class RewardController {
         jdbc.update("INSERT INTO tb_odsy_reward_spend(member_id, spent_on, amount) VALUES (?, ?, ?)", id, today, request.amount());
     }
 
+    /**
+     * 기록한 배달 결제액과 날짜를 고친다. 날짜는 원래 기록과 같은 달 안의 오늘 이전 날짜여야 한다.
+     * 금액을 늘리면 늘어난 만큼이 그 달 사용 가능 금액 안이어야 한다.
+     * @param member 로그인 회원
+     * @param spendId 결제 기록 ID
+     * @param request 고친 결제액과 사용한 날
+     */
+    @PutMapping("/spend/{spendId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    public void updateSpend(@AuthenticationPrincipal LoginMember member, @PathVariable long spendId,
+                            @Valid @RequestBody SpendEditRequest request) {
+        long id = member.memberId();
+        lockMember(id);
+        Map<String, Object> row = findSpend(id, spendId);
+        LocalDate original = ((java.sql.Date) row.get("spent_on")).toLocalDate();
+        int oldAmount = ((Number) row.get("amount")).intValue();
+        YearMonth month = YearMonth.from(original);
+        LocalDate today = LocalDate.now(SEOUL);
+        if (!YearMonth.from(request.spentOn()).equals(month) || request.spentOn().isAfter(today)) {
+            throw new IllegalArgumentException("사용한 날은 " + month + " 안의 오늘 이전 날짜여야 해요.");
+        }
+        if (request.amount() - oldAmount > summary(id, month, YearMonth.now(SEOUL)).available()) {
+            throw new ConflictException("늘린 금액이 사용 가능 금액보다 커요.");
+        }
+        jdbc.update("UPDATE tb_odsy_reward_spend SET amount = ?, spent_on = ? WHERE spend_id = ? AND member_id = ?",
+            request.amount(), request.spentOn(), spendId, id);
+    }
+
+    /**
+     * 기록한 배달 결제를 지운다. (사용 가능 금액이 그만큼 돌아온다)
+     * @param member 로그인 회원
+     * @param spendId 결제 기록 ID
+     */
+    @DeleteMapping("/spend/{spendId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    public void deleteSpend(@AuthenticationPrincipal LoginMember member, @PathVariable long spendId) {
+        long id = member.memberId();
+        lockMember(id);
+        findSpend(id, spendId);
+        jdbc.update("DELETE FROM tb_odsy_reward_spend WHERE spend_id = ? AND member_id = ?", spendId, id);
+    }
+
+    // 내 결제 기록 한 건 (남의 것이면 404)
+    private Map<String, Object> findSpend(long memberId, long spendId) {
+        return jdbc.queryForList("SELECT spent_on, amount FROM tb_odsy_reward_spend WHERE spend_id = ? AND member_id = ?",
+            spendId, memberId).stream().findFirst()
+            .orElseThrow(() -> new NotFoundException("결제 기록을 찾을 수 없어요."));
+    }
+
     /** 회원별 식비 변경을 직렬화해 중복 차감으로 한도를 넘기지 않도록 한다. */
     private void lockMember(long memberId) {
         jdbc.queryForObject("SELECT member_id FROM tb_odsy_member WHERE member_id = ? FOR UPDATE", Long.class, memberId);
@@ -232,6 +287,16 @@ public class RewardController {
      * @see RewardController
      */
     public record SpendRequest(@Min(1) @Max(MONTHLY_LIMIT) int amount) {}
+
+    /**
+     * 결제 기록 수정 입력값.
+     * @param amount 고친 결제액
+     * @param spentOn 사용한 날
+     * @author seulgae
+     * @version 1.0, 사용 기록 수정
+     * @see RewardController
+     */
+    public record SpendEditRequest(@Min(1) @Max(MONTHLY_LIMIT) int amount, @NotNull LocalDate spentOn) {}
 
     /**
      * 월별 기존 식비 합계와 사용한 날 입력값.

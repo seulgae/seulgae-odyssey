@@ -2,9 +2,11 @@ import { useCallback, useEffect, useState } from 'react'
 import CardGiftcardOutlined from '@mui/icons-material/CardGiftcardOutlined'
 import ChevronLeftRounded from '@mui/icons-material/ChevronLeftRounded'
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded'
+import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded'
+import EditOutlined from '@mui/icons-material/EditOutlined'
 import SettingsOutlined from '@mui/icons-material/SettingsOutlined'
 import { Alert, Box, Button, Card, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, LinearProgress, Stack, TextField, Typography } from '@mui/material'
-import { apiGet, apiPost, apiPut } from '../../api/client.js'
+import { apiDelete, apiGet, apiPost, apiPut } from '../../api/client.js'
 import useMemberData from '../../hooks/useMemberData.js'
 import { todayString } from '../../utils/date.js'
 import { tokens } from '../../app/theme.js'
@@ -25,7 +27,7 @@ function shiftMonth(month, offset) {
 /**
  * 월간 완료 실적과 계획 달성 보상, 사용 내역을 보여준다.
  * @author seulgae
- * @version 1.1, 기존 사용 금액의 사용한 날 기록·빨간색 표시
+ * @version 1.2, 이달 사용 기록 수정·삭제
  * @see "TodosPage"
  */
 export default function FoodRewardCard({ todos }) {
@@ -38,6 +40,7 @@ export default function FoodRewardCard({ todos }) {
   const [submitError, setSubmitError] = useState('')
   const [settings, setSettings] = useState(null)
   const [settingsError, setSettingsError] = useState('')
+  const [editingEntry, setEditingEntry] = useState(null) // { id, amount, date } 고치는 중인 결제 기록
   const fetchReward = useCallback(() => apiGet(month ? `/api/v1/rewards?month=${month}` : '/api/v1/rewards'), [month])
   const { data, error, loading, reload, isGuest } = useMemberData(fetchReward, null)
 
@@ -78,6 +81,44 @@ export default function FoodRewardCard({ todos }) {
     }
   }
 
+  /**
+   * 요청을 보내고 잔액을 다시 불러온다. 실패하면 오류를 보여 준다.
+   * @param {() => Promise<unknown>} action 요청
+   * @returns {Promise<boolean>} 성공했는지
+   */
+  const run = async (action) => {
+    setBusy(true)
+    setSubmitError('')
+    try {
+      await action()
+      reload()
+      return true
+    } catch (problem) {
+      setSubmitError(problem.message)
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  /** 고친 결제 기록을 저장한다. */
+  const saveEntry = async () => {
+    const ok = await run(() => apiPut(`/api/v1/rewards/spend/${editingEntry.id}`,
+      { amount: Number(editingEntry.amount), spentOn: editingEntry.date }))
+    if (ok) setEditingEntry(null)
+  }
+
+  /**
+   * 사용 기록 한 줄을 지운다. 기존 사용 금액은 0원으로 저장해 지운다.
+   * @param {{ id: number|string, kind: string, amount: number, date: string }} entry 사용 기록
+   */
+  const removeEntry = (entry) => {
+    if (!window.confirm(`${entry.date ?? ''} ${amountLabel(entry.amount)} 사용 기록을 삭제할까요?`)) return
+    void run(() => entry.kind === 'PREVIOUS'
+      ? apiPut(`/api/v1/rewards/food-budget?month=${data.month}`, { amount: 0, spentOn: null })
+      : apiDelete(`/api/v1/rewards/spend/${entry.id}`))
+  }
+
   /** 현재 월부터 적용할 완료 건수와 적립 금액을 저장한다. */
   const saveSettings = async () => {
     setBusy(true)
@@ -116,6 +157,10 @@ export default function FoodRewardCard({ todos }) {
     && /^\d+$/.test(settings.completions) && Number(settings.completions) >= 1 && Number(settings.completions) <= 100
     && /^\d+$/.test(settings.amount) && Number(settings.amount) >= 1 && Number(settings.amount) <= data.monthlyLimit
   const [year, number] = data.month.split('-')
+  const editingOriginal = editingEntry && data.entries.find((e) => e.id === editingEntry.id)
+  const canSaveEntry = editingEntry && /^\d+$/.test(editingEntry.amount) && Number(editingEntry.amount) >= 1
+    && Number(editingEntry.amount) - (editingOriginal?.amount ?? 0) <= data.available
+    && editingEntry.date?.slice(0, 7) === data.month && editingEntry.date <= today
 
   return (
     <Card component="section" aria-label="계획 달성 보상" sx={{ mt: 2, p: { xs: 2, sm: 3 } }}>
@@ -215,14 +260,55 @@ export default function FoodRewardCard({ todos }) {
               // 기존 사용 금액(미리 쓴 돈)은 빨간색으로 구분한다
               const previous = entry.kind === 'PREVIOUS'
               const color = previous ? 'error.main' : 'text.primary'
+              if (editingEntry?.id === entry.id) {
+                return (
+                  <Stack key={entry.id} component="form" direction={{ xs: 'column', sm: 'row' }}
+                    sx={{ gap: 1, py: 1, alignItems: { sm: 'center' } }} onSubmit={(event) => {
+                      event.preventDefault()
+                      if (canSaveEntry && !busy) void saveEntry()
+                    }}>
+                    <TextField type="date" label="사용한 날" value={editingEntry.date}
+                      onChange={(event) => setEditingEntry({ ...editingEntry, date: event.target.value })}
+                      slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: `${data.month}-01`, max: monthEnd } }} />
+                    <TextField type="number" label="결제액 (원)" value={editingEntry.amount}
+                      onChange={(event) => setEditingEntry({ ...editingEntry, amount: event.target.value })}
+                      error={Boolean(editingEntry.amount) && !canSaveEntry}
+                      helperText={Boolean(editingEntry.amount) && !canSaveEntry ? '사용 가능 금액·날짜를 확인해 주세요.' : undefined}
+                      slotProps={{ htmlInput: { min: 1, step: 1, inputMode: 'numeric' } }} />
+                    <Stack direction="row" spacing={1} sx={{ flexShrink: 0, justifyContent: 'flex-end' }}>
+                      <Button onClick={() => setEditingEntry(null)} disabled={busy}>취소</Button>
+                      <Button type="submit" variant="contained" disabled={!canSaveEntry || busy}>저장</Button>
+                    </Stack>
+                  </Stack>
+                )
+              }
               return (
-                <Stack key={entry.id} direction="row" sx={{ justifyContent: 'space-between', py: 0.5, gap: 1 }}>
-                  <Typography variant="body2" sx={{ color }}>
+                <Stack key={entry.id} direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', py: 0.25, gap: 1 }}>
+                  <Typography variant="body2" sx={{ color, flex: 1 }}>
                     {entry.date ?? '날짜 미기록'}{previous && ' · 기존 사용'}
                   </Typography>
                   <Typography variant="body2" sx={{ color, fontWeight: previous ? 700 : 400 }}>
                     {amountLabel(entry.amount)}
                   </Typography>
+                  <IconButton size="small" aria-label={`${entry.date ?? ''} 사용 기록 수정`} disabled={busy || changingMonth}
+                    onClick={() => {
+                      setSubmitError('')
+                      if (previous) {
+                        setEditingEntry(null)
+                        setFoodAmount(String(data.previousSpend))
+                        setFoodDate(data.previousSpendOn ?? monthEnd)
+                        setEditingBudget(true)
+                      } else {
+                        setEditingBudget(false)
+                        setEditingEntry({ id: entry.id, amount: String(entry.amount), date: entry.date })
+                      }
+                    }}>
+                    <EditOutlined fontSize="small" />
+                  </IconButton>
+                  <IconButton size="small" aria-label={`${entry.date ?? ''} 사용 기록 삭제`} disabled={busy || changingMonth}
+                    onClick={() => removeEntry(entry)}>
+                    <DeleteOutlineRounded fontSize="small" />
+                  </IconButton>
                 </Stack>
               )
             })}

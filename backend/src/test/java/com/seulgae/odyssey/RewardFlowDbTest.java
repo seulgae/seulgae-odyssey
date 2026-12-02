@@ -70,6 +70,50 @@ class RewardFlowDbTest extends DbTestBase {
         assertThat(json(get(base, other)).get("available").asInt()).isZero();
     }
 
+    /** 이달 사용 기록(결제)은 금액·날짜를 고치고 지울 수 있다. 늘린 만큼은 사용 가능 금액 안이어야 한다. */
+    @Test
+    void spendEntryCanBeEditedAndDeleted() {
+        var member = signup("reward_edit");
+        var other = signup("reward_edit_other");
+        var today = LocalDate.now(ZoneId.of("Asia/Seoul"));
+        var month = YearMonth.from(today);
+        var base = "/api/v1/rewards";
+        for (int index = 1; index <= 3; index++) {
+            long id = json(send("POST", "/api/v1/todos", member, "{\"title\":\"완료 " + index + "\"}")).get("id").asLong();
+            send("PATCH", "/api/v1/todos/" + id + "/completed", member, "{\"completed\":true}");
+        }
+        // JPA 로 바꾼 완료 상태를 보상 집계(JDBC)가 보도록 내보낸다
+        entityManager.flush();
+        assertThat(send("POST", base + "/spend", member, "{\"amount\":3000}")).hasStatus(204);
+        long spendId = json(get(base, member)).get("entries").get(0).get("id").asLong();
+        String path = base + "/spend/" + spendId;
+
+        // 늘린 1,500원은 사용 가능 2,000원 안 → 저장, 날짜도 이달 1일로
+        assertThat(send("PUT", path, member, "{\"amount\":4500,\"spentOn\":\"" + month.atDay(1) + "\"}")).hasStatus(204);
+        var edited = json(get(base, member));
+        assertThat(edited.get("spent").asInt()).isEqualTo(4500);
+        assertThat(edited.get("available").asInt()).isEqualTo(500);
+        assertThat(edited.get("entries").get(0).get("date").asString()).isEqualTo(month.atDay(1).toString());
+
+        // 사용 가능 금액을 넘게 늘리기, 미래·다른 달 날짜, 남의 기록은 안 된다
+        assertThat(send("PUT", path, member, "{\"amount\":5001,\"spentOn\":\"" + today + "\"}")).hasStatus(409);
+        assertThat(send("PUT", path, member, "{\"amount\":100,\"spentOn\":\"" + today.plusDays(1) + "\"}")).hasStatus(400);
+        assertThat(send("PUT", path, member,
+            "{\"amount\":100,\"spentOn\":\"" + month.minusMonths(1).atDay(1) + "\"}")).hasStatus(400);
+        assertThat(send("PUT", path, other, "{\"amount\":100,\"spentOn\":\"" + today + "\"}")).hasStatus(404);
+        assertThat(send("DELETE", path, other, null)).hasStatus(404);
+
+        // 줄이기는 언제나 된다
+        assertThat(send("PUT", path, member, "{\"amount\":1000,\"spentOn\":\"" + today + "\"}")).hasStatus(204);
+        assertThat(json(get(base, member)).get("available").asInt()).isEqualTo(4000);
+
+        assertThat(send("DELETE", path, member, null)).hasStatus(204);
+        var deleted = json(get(base, member));
+        assertThat(deleted.get("spent").asInt()).isZero();
+        assertThat(deleted.get("available").asInt()).isEqualTo(5000);
+        assertThat(send("DELETE", path, member, null)).hasStatus(404);
+    }
+
     /** 기존 사용 금액은 사용한 날짜와 함께 저장되고, 이달 사용 기록에 PREVIOUS 로 섞여 나온다. */
     @Test
     void previousSpendKeepsDateAndAppearsInEntries() {
