@@ -134,7 +134,7 @@ export default function FoodRewardCard({ todos }) {
               setEditingBudget(false)
               setMonth(shiftMonth(data.month, -1))
             }}><ChevronLeftRounded /></IconButton>
-            <Typography variant="body2" fontWeight={700} sx={{ lineHeight: 1.2 }}>{year}년 {Number(number)}월</Typography>
+            <Typography variant="body2" sx={{ fontWeight: 700, lineHeight: 1.2 }}>{year}년 {Number(number)}월</Typography>
             <IconButton aria-label="다음 달 보상" disabled={data.currentMonth || busy || changingMonth} onClick={() => {
               setEditingBudget(false)
               setMonth(shiftMonth(data.month, 1))
@@ -161,7 +161,7 @@ export default function FoodRewardCard({ todos }) {
         </Box>
         <Box>
           <Stack direction="row" sx={{ gap: 1, justifyContent: 'space-between', flexWrap: 'wrap', mb: 0.75 }}>
-            <Typography variant="body2" fontWeight={700}>이달 할 일 {data.completed}건 완료</Typography>
+            <Typography sx={{ fontWeight: 700 }} variant="body2">이달 할 일 {data.completed}건 완료</Typography>
             <Typography variant="body2" color="text.secondary">다음 적립까지 {data.completionsPerReward - partial}건</Typography>
           </Stack>
           <LinearProgress variant="determinate" value={partial * 100 / data.completionsPerReward} aria-label="다음 보상 적립 진행률" />
@@ -209,17 +209,17 @@ export default function FoodRewardCard({ todos }) {
         {submitError && <Alert severity="error">{submitError}</Alert>}
         {data.entries.length > 0 && (
           <Box>
-            <Typography component="h3" fontWeight={700}>이달 사용 기록</Typography>
+            <Typography sx={{ fontWeight: 700 }} component="h3">이달 사용 기록</Typography>
             {data.entries.map((entry) => {
               // 기존 사용 금액(미리 쓴 돈)은 빨간색으로 구분한다
               const previous = entry.kind === 'PREVIOUS'
               const color = previous ? 'error.main' : 'text.primary'
               return (
                 <Stack key={entry.id} direction="row" sx={{ justifyContent: 'space-between', py: 0.5, gap: 1 }}>
-                  <Typography variant="body2" color={color}>
+                  <Typography variant="body2" sx={{ color }}>
                     {entry.date ?? '날짜 미기록'}{previous && ' · 기존 사용'}
                   </Typography>
-                  <Typography variant="body2" color={color} fontWeight={previous ? 700 : 400}>
+                  <Typography variant="body2" sx={{ color, fontWeight: previous ? 700 : 400 }}>
                     {amountLabel(entry.amount)}
                   </Typography>
                 </Stack>

@@ -52,7 +52,9 @@ public class DashboardServiceImpl implements DashboardService {
         LocalDate today = LocalDate.now(ZONE);
         return new DashboardViewDTO(
                 dashboardRepository.summarizeTodos(memberId, today),
-                todoService.findAll(memberId).stream().filter(t -> !t.completed()).limit(PREVIEW_SIZE).toList(),
+                dashboardRepository.summarizeDevAssignments(memberId, today),
+                todoService.findAll(memberId).stream()
+                        .filter(t -> !t.completed() && !t.developmentAssignment()).limit(PREVIEW_SIZE).toList(),
                 dashboardRepository.summarizeStudies(memberId),
                 studyService.findAll(memberId).stream()
                         .filter(s -> s.status() != StudyStatus.COMPLETED).limit(PREVIEW_SIZE).toList(),

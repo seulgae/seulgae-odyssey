@@ -188,7 +188,7 @@ export default function DeadlineCalendar({ todos, todosError, onRetryTodos }) {
       </Box>
       {selectedDay && (
         <Stack spacing={1} sx={{ mt: 2, pt: 1.5, borderTop: 1, borderColor: 'divider' }}>
-          <Typography component="h3" fontWeight={700}>{formatDate(selectedDay)}</Typography>
+          <Typography sx={{ fontWeight: 700 }} component="h3">{formatDate(selectedDay)}</Typography>
           {selectedTodos.length === 0 && selectedPostings.length === 0 && (
             <Typography variant="body2" color="text.secondary">예정된 마감이 없어요.</Typography>
           )}

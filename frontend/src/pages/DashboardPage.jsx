@@ -1,4 +1,5 @@
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded'
+import CodeRounded from '@mui/icons-material/CodeRounded'
 import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined'
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined'
 import WorkOutlineOutlined from '@mui/icons-material/WorkOutlineOutlined'
@@ -25,7 +26,8 @@ import { formatDate } from '../utils/date.js'
 
 // 로그인 전(둘러보기)에 보여줄 빈 대시보드
 const EMPTY_DASHBOARD = {
-  todo: { openCount: 0, dueTodayCount: 0, overdueCount: 0, completedCount: 0 },
+  todo: { openCount: 0, dueTodayCount: 0, overdueCount: 0, heldCount: 0, completedCount: 0 },
+  devAssignment: { openCount: 0, inProgressCount: 0, overdueCount: 0, completedCount: 0 },
   upcomingTodos: [],
   study: { totalCount: 0, inProgressCount: 0, completedCount: 0, averageProgress: 0 },
   activeStudies: [],
@@ -65,7 +67,7 @@ function Section({ title, to, children }) {
 /**
  * 오늘의 할 일과 학습 진도, 지원 현황을 한눈에 보여준다.
  * @author seulgae
- * @version 1.0, 회원 이름을 담은 오디세이 현황 배너 추가
+ * @version 1.1, 개발 과제 요약 분리·남은 할 일에 보류 건수
  * @see DeadlineCalendar
  */
 export default function DashboardPage() {
@@ -130,11 +132,11 @@ export default function DashboardPage() {
 
       {data && (
         <>
-          {/* 요약 카드: 모바일은 세로로 한 줄씩, sm 이상은 3열 */}
+          {/* 요약 카드: 모바일은 세로로 한 줄씩, sm 2열, lg 4열 */}
           <Box
             sx={{
               display: 'grid',
-              gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
+              gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' },
               gap: { xs: 1.5, md: 2.5 },
             }}
           >
@@ -145,7 +147,16 @@ export default function DashboardPage() {
               value={data.todo.openCount}
               unit="개"
               title="남은 할 일"
-              caption={`오늘 마감 ${data.todo.dueTodayCount} · 기한 지남 ${data.todo.overdueCount}`}
+              caption={`오늘 마감 ${data.todo.dueTodayCount} · 보류 ${data.todo.heldCount}`}
+            />
+            <SummaryCard
+              tone="violet"
+              icon={CodeRounded}
+              to="/dev-assignments"
+              value={data.devAssignment.openCount}
+              unit="개"
+              title="남은 개발 과제"
+              caption={`진행 중 ${data.devAssignment.inProgressCount} · 기한 지남 ${data.devAssignment.overdueCount}`}
             />
             <SummaryCard
               tone="navy"

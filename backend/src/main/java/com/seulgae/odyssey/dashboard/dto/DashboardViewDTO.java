@@ -13,11 +13,12 @@ import com.seulgae.odyssey.todo.dto.TodoViewDTO;
  * - 목록 미리보기: 각 도메인 서비스 재사용
  *
  * @author seulgae
- * @version 1.0, Phase 02 로그인·할 일·학습·지원 현황
+ * @version 1.1, 개발 과제 집계 분리
  * @see com.seulgae.odyssey.dashboard.service.DashboardService
  */
 public record DashboardViewDTO(
         TodoSummaryDTO todo,
+        DevAssignmentSummaryDTO devAssignment,
         List<TodoViewDTO> upcomingTodos,
         StudySummaryDTO study,
         List<StudyViewDTO> activeStudies,

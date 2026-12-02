@@ -79,7 +79,7 @@ export default function DevAssignmentDetailPage() {
             <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
               <Box>
                 <Typography variant="body2" color="text.secondary">과제 기간</Typography>
-                <Typography fontWeight={700}>
+                <Typography sx={{ fontWeight: 700 }}>
                   {[todo.startDate !== todo.dueDate && todo.startDate, todo.dueDate].filter(Boolean).join(' ~ ') || '기간 미정'}
                 </Typography>
               </Box>

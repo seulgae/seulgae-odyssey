@@ -243,7 +243,7 @@ export default function TodosPage({ upcomingOnly = false }) {
             <Stack direction="row" gap={0.5} alignItems="center" justifyContent="space-between">
               <IconButton aria-label="이전 기간" disabled={deleting}
                 onClick={() => showPeriod(getPeriod(anchor, view, -1).start)}><ChevronLeftRounded /></IconButton>
-              <Typography variant="body2" fontWeight={700} role="status" sx={{
+              <Typography variant="body2" role="status" sx={{ fontWeight: 700,
                 display: 'grid', placeItems: 'center', alignSelf: 'stretch', lineHeight: 1.2, textAlign: 'center',
               }}>
                 {view === 'week'
