@@ -13,11 +13,12 @@ import { Link as RouterLink } from 'react-router-dom'
 import { fetchPostingDeadlines } from '../../api/odyssey.js'
 import useMemberData from '../../hooks/useMemberData.js'
 import { formatDate, todayString } from '../../utils/date.js'
+import { tokens } from '../../app/theme.js'
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 const EMPTY_POSTINGS = []
-const TODO_TONE = { bgcolor: '#e1f3ef', color: '#115e59' }
-const POSTING_TONE = { bgcolor: '#e9eefc', color: '#304779' }
+const TODO_TONE = { bgcolor: tokens.accentSoft, color: tokens.accentInk }
+const POSTING_TONE = { bgcolor: '#e3f1f1', color: '#1f5f63' }
 const DEVELOPMENT_TONE = { bgcolor: '#e9e3fa', color: '#4b357a' }
 
 /**
@@ -128,7 +129,7 @@ export default function DeadlineCalendar({ todos, todosError, onRetryTodos }) {
                 <Box key={`border-${date}`} aria-hidden="true" sx={{
                   gridColumn: column, gridRow: `1 / span ${segments.length + 1}`, pointerEvents: 'none',
                   border: 1, borderRadius: 1, borderColor: date === selectedDay ? 'primary.main' : 'divider',
-                  bgcolor: date === selectedDay ? 'action.selected' : 'background.paper',
+                  bgcolor: date === selectedDay ? tokens.accentSoft : 'background.paper',
                 }} />
               )
             })}

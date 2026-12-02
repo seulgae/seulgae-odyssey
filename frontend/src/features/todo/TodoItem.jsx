@@ -40,7 +40,7 @@ export default function TodoItem({ todo, onToggle, onOpen, onSelect, selected, s
         py: detailed ? 1.25 : 1,
         px: detailed ? { xs: 0.75, sm: 1.5 } : 0,
         pl: detailed ? { xs: 0.75, sm: 1.5 } : 0.5,
-        ...(detailed && { borderRadius: selected ? 1 : 0, bgcolor: selected ? '#fff2ef' : undefined }),
+        ...(detailed && { borderRadius: selected ? 1 : 0, bgcolor: selected ? tokens.dangerSoft : undefined }),
         borderBottom: divider ? `1px solid ${tokens.line}` : 'none',
         '&:last-of-type': { borderBottom: 'none' },
       }}
@@ -51,7 +51,7 @@ export default function TodoItem({ todo, onToggle, onOpen, onSelect, selected, s
         disabled={onSelect ? selectingDisabled : !onOpen}
         sx={{
           flex: 1, minWidth: 0, display: 'block', textAlign: 'left', borderRadius: 1, py: 0.5,
-          ...(detailed && { px: 0.5, '&:hover, &.Mui-focusVisible': { bgcolor: '#edf5f3' } }),
+          ...(detailed && { px: 0.5, '&:hover, &.Mui-focusVisible': { bgcolor: tokens.accentSoft } }),
         }}
       >
         <Typography

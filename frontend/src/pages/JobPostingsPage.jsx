@@ -28,6 +28,7 @@ import JobFilterForm from '../features/posting/JobFilterForm.jsx'
 import JobPostingCard from '../features/posting/JobPostingCard.jsx'
 import { activeFilterCount, filterToEntries, paramsToFilter, POSTING_SORT } from '../features/posting/postingMeta.js'
 import useMemberData from '../hooks/useMemberData.js'
+import { tokens } from '../app/theme.js'
 
 const EMPTY_PAGE = { items: [], page: 0, totalPages: 0, totalElements: 0 }
 
@@ -116,7 +117,7 @@ export default function JobPostingsPage() {
             slotProps={{
               htmlInput: { 'aria-label': '채용 공고 검색' },
               input: {
-                sx: { minHeight: 46, bgcolor: '#f5f8f7' },
+                sx: { minHeight: 46, bgcolor: tokens.surfaceSoft },
                 startAdornment: (
                   <InputAdornment position="start">
                     <SearchRounded fontSize="small" />

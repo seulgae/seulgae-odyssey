@@ -18,8 +18,8 @@ import { alpha } from '@mui/material/styles'
 import { submitAnswer } from '../../api/odyssey.js'
 import { tokens } from '../../app/theme.js'
 
-const GOOD = '#0f766e'
-const BAD = '#dc2626'
+const GOOD = tokens.success
+const BAD = tokens.danger
 
 function Explanation({ question }) {
   return (

@@ -16,6 +16,7 @@ import Typography from '@mui/material/Typography'
 import { Link as RouterLink } from 'react-router-dom'
 import { dDay } from '../../utils/date.js'
 import { STUDY_STATUS } from './studyMeta.js'
+import { tokens } from '../../app/theme.js'
 
 /**
  * 학습 상태와 진행률을 표시하고 수동 진도 조절 또는 구독 문제집으로 연결한다.
@@ -43,14 +44,14 @@ export default function StudyCard({ study, onStep, onEdit }) {
         <ButtonBase aria-label={`${study.title} 수정`} onClick={() => onEdit(study)} sx={{
           display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1,
           width: '100%', textAlign: 'left', borderRadius: 0.75, minHeight: 44, overflowWrap: 'anywhere',
-          '&:hover, &.Mui-focusVisible': { bgcolor: '#edf5f3' },
+          '&:hover, &.Mui-focusVisible': { bgcolor: tokens.accentSoft },
         }}>
           <span>{study.title}</span>
           <EditOutlined fontSize="small" sx={{ flexShrink: 0, color: 'text.secondary', mr: 0.5 }} />
         </ButtonBase>
       </Typography>
 
-      <Box sx={{ mt: 'auto', borderRadius: 1, bgcolor: '#eff6f4', p: 1.25 }}>
+      <Box sx={{ mt: 'auto', borderRadius: 1, bgcolor: tokens.surfaceSoft, p: 1.25 }}>
         <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', gap: 1, mb: 0.75 }}>
           <Typography variant="body2" color="text.secondary">
             {study.currentAmount} / {study.totalAmount} {study.unit}

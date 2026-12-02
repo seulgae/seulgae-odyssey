@@ -29,6 +29,7 @@ import TodoItem from '../features/todo/TodoItem.jsx'
 import { useAuth } from '../auth/authContext.js'
 import useMemberData from '../hooks/useMemberData.js'
 import { formatDate, localDateOf, todayString } from '../utils/date.js'
+import { tokens } from '../app/theme.js'
 
 const FILTERS = {
   open: { label: '진행 중', match: (todo) => !todo.completed && !todo.held },
@@ -261,14 +262,14 @@ export default function TodosPage({ upcomingOnly = false }) {
               '& .MuiTabs-list': { gap: { xs: 0.25, sm: 0.5 } },
               '& .MuiTabs-indicator': { display: 'none' },
               '& .MuiTab-root': { minWidth: 0, minHeight: 42, px: { xs: 0.75, sm: 1.5 }, py: 0.5, borderRadius: 0.75 },
-              '& .Mui-selected': { bgcolor: '#e8f4f0', color: 'primary.dark' },
+              '& .Mui-selected': { bgcolor: tokens.accentSoft, color: 'primary.dark' },
             }}>
             {Object.entries(FILTERS).map(([key, f]) => (
               <Tab key={key} value={key} disabled={deleting} label={
                 <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
                   {f.label}
                   {data && <Box component="span" sx={{
-                    px: 0.5, borderRadius: 0.5, bgcolor: '#f2f5f5', fontSize: '0.75rem',
+                    px: 0.5, borderRadius: 0.5, bgcolor: tokens.surfaceSoft, fontSize: '0.75rem',
                     fontVariantNumeric: 'tabular-nums', fontWeight: 800,
                   }}>{counts[key]}</Box>}
                 </Box>
@@ -287,7 +288,7 @@ export default function TodosPage({ upcomingOnly = false }) {
       {selection && (
         <Stack direction="row" useFlexGap sx={{
           justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 0.75,
-          bgcolor: '#fff4f2', border: '1px solid #f4ddd8', borderRadius: 1, p: 1, mb: 1.5,
+          bgcolor: tokens.dangerSoft, border: `1px solid ${tokens.dangerLine}`, borderRadius: 1, p: 1, mb: 1.5,
         }}>
           <Typography variant="body2" color="error.dark" sx={{ fontWeight: 700, px: 0.5 }} role="status">
             {selectedIds.length}개 선택됨

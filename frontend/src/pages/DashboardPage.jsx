@@ -102,12 +102,12 @@ export default function DashboardPage() {
         alignItems: 'center',
         minHeight: { xs: 142, sm: 174, md: 190 },
         p: { xs: 2.5, sm: 4, md: 4.5 },
-        color: '#f6fffa',
-        bgcolor: '#123d34',
-        borderColor: '#123d34',
+        color: '#f5f9fd',
+        bgcolor: tokens.navy,
+        borderColor: tokens.navy,
         backgroundImage: {
-          xs: 'linear-gradient(90deg, #102e28ee 0%, #102e28b8 58%, #102e281a 100%), url("/images/odyssey-harbor.webp")',
-          sm: 'linear-gradient(90deg, #102e2880 0%, #102e2829 70%, transparent 100%), url("/images/odyssey-harbor.webp")',
+          xs: 'linear-gradient(90deg, #14273cee 0%, #14273cb8 58%, #14273c1a 100%), url("/images/odyssey-harbor.webp")',
+          sm: 'linear-gradient(90deg, #14273c99 0%, #14273c33 70%, transparent 100%), url("/images/odyssey-harbor.webp")',
         },
         backgroundSize: 'cover',
         backgroundPosition: { xs: '64% 51%', sm: 'center 52%' },
@@ -122,7 +122,7 @@ export default function DashboardPage() {
           }}>
             {member?.nickname ? `${member.nickname}님의 오디세이 현황` : '나의 오디세이 현황'}
           </Typography>
-          <Typography sx={{ mt: 1, color: '#d2ede3', fontSize: { xs: '0.875rem', md: '1rem' }, wordBreak: 'keep-all' }}>
+          <Typography sx={{ mt: 1, color: '#d3e3f3', fontSize: { xs: '0.875rem', md: '1rem' }, wordBreak: 'keep-all' }}>
             {isGuest ? '로그인하면 내 기록과 마감 일정을 볼 수 있어요.' : '내 항구를 찾는 그날까지.'}
           </Typography>
         </Box>

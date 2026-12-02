@@ -2,11 +2,15 @@ import { useCallback, useState } from 'react'
 import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded'
 import AssignmentLateOutlined from '@mui/icons-material/AssignmentLateOutlined'
 import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined'
+import CloseRounded from '@mui/icons-material/CloseRounded'
+import SearchRounded from '@mui/icons-material/SearchRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import Chip from '@mui/material/Chip'
+import IconButton from '@mui/material/IconButton'
+import InputAdornment from '@mui/material/InputAdornment'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
@@ -19,8 +23,8 @@ import LoadState from '../components/common/LoadState.jsx'
 import WrongNoteSupplementDialog from '../features/book/WrongNoteSupplementDialog.jsx'
 import useMemberData from '../hooks/useMemberData.js'
 
-const WRONG_BG = '#fff4f2'
-const RIGHT_BG = '#eef7f1'
+const WRONG_BG = tokens.dangerSoft
+const RIGHT_BG = tokens.successSoft
 
 /**
  * 제목이 있는 한 칸.
@@ -38,14 +42,13 @@ function Field({ title, children }) {
 }
 
 /**
- * 틀린 문제 한 장: 문제·내 답·정답·해설·피드백·관련 메모 → 내 오답 노트 → AI 보완.
+ * 틀린 문제 한 장: 문제·내 답·정답·해설·피드백 → 내 오답 노트 → AI 보완.
  * @param {object} props
  * @param {number} props.bookId 책 ID
  * @param {object} props.item 오답 문제
- * @param {object[]} props.memos 이 문제·챕터와 관련된 메모
  * @param {(view: object) => void} props.onSaved 저장한 뒤 (오답 노트 화면 전체)
  */
-function WrongItemCard({ bookId, item, memos, onSaved }) {
+function WrongItemCard({ bookId, item, onSaved }) {
   const [note, setNote] = useState(item.note ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -123,15 +126,6 @@ function WrongItemCard({ bookId, item, memos, onSaved }) {
         {item.feedback && (
           <Field title="채점 피드백"><Typography variant="body2" sx={{ whiteSpace: 'pre-line' }}>{item.feedback}</Typography></Field>
         )}
-        {memos.length > 0 && (
-          <Field title="관련 메모">
-            <Stack spacing={0.5}>
-              {memos.map((m) => (
-                <Typography key={m.id} variant="body2" sx={{ whiteSpace: 'pre-line' }}>📝 {m.content}</Typography>
-              ))}
-            </Stack>
-          </Field>
-        )}
 
         <Box sx={{ borderTop: `1px solid ${tokens.line}`, pt: 1.5 }}>
           <Typography variant="subtitle2" color="error.dark" sx={{ fontWeight: 800, mb: 0.75 }}>내 오답 노트</Typography>
@@ -162,9 +156,98 @@ function WrongItemCard({ bookId, item, memos, onSaved }) {
 }
 
 /**
+ * 찾는 말을 노란 형광펜으로 칠해 보여 준다.
+ * @param {object} props
+ * @param {string} props.text 내용
+ * @param {string} props.keyword 찾는 말 (비면 그대로)
+ */
+function Highlight({ text, keyword }) {
+  if (!keyword) return text
+  const lower = text.toLowerCase()
+  const key = keyword.toLowerCase()
+  const parts = []
+  let from = 0
+  let at = lower.indexOf(key)
+  while (at !== -1) {
+    if (at > from) parts.push(text.slice(from, at))
+    parts.push(<Box key={at} component="mark" sx={{ bgcolor: '#fde68a', color: 'inherit', borderRadius: 0.5, px: 0.25 }}>
+      {text.slice(at, at + key.length)}
+    </Box>)
+    from = at + key.length
+    at = lower.indexOf(key, from)
+  }
+  parts.push(text.slice(from))
+  return parts
+}
+
+/**
+ * 이 문제집의 메모 전부를 보여 주고, 메모·받은 설명에서 키워드로 찾는다.
+ * @param {object} props
+ * @param {object[]} props.memos 메모 목록
+ */
+function MemoPanel({ memos }) {
+  const [keyword, setKeyword] = useState('')
+  const key = keyword.trim()
+  const shown = key
+    ? memos.filter((m) => `${m.content}
+${m.explanation ?? ''}`.toLowerCase().includes(key.toLowerCase()))
+    : memos
+
+  return (
+    <Card component="aside" aria-label="메모 한눈에 보기"
+      sx={{ p: 2, position: { md: 'sticky' }, top: { md: tokens.headerHeight + 16 }, maxHeight: { md: 'calc(100vh - 120px)' },
+        display: 'flex', flexDirection: 'column' }}>
+      <Stack direction="row" sx={{ alignItems: 'baseline', justifyContent: 'space-between', mb: 1 }}>
+        <Typography variant="subtitle1">메모 {memos.length}</Typography>
+        {key && <Typography variant="caption" color="text.secondary">{shown.length}개 찾음</Typography>}
+      </Stack>
+      <TextField size="small" value={keyword} placeholder="메모에서 찾기 (예: 트랜잭션)" sx={{ mb: 1.5 }}
+        onChange={(event) => setKeyword(event.target.value)}
+        slotProps={{
+          htmlInput: { 'aria-label': '메모에서 찾기' },
+          input: {
+            startAdornment: <InputAdornment position="start"><SearchRounded fontSize="small" /></InputAdornment>,
+            endAdornment: keyword && (
+              <InputAdornment position="end">
+                <IconButton size="small" aria-label="찾기 지우기" onClick={() => setKeyword('')}><CloseRounded fontSize="small" /></IconButton>
+              </InputAdornment>
+            ),
+          },
+        }} />
+      <Box sx={{ overflowY: { md: 'auto' }, minHeight: 0 }}>
+        {memos.length === 0 && (
+          <Typography variant="body2" color="text.secondary">문제를 풀며 남긴 메모가 여기에 모여요.</Typography>
+        )}
+        {memos.length > 0 && shown.length === 0 && (
+          <Typography variant="body2" color="text.secondary">"{key}" 가 들어간 메모가 없어요.</Typography>
+        )}
+        <Stack spacing={1.5}>
+          {shown.map((m) => (
+            <Box key={m.id} sx={{ borderLeft: `3px solid ${tokens.accentLine}`, pl: 1.25 }}>
+              <Typography variant="caption" color="text.secondary">
+                {[m.chapterSeq != null && `${m.chapterSeq}장 ${m.chapterTitle ?? ''}`, m.questionSeq != null && `${m.questionSeq}번`]
+                  .filter(Boolean).join(' · ') || '책 전체'}
+              </Typography>
+              <Typography variant="body2" sx={{ whiteSpace: 'pre-line', fontWeight: 600 }}>
+                <Highlight text={m.content} keyword={key} />
+              </Typography>
+              {m.explanation && (
+                <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'pre-line', mt: 0.5 }}>
+                  ↳ <Highlight text={m.explanation} keyword={key} />
+                </Typography>
+              )}
+            </Box>
+          ))}
+        </Stack>
+      </Box>
+    </Card>
+  )
+}
+
+/**
  * 문제집 오답 노트: 틀린 문제와 메모를 한눈에 보고, 문제마다 오답 노트를 쓰고, AI 에게 보완받는다.
  * @author seulgae
- * @version 1.0, 문제집 오답 노트
+ * @version 1.1, 메모 칸 넓히기·관련 메모 대신 메모 찾기
  * @see "StudyCard"
  */
 export default function WrongNotesPage() {
@@ -177,8 +260,6 @@ export default function WrongNotesPage() {
   // 저장으로 받은 최신 화면이 있으면 그것을, 없으면 불러온 화면을 쓴다
   const current = view?.bookId === data?.bookId && view ? view : data
 
-  const relatedMemos = (item) => current.memos.filter((m) => m.questionId === item.questionId
-    || (m.questionId == null && m.chapterSeq != null && m.chapterSeq === item.chapterSeq))
 
   return (
     <>
@@ -208,7 +289,7 @@ export default function WrongNotesPage() {
             </Button>
           </Stack>
 
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) 320px' }, gap: 2, alignItems: 'start' }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1.35fr) minmax(0, 1fr)', xl: 'minmax(0, 1.5fr) minmax(0, 1fr)' }, gap: 2, alignItems: 'start' }}>
             <Stack spacing={2} sx={{ minWidth: 0 }}>
               {current.items.length === 0 && (
                 <Card>
@@ -218,33 +299,11 @@ export default function WrongNotesPage() {
               )}
               {current.items.map((item) => (
                 <WrongItemCard key={`${item.questionId}-${item.note ?? ''}`} bookId={current.bookId} item={item}
-                  memos={relatedMemos(item)} onSaved={setView} />
+                  onSaved={setView} />
               ))}
             </Stack>
 
-            <Card component="aside" aria-label="메모 한눈에 보기"
-              sx={{ p: 2, position: { md: 'sticky' }, top: { md: tokens.headerHeight + 16 }, maxHeight: { md: '80vh' }, overflowY: 'auto' }}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 800, mb: 1 }}>메모 {current.memos.length}</Typography>
-              {current.memos.length === 0 && (
-                <Typography variant="body2" color="text.secondary">문제를 풀며 남긴 메모가 여기에 모여요.</Typography>
-              )}
-              <Stack spacing={1.25}>
-                {current.memos.map((m) => (
-                  <Box key={m.id} sx={{ borderLeft: `3px solid ${tokens.line}`, pl: 1.25 }}>
-                    <Typography variant="caption" color="text.secondary">
-                      {[m.chapterSeq != null && `${m.chapterSeq}장 ${m.chapterTitle ?? ''}`, m.questionSeq != null && `${m.questionSeq}번`]
-                        .filter(Boolean).join(' · ') || '책 전체'}
-                    </Typography>
-                    <Typography variant="body2" sx={{ whiteSpace: 'pre-line' }}>{m.content}</Typography>
-                    {m.explanation && (
-                      <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'pre-line', mt: 0.5 }}>
-                        ↳ {m.explanation}
-                      </Typography>
-                    )}
-                  </Box>
-                ))}
-              </Stack>
-            </Card>
+            <MemoPanel memos={current.memos} />
           </Box>
 
           {supplementing && (

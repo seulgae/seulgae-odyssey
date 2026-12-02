@@ -8,7 +8,7 @@
   - 원        : 중심 (12, 12), 반지름 10
   - 바늘(구멍) : (14.19, 14.19) → (6, 18) → (9.81, 9.81) → (18, 6)
   - 가운데 점  : 중심 (12, 12), 반지름 1.1
-색은 로그인 화면 브랜드 마크(초록 바탕 + 연한 테두리 + #DEF6D7 아이콘)를 불투명하게 옮긴 값이다.
+색은 "잔잔한 바다" 테마(파랑 바탕 + 연한 테두리 + #DFECFA 아이콘)를 불투명하게 옮긴 값이다.
 """
 from pathlib import Path
 
@@ -17,10 +17,10 @@ from PIL import Image, ImageDraw
 OUT = Path(__file__).resolve().parent.parent / 'public' / 'icons'
 SS = 8  # 슈퍼샘플링 배율 (크게 그린 뒤 줄여서 가장자리를 부드럽게)
 
-TOP = (0x5A, 0x9A, 0x80)     # 바탕 그라데이션 위
-BOTTOM = (0x3E, 0x75, 0x61)  # 바탕 그라데이션 아래
-RING = (0x82, 0xAE, 0x96)    # 테두리
-GLYPH = (0xDE, 0xF6, 0xD7)   # 나침반
+TOP = (0x4F, 0x8A, 0xC4)     # 바탕 그라데이션 위
+BOTTOM = (0x2B, 0x5F, 0x9A)  # 바탕 그라데이션 아래
+RING = (0x8F, 0xB6, 0xDC)    # 테두리
+GLYPH = (0xDF, 0xEC, 0xFA)   # 나침반
 CORNER = 15 / 46             # 로그인 마크: 46px 상자에 15px 모서리
 
 
