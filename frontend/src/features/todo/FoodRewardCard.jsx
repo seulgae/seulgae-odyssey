@@ -27,7 +27,7 @@ function shiftMonth(month, offset) {
 /**
  * 월간 완료 실적과 계획 달성 보상, 사용 내역을 보여준다.
  * @author seulgae
- * @version 1.2, 이달 사용 기록 수정·삭제
+ * @version 1.3, 기존 사용 금액을 한 줄씩 누적
  * @see "TodosPage"
  */
 export default function FoodRewardCard({ todos }) {
@@ -67,7 +67,7 @@ export default function FoodRewardCard({ todos }) {
     setSubmitError('')
     try {
       if (existing) {
-        await apiPut(`/api/v1/rewards/food-budget?month=${data.month}`, { amount: Number(foodAmount), spentOn: foodDate || null })
+        await apiPost('/api/v1/rewards/previous-spend', { amount: Number(foodAmount), spentOn: foodDate })
         setEditingBudget(false)
       } else {
         await apiPost('/api/v1/rewards/spend', { amount: Number(amount) })
@@ -109,14 +109,12 @@ export default function FoodRewardCard({ todos }) {
   }
 
   /**
-   * 사용 기록 한 줄을 지운다. 기존 사용 금액은 0원으로 저장해 지운다.
+   * 사용 기록 한 줄(배달 결제·기존 사용)을 지운다.
    * @param {{ id: number|string, kind: string, amount: number, date: string }} entry 사용 기록
    */
   const removeEntry = (entry) => {
     if (!window.confirm(`${entry.date ?? ''} ${amountLabel(entry.amount)} 사용 기록을 삭제할까요?`)) return
-    void run(() => entry.kind === 'PREVIOUS'
-      ? apiPut(`/api/v1/rewards/food-budget?month=${data.month}`, { amount: 0, spentOn: null })
-      : apiDelete(`/api/v1/rewards/spend/${entry.id}`))
+    void run(() => apiDelete(`/api/v1/rewards/spend/${entry.id}`))
   }
 
   /** 현재 월부터 적용할 완료 건수와 적립 금액을 저장한다. */
@@ -151,15 +149,16 @@ export default function FoodRewardCard({ todos }) {
   const today = todayString()
   const monthEnd = shiftMonth(data.month, 1) + '-01' > today ? today
     : new Date(Date.UTC(Number(data.month.slice(0, 4)), Number(data.month.slice(5, 7)), 0)).toISOString().slice(0, 10)
-  const canSaveBudget = /^\d+$/.test(foodAmount) && Number(foodAmount) <= data.monthlyLimit - data.spent
-    && (!foodDate || (foodDate.slice(0, 7) === data.month && foodDate <= today))
+  const canSaveBudget = /^\d+$/.test(foodAmount) && Number(foodAmount) >= 1 && Number(foodAmount) <= data.budgetRemaining
+    && foodDate.slice(0, 7) === data.month && foodDate <= today
   const canSaveSettings = settings
     && /^\d+$/.test(settings.completions) && Number(settings.completions) >= 1 && Number(settings.completions) <= 100
     && /^\d+$/.test(settings.amount) && Number(settings.amount) >= 1 && Number(settings.amount) <= data.monthlyLimit
   const [year, number] = data.month.split('-')
   const editingOriginal = editingEntry && data.entries.find((e) => e.id === editingEntry.id)
   const canSaveEntry = editingEntry && /^\d+$/.test(editingEntry.amount) && Number(editingEntry.amount) >= 1
-    && Number(editingEntry.amount) - (editingOriginal?.amount ?? 0) <= data.available
+    && Number(editingEntry.amount) - (editingOriginal?.amount ?? 0)
+      <= (editingOriginal?.kind === 'PREVIOUS' ? data.budgetRemaining : data.available)
     && editingEntry.date?.slice(0, 7) === data.month && editingEntry.date <= today
 
   return (
@@ -230,27 +229,29 @@ export default function FoodRewardCard({ todos }) {
             if (canSaveBudget && !busy && !changingMonth) void save(true)
           }}>
             <TextField type="number" label="기존 사용 금액 (원)" value={foodAmount}
-              helperText="이미 기록한 결제액을 제외한 이달 사용 금액의 합계예요."
+              helperText="보상 밖에서 쓴 식비를 한 번에 한 건씩 기록해요. 기록할 때마다 더해지고, 예산 잔액에서 빠져요."
+              error={Boolean(foodAmount) && Number(foodAmount) > data.budgetRemaining}
               onChange={(event) => setFoodAmount(event.target.value)}
-              slotProps={{ htmlInput: { min: 0, max: data.monthlyLimit - data.spent, step: 1, inputMode: 'numeric' } }} />
+              slotProps={{ htmlInput: { min: 1, max: data.budgetRemaining, step: 1, inputMode: 'numeric' } }} />
             <TextField type="date" label="사용한 날" value={foodDate}
               onChange={(event) => setFoodDate(event.target.value)}
               helperText="이달 사용 기록에 이 날짜로 빨간색 표시돼요."
               slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: `${data.month}-01`, max: monthEnd } }} />
             <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-              <Button disabled={busy || changingMonth} onClick={() => setFoodAmount(String(data.monthlyLimit - data.spent))}>
-                한도 모두 사용
+              <Button disabled={busy || changingMonth} onClick={() => setFoodAmount(String(data.budgetRemaining))}>
+                남은 예산 모두
               </Button>
               <Button onClick={() => setEditingBudget(false)} disabled={busy}>취소</Button>
-              <Button type="submit" variant="outlined" disabled={!canSaveBudget || busy || changingMonth}>기존 사용 금액 저장</Button>
+              <Button type="submit" variant="outlined" disabled={!canSaveBudget || busy || changingMonth}>기존 사용 추가</Button>
             </Stack>
           </Stack>
         ) : (
           <Button sx={{ alignSelf: 'flex-start' }} disabled={busy || changingMonth} onClick={() => {
-            setFoodAmount(String(data.previousSpend))
-            setFoodDate(data.previousSpendOn ?? monthEnd)
+            setEditingEntry(null)
+            setFoodAmount('')
+            setFoodDate(monthEnd)
             setEditingBudget(true)
-          }}>기존 사용 금액 기록</Button>
+          }}>+ 기존 사용 금액 추가</Button>
         )}
         {submitError && <Alert severity="error">{submitError}</Alert>}
         {data.entries.length > 0 && (
@@ -293,15 +294,8 @@ export default function FoodRewardCard({ todos }) {
                   <IconButton size="small" aria-label={`${entry.date ?? ''} 사용 기록 수정`} disabled={busy || changingMonth}
                     onClick={() => {
                       setSubmitError('')
-                      if (previous) {
-                        setEditingEntry(null)
-                        setFoodAmount(String(data.previousSpend))
-                        setFoodDate(data.previousSpendOn ?? monthEnd)
-                        setEditingBudget(true)
-                      } else {
-                        setEditingBudget(false)
-                        setEditingEntry({ id: entry.id, amount: String(entry.amount), date: entry.date })
-                      }
+                      setEditingBudget(false)
+                      setEditingEntry({ id: entry.id, amount: String(entry.amount), date: entry.date })
                     }}>
                     <EditOutlined fontSize="small" />
                   </IconButton>

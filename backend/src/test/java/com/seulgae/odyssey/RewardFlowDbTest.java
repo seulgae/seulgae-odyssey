@@ -25,8 +25,8 @@ class RewardFlowDbTest extends DbTestBase {
         var previousMonth = YearMonth.from(today).minusMonths(1);
         var base = "/api/v1/rewards";
 
-        assertThat(send("PUT", base + "/food-budget?month=" + previousMonth, member,
-            "{\"amount\":250000}")).hasStatus(204);
+        assertThat(send("POST", base + "/previous-spend", member,
+            "{\"amount\":250000,\"spentOn\":\"" + previousMonth.atDay(1) + "\"}")).hasStatus(204);
         for (int index = 1; index <= 3; index++) {
             var task = send("POST", "/api/v1/todos", member, "{\"title\":\"완료 항목 " + index + "\"}");
             assertThat(task).hasStatus(201);
@@ -114,35 +114,43 @@ class RewardFlowDbTest extends DbTestBase {
         assertThat(send("DELETE", path, member, null)).hasStatus(404);
     }
 
-    /** 기존 사용 금액은 사용한 날짜와 함께 저장되고, 이달 사용 기록에 PREVIOUS 로 섞여 나온다. */
+    /** 기존 사용 금액은 기록할 때마다 한 줄씩 쌓이고(덮어쓰지 않음), 예산에서만 빠지며, 고치고 지울 수 있다. */
     @Test
-    void previousSpendKeepsDateAndAppearsInEntries() {
+    void previousSpendAccumulatesAsEntries() {
         var member = signup("reward_prev");
-        var seoul = ZoneId.of("Asia/Seoul");
-        var today = LocalDate.now(seoul);
+        var today = LocalDate.now(ZoneId.of("Asia/Seoul"));
         var month = YearMonth.from(today);
         var base = "/api/v1/rewards";
+        String add = base + "/previous-spend";
 
-        assertThat(send("PUT", base + "/food-budget?month=" + month, member,
-            "{\"amount\":12000,\"spentOn\":\"" + month.atDay(1) + "\"}")).hasStatus(204);
-        assertThat(send("PUT", base + "/food-budget?month=" + month, member,
-            "{\"amount\":1000,\"spentOn\":\"" + today.plusDays(1) + "\"}")).hasStatus(400);
-        assertThat(send("PUT", base + "/food-budget?month=" + month, member,
-            "{\"amount\":1000,\"spentOn\":\"" + month.minusMonths(1).atDay(1) + "\"}")).hasStatus(400);
+        assertThat(send("POST", add, member, "{\"amount\":12000,\"spentOn\":\"" + month.atDay(1) + "\"}")).hasStatus(204);
+        assertThat(send("POST", add, member, "{\"amount\":3000,\"spentOn\":\"" + today + "\"}")).hasStatus(204);
+        assertThat(send("POST", add, member, "{\"amount\":1000,\"spentOn\":\"" + today.plusDays(1) + "\"}")).hasStatus(400);
+        assertThat(send("POST", add, member, "{\"amount\":1000}")).hasStatus(400);
 
         var view = json(get(base, member));
-        assertThat(view.get("previousSpend").asInt()).isEqualTo(12000);
-        assertThat(view.get("previousSpendOn").asString()).isEqualTo(month.atDay(1).toString());
+        assertThat(view.get("previousSpend").asInt()).isEqualTo(15000);
+        assertThat(view.get("budgetRemaining").asInt()).isEqualTo(235000);
+        assertThat(view.get("available").asInt()).isZero();
         var entries = view.get("entries");
-        assertThat(entries.size()).isEqualTo(1);
-        assertThat(entries.get(0).get("kind").asString()).isEqualTo("PREVIOUS");
-        assertThat(entries.get(0).get("date").asString()).isEqualTo(month.atDay(1).toString());
-        assertThat(entries.get(0).get("amount").asInt()).isEqualTo(12000);
+        assertThat(entries.size()).isEqualTo(2);
+        for (var entry : entries) {
+            assertThat(entry.get("kind").asString()).isEqualTo("PREVIOUS");
+        }
 
-        assertThat(send("PUT", base + "/food-budget?month=" + month, member, "{\"amount\":3000}")).hasStatus(204);
-        var defaulted = json(get(base, member));
-        assertThat(defaulted.get("previousSpendOn").asString()).isEqualTo(today.toString());
-        assertThat(send("PUT", base + "/food-budget?month=" + month, member, "{\"amount\":0}")).hasStatus(204);
-        assertThat(json(get(base, member)).get("entries").size()).isZero();
+        // 예산 잔액을 넘는 기록·늘리기는 안 된다
+        assertThat(send("POST", add, member, "{\"amount\":235001,\"spentOn\":\"" + today + "\"}")).hasStatus(409);
+        long first = entries.get(entries.size() - 1).get("id").asLong();
+        assertThat(send("PUT", base + "/spend/" + first, member,
+            "{\"amount\":247001,\"spentOn\":\"" + month.atDay(1) + "\"}")).hasStatus(409);
+        // 기존 사용은 보상 사용 가능 금액(0원)과 상관없이 예산 안에서 늘릴 수 있다
+        assertThat(send("PUT", base + "/spend/" + first, member,
+            "{\"amount\":20000,\"spentOn\":\"" + month.atDay(1) + "\"}")).hasStatus(204);
+        assertThat(json(get(base, member)).get("previousSpend").asInt()).isEqualTo(23000);
+
+        assertThat(send("DELETE", base + "/spend/" + first, member, null)).hasStatus(204);
+        var after = json(get(base, member));
+        assertThat(after.get("previousSpend").asInt()).isEqualTo(3000);
+        assertThat(after.get("entries").size()).isEqualTo(1);
     }
 }
