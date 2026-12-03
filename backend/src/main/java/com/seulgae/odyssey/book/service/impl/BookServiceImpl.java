@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.EnumSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -11,6 +12,7 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import com.seulgae.odyssey.book.dto.BookBulkDeleteResultDTO;
 import com.seulgae.odyssey.book.dto.BookCardDTO;
 import com.seulgae.odyssey.book.dto.BookCreateResultDTO;
 import com.seulgae.odyssey.book.dto.BookDetailDTO;
@@ -45,6 +47,7 @@ import com.seulgae.odyssey.study.repository.StudyRepository;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,7 +57,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 숨긴 책은 등록자·구독자에게만 보이고, 수정·삭제는 등록자만 할 수 있다.
  *
  * @author seulgae
- * @version 1.1, 전체 탭에서 구독한 책 제외
+ * @version 1.2, 내가 등록한 문제집 선택 삭제
  * @see com.seulgae.odyssey.book.service.BookService
  */
 @Service
@@ -209,6 +212,42 @@ public class BookServiceImpl implements BookService {
         } else {
             book.changeHidden(true);
         }
+    }
+
+    @Override
+    public List<Long> mineIds(Long memberId, String q, BookCategory category) {
+        return bookRepository.search(memberId,
+                        category == null ? EnumSet.allOf(BookCategory.class) : EnumSet.of(category), likePattern(q),
+                        true, false, false, Pageable.unpaged())
+                .getContent().stream().map(Book::getId).toList();
+    }
+
+    @Override
+    @Transactional
+    public BookBulkDeleteResultDTO deleteSelected(Long memberId, List<Long> ids) {
+        int deleted = 0;
+        int hidden = 0;
+        for (Long id : new LinkedHashSet<>(ids)) {
+            Book book = bookRepository.findById(id).orElse(null);
+            if (book == null || !book.isOwnedBy(memberId)) {
+                continue;
+            }
+            if (subscriptionRepository.findByBookIdAndMemberId(id, memberId).isPresent()) {
+                subscriptionService.unsubscribe(memberId, id);
+            }
+            // 구독 취소의 대량 삭제가 영속성 컨텍스트를 비우므로 다시 읽는다 (숨긴 책이면 이미 지워졌을 수 있다)
+            book = bookRepository.findById(id).orElse(null);
+            if (book == null) {
+                deleted++;
+            } else if (!subscriptionRepository.existsByBookId(id)) {
+                bookRepository.delete(book);
+                deleted++;
+            } else {
+                book.changeHidden(true);
+                hidden++;
+            }
+        }
+        return new BookBulkDeleteResultDTO(deleted, hidden);
     }
 
     // 숨긴 책은 등록자·구독자만 볼 수 있다. 그 외에는 존재 자체를 숨긴다(404).

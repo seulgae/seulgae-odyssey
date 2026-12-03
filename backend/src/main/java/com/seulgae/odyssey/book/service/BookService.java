@@ -1,5 +1,8 @@
 package com.seulgae.odyssey.book.service;
 
+import java.util.List;
+
+import com.seulgae.odyssey.book.dto.BookBulkDeleteResultDTO;
 import com.seulgae.odyssey.book.dto.BookCardDTO;
 import com.seulgae.odyssey.book.dto.BookCreateResultDTO;
 import com.seulgae.odyssey.book.dto.BookDetailDTO;
@@ -101,4 +104,25 @@ public interface BookService {
      * @exception com.seulgae.odyssey.global.error.ForbiddenException 등록자가 아닐 때
      */
     void delete(Long memberId, Long bookId);
+
+    /**
+     * 검색 조건에 맞는 내가 등록한 문제집 ID 전부. ("내가 등록" 탭의 전체 선택, 모든 페이지)
+     *
+     * @param memberId (Long) 로그인 회원 ID
+     * @param q (String) 검색어 (없으면 전체)
+     * @param category (BookCategory) 분야 (null 이면 전체)
+     * @return 문제집 ID
+     */
+    List<Long> mineIds(Long memberId, String q, BookCategory category);
+
+    /**
+     * 내가 등록한 문제집을 한 번에 지운다. 남의 ID 는 무시한다.
+     * 내가 구독 중이면 먼저 구독 취소(내 답안·메모·오답 노트·학습 진도 삭제)하고,
+     * 다른 사람이 구독 중이면 그 사람의 기록을 지키려고 지우지 않고 숨긴다.
+     *
+     * @param memberId (Long) 로그인 회원 ID
+     * @param ids (List&lt;Long&gt;) 지울 문제집 ID
+     * @return 지운 수·숨긴 수
+     */
+    BookBulkDeleteResultDTO deleteSelected(Long memberId, List<Long> ids);
 }

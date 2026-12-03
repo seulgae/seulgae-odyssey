@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import DeleteSweepOutlined from '@mui/icons-material/DeleteSweepOutlined'
 import LibraryBooksOutlined from '@mui/icons-material/LibraryBooksOutlined'
 import SearchRounded from '@mui/icons-material/SearchRounded'
+import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
@@ -13,7 +15,9 @@ import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
 import TextField from '@mui/material/TextField'
-import { fetchBooks } from '../api/odyssey.js'
+import Typography from '@mui/material/Typography'
+import { deleteSelectedBooks, fetchBooks, fetchMyBookIds } from '../api/odyssey.js'
+import { tokens } from '../app/theme.js'
 import { useAuth } from '../auth/authContext.js'
 import EmptyState from '../components/common/EmptyState.jsx'
 import LoadState from '../components/common/LoadState.jsx'
@@ -29,8 +33,9 @@ const EMPTY_PAGE = { items: [], page: 0, totalPages: 0, totalElements: 0 }
 /**
  * 학습 목록 (문제집 서재): 책 표지 그리드 + 검색 + 분야·범위·정렬 + 페이지
  * 검색 조건은 URL 에 담아, 책을 보고 뒤로 오면 같은 페이지로 돌아온다.
+ * "내가 등록" 탭에서는 선택 삭제·전체 선택(모든 페이지)으로 내 문제집을 한 번에 지운다.
  * @author seulgae
- * @version 1.1, 전체 탭은 아직 구독하지 않은 문제집만 (구독한 것은 내 구독 탭)
+ * @version 1.2, 내가 등록 탭 선택 삭제·전체 선택
  */
 export default function BooksPage() {
   const { requireLogin, openLogin } = useAuth()
@@ -45,6 +50,9 @@ export default function BooksPage() {
   const [search, setSearch] = useState(q)
   const [syncedQ, setSyncedQ] = useState(q)
   const [registering, setRegistering] = useState(false)
+  const [selection, setSelection] = useState(null) // null: 선택 모드 아님, Set: 고른 문제집 ID
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState(null) // { severity, text }
 
   // 뒤로 가기 등으로 URL 의 검색어가 바뀌면 입력칸도 맞춘다 (렌더 중 상태 맞추기)
   if (q !== syncedQ) {
@@ -59,6 +67,8 @@ export default function BooksPage() {
   const update = useCallback(
     (changes) => {
       const next = { q, category, scope, sort, page: 0, ...changes }
+      // 탭·검색 조건이 바뀌면 고른 목록도 의미가 달라지므로 선택 모드를 끝낸다 (페이지 이동만 유지)
+      if (Object.keys(changes).some((key) => key !== 'page')) setSelection(null)
       const entries = Object.entries(next).filter(
         ([key, value]) => value !== '' && !(key === 'scope' && value === 'all') && !(key === 'sort' && value === 'latest') && !(key === 'page' && value === 0),
       )
@@ -75,6 +85,62 @@ export default function BooksPage() {
   }, [search, q, update])
 
   const items = data?.items ?? []
+  const total = data?.totalElements ?? 0
+  const selecting = scope === 'mine' && selection !== null
+  const allSelected = selecting && total > 0 && selection.size >= total
+
+  /**
+   * 문제집 하나를 고르거나 뺀다.
+   * @param {number} id 문제집 ID
+   */
+  const toggle = (id) => {
+    const next = new Set(selection)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    setSelection(next)
+  }
+
+  /** 검색 조건에 맞는 내 문제집을 모든 페이지에서 고른다. 이미 모두 골랐으면 해제한다. */
+  const toggleAll = async () => {
+    if (allSelected) {
+      setSelection(new Set())
+      return
+    }
+    setBusy(true)
+    setNotice(null)
+    try {
+      setSelection(new Set(await fetchMyBookIds({ q, category })))
+    } catch (problem) {
+      setNotice({ severity: 'error', text: problem.message })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  /** 확인 후 고른 문제집을 지운다. */
+  const removeSelected = async () => {
+    const message = `선택한 문제집 ${selection.size}개를 삭제할까요?`
+      + '\n내가 구독 중인 문제집은 구독도 취소되어 내 답안·채점 결과·메모·오답 노트가 모두 삭제됩니다.'
+      + '\n다른 사람이 구독 중인 문제집은 그 사람의 기록을 지키려고 지우지 않고 숨깁니다.'
+      + '\n되돌릴 수 없습니다.'
+    if (!window.confirm(message)) return
+    setBusy(true)
+    setNotice(null)
+    try {
+      const { deletedCount, hiddenCount } = await deleteSelectedBooks([...selection])
+      setNotice({
+        severity: 'success',
+        text: `${deletedCount}개를 삭제했어요.` + (hiddenCount > 0 ? ` 다른 사람이 구독 중인 ${hiddenCount}개는 숨겼어요.` : ''),
+      })
+      setSelection(null)
+      if (page === 0) reload()
+      else update({ page: 0 })
+    } catch (problem) {
+      setNotice({ severity: 'error', text: problem.message })
+    } finally {
+      setBusy(false)
+    }
+  }
 
   return (
     <>
@@ -83,6 +149,15 @@ export default function BooksPage() {
         description="AI로 만든 문제집을 책처럼 넘기며 풀어요. 구독하면 학습 진도에 자동으로 올라갑니다."
         addLabel="문제집 등록"
         onAdd={() => requireLogin() && setRegistering(true)}
+        extraAction={!isGuest && scope === 'mine' && !selecting && (
+          <Button variant="outlined" startIcon={<DeleteSweepOutlined />} disabled={total === 0 || loading}
+            onClick={() => {
+              setNotice(null)
+              setSelection(new Set())
+            }}>
+            선택 삭제
+          </Button>
+        )}
       />
 
       <Stack spacing={1.5} sx={{ mb: 2 }}>
@@ -136,6 +211,27 @@ export default function BooksPage() {
         </Tabs>
       </Stack>
 
+      {selecting && (
+        <Stack direction="row" useFlexGap sx={{
+          justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 0.75,
+          bgcolor: tokens.dangerSoft, border: `1px solid ${tokens.dangerLine}`, borderRadius: 1, p: 1, mb: 1.5,
+        }}>
+          <Typography variant="body2" color="error.dark" sx={{ fontWeight: 700, px: 0.5 }} role="status">
+            {selection.size}개 선택됨
+          </Typography>
+          <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 0.5 }}>
+            <Button disabled={total === 0 || busy} onClick={toggleAll}>
+              {allSelected ? '전체 선택 해제' : `전체 선택 (${total})`}
+            </Button>
+            <Button disabled={busy} onClick={() => setSelection(null)}>취소</Button>
+            <Button color="error" variant="contained" disabled={!selection.size || busy} onClick={removeSelected}>
+              삭제
+            </Button>
+          </Stack>
+        </Stack>
+      )}
+      {notice && <Alert severity={notice.severity} sx={{ mb: 1.5 }} onClose={() => setNotice(null)}>{notice.text}</Alert>}
+
       <LoadState loading={loading} error={error} data={data} onRetry={reload} />
 
       {data &&
@@ -178,7 +274,8 @@ export default function BooksPage() {
               }}
             >
               {items.map((book) => (
-                <BookCover key={book.id} book={book} onClick={() => navigate(`/books/${book.id}`)} />
+                <BookCover key={book.id} book={book} selecting={selecting} selected={Boolean(selection?.has(book.id))}
+                  onClick={() => (selecting ? toggle(book.id) : navigate(`/books/${book.id}`))} />
               ))}
             </Box>
             {data.totalPages > 1 && (
