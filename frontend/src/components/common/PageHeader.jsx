@@ -8,7 +8,7 @@ import { tokens } from '../../app/theme.js'
 /**
  * 목록 제목과 추가 버튼을 표시한다. 아이콘이 있는 제목 영역에는 모바일에서도 버튼의 이름을 보여준다.
  * @author seulgae
- * @version 1.0, 목록 제목 영역에 아이콘과 모바일 인라인 동작 추가
+ * @version 1.1, 아이콘 없는 머리말에서도 추가 동작(extraAction) 표시
  * @see "None"
  */
 export default function PageHeader({ title, description, addLabel, onAdd, icon: Icon, actionIcon: ActionIcon = AddRounded, extraAction }) {
@@ -58,16 +58,23 @@ export default function PageHeader({ title, description, addLabel, onAdd, icon: 
           </Typography>
         )}
       </Box>
+      {(onAdd || extraAction) && (
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 1, flexShrink: 0 }}>
+          {extraAction}
+          {onAdd && (
+            <Button
+              variant="contained"
+              startIcon={<AddRounded />}
+              onClick={onAdd}
+              sx={{ display: { xs: 'none', md: 'inline-flex' }, flexShrink: 0 }}
+            >
+              {addLabel}
+            </Button>
+          )}
+        </Box>
+      )}
       {onAdd && (
         <>
-          <Button
-            variant="contained"
-            startIcon={<AddRounded />}
-            onClick={onAdd}
-            sx={{ display: { xs: 'none', md: 'inline-flex' }, flexShrink: 0 }}
-          >
-            {addLabel}
-          </Button>
           <Fab
             color="primary"
             aria-label={addLabel}
