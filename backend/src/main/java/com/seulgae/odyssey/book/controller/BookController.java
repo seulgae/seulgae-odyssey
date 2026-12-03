@@ -44,7 +44,7 @@ import org.springframework.web.bind.annotation.RestController;
  * 문제집 서재 API. 모두 로그인이 필요하다.
  *
  * @author seulgae
- * @version 1.0, 문제집 서재
+ * @version 1.1, 전체 탭에서 구독한 책 제외
  * @see com.seulgae.odyssey.book.service.BookService
  */
 @RestController
@@ -70,7 +70,7 @@ public class BookController {
      * @param me (LoginMember) 로그인 회원
      * @param q (String) 검색어
      * @param category (BookCategory) 분야 (없으면 전체)
-     * @param scope (String) all / subscribed / mine
+     * @param scope (String) all(아직 구독하지 않은 책) / subscribed / mine
      * @param sort (String) latest / popular
      * @param page (int) 페이지 (0부터)
      * @return 한 페이지
