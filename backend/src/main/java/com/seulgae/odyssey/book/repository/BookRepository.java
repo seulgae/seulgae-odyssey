@@ -13,7 +13,7 @@ import org.springframework.data.jpa.repository.Query;
  * 문제집 조회·저장 (Spring Data JPA).
  *
  * @author seulgae
- * @version 1.0, 문제집 서재
+ * @version 1.1, 전체 탭에서 구독한 책 제외
  * @see com.seulgae.odyssey.book.entity.Book
  */
 public interface BookRepository extends JpaRepository<Book, Long> {
@@ -26,6 +26,7 @@ public interface BookRepository extends JpaRepository<Book, Long> {
      * @param pattern (String) 소문자 LIKE 패턴 (예: "%jpa%", 검색어 없으면 "%")
      * @param mineOnly (boolean) 내가 등록한 책만
      * @param subscribedOnly (boolean) 내가 구독한 책만
+     * @param excludeSubscribed (boolean) 내가 구독한 책은 빼기 (전체 탭: 아직 구독하지 않은 책 둘러보기)
      * @param pageable (Pageable) 페이지·정렬
      * @return 책 페이지
      */
@@ -41,7 +42,9 @@ public interface BookRepository extends JpaRepository<Book, Long> {
               and (:mineOnly = false or b.ownerMemberId = :memberId)
               and (:subscribedOnly = false
                    or exists (select 1 from BookSubscription s2 where s2.bookId = b.id and s2.memberId = :memberId))
+              and (:excludeSubscribed = false
+                   or not exists (select 1 from BookSubscription s3 where s3.bookId = b.id and s3.memberId = :memberId))
             """)
     Page<Book> search(Long memberId, Collection<BookCategory> categories, String pattern, boolean mineOnly,
-                      boolean subscribedOnly, Pageable pageable);
+                      boolean subscribedOnly, boolean excludeSubscribed, Pageable pageable);
 }

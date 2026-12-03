@@ -30,7 +30,7 @@ const EMPTY_PAGE = { items: [], page: 0, totalPages: 0, totalElements: 0 }
  * 학습 목록 (문제집 서재): 책 표지 그리드 + 검색 + 분야·범위·정렬 + 페이지
  * 검색 조건은 URL 에 담아, 책을 보고 뒤로 오면 같은 페이지로 돌아온다.
  * @author seulgae
- * @version 1.0, 문제집 서재
+ * @version 1.1, 전체 탭은 아직 구독하지 않은 문제집만 (구독한 것은 내 구독 탭)
  */
 export default function BooksPage() {
   const { requireLogin, openLogin } = useAuth()
@@ -150,7 +150,9 @@ export default function BooksPage() {
                     ? '조건에 맞는 문제집이 없어요'
                     : scope === 'subscribed'
                       ? '구독한 문제집이 없어요'
-                      : '아직 등록된 문제집이 없어요'
+                      : scope === 'all'
+                        ? '구독하지 않은 문제집이 없어요. 구독한 문제집은 "내 구독" 에 있어요'
+                        : '아직 등록된 문제집이 없어요'
               }
               description={isGuest ? undefined : 'AI에게 문제집을 만들어 달라고 한 뒤 등록해 보세요.'}
               action={

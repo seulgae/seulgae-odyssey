@@ -13,7 +13,7 @@ import com.seulgae.odyssey.book.entity.BookCategory;
  * 문제집 서재: 등록·검색·조회·관리.
  *
  * @author seulgae
- * @version 1.0, 문제집 서재
+ * @version 1.1, 전체 탭에서 구독한 책 제외
  * @see com.seulgae.odyssey.book.service.impl.BookServiceImpl
  */
 public interface BookService {
@@ -53,7 +53,7 @@ public interface BookService {
      * @param memberId (Long) 로그인 회원 ID
      * @param q (String) 검색어 (제목·설명·태그, 없으면 null)
      * @param category (BookCategory) 분야 (전체면 null)
-     * @param scope (String) all / subscribed / mine
+     * @param scope (String) all(아직 구독하지 않은 책) / subscribed / mine
      * @param sort (String) latest / popular
      * @param page (int) 페이지 (0부터)
      * @return 한 페이지 (12권)

@@ -54,7 +54,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 숨긴 책은 등록자·구독자에게만 보이고, 수정·삭제는 등록자만 할 수 있다.
  *
  * @author seulgae
- * @version 1.0, 문제집 서재
+ * @version 1.1, 전체 탭에서 구독한 책 제외
  * @see com.seulgae.odyssey.book.service.BookService
  */
 @Service
@@ -134,7 +134,7 @@ public class BookServiceImpl implements BookService {
         }
         Page<Book> result = bookRepository.search(memberId,
                 category == null ? EnumSet.allOf(BookCategory.class) : EnumSet.of(category), likePattern(q),
-                "mine".equals(scopeValue), "subscribed".equals(scopeValue),
+                "mine".equals(scopeValue), "subscribed".equals(scopeValue), "all".equals(scopeValue),
                 PageRequest.of(Math.max(0, page), PAGE_SIZE, sortOf(sort)));
 
         Map<Long, Integer> progress = progressByBook(memberId, result.getContent().stream().map(Book::getId).toList());
