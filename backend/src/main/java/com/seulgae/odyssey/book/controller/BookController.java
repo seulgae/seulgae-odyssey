@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Map;
 
 import com.seulgae.odyssey.book.dto.AnswerRequestDTO;
+import com.seulgae.odyssey.book.dto.BookBulkDeleteRequestDTO;
+import com.seulgae.odyssey.book.dto.BookBulkDeleteResultDTO;
 import com.seulgae.odyssey.book.dto.BookCardDTO;
 import com.seulgae.odyssey.book.dto.BookCreateResultDTO;
 import com.seulgae.odyssey.book.dto.BookDetailDTO;
@@ -169,6 +171,34 @@ public class BookController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@AuthenticationPrincipal LoginMember me, @PathVariable Long bookId) {
         bookService.delete(me.memberId(), bookId);
+    }
+
+    /**
+     * GET /api/v1/books/mine-ids — 검색 조건에 맞는 내가 등록한 문제집 ID 전부 ("내가 등록" 탭 전체 선택).
+     *
+     * @param me (LoginMember) 로그인 회원
+     * @param q (String) 검색어
+     * @param category (BookCategory) 분야
+     * @return 문제집 ID
+     */
+    @GetMapping("/mine-ids")
+    public List<Long> mineIds(@AuthenticationPrincipal LoginMember me, @RequestParam(required = false) String q,
+                              @RequestParam(required = false) BookCategory category) {
+        return bookService.mineIds(me.memberId(), q, category);
+    }
+
+    /**
+     * POST /api/v1/books/bulk-delete — 내가 등록한 문제집을 한 번에 지운다.
+     * 내 구독은 취소(내 기록 삭제)하고, 다른 사람이 구독 중인 문제집은 숨긴다.
+     *
+     * @param me (LoginMember) 로그인 회원
+     * @param request (BookBulkDeleteRequestDTO) 지울 문제집 ID
+     * @return 지운 수·숨긴 수
+     */
+    @PostMapping("/bulk-delete")
+    public BookBulkDeleteResultDTO deleteSelected(@AuthenticationPrincipal LoginMember me,
+                                                  @Valid @RequestBody BookBulkDeleteRequestDTO request) {
+        return bookService.deleteSelected(me.memberId(), request.ids());
     }
 
     /**

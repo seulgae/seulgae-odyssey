@@ -50,6 +50,13 @@ export const fetchBooks = ({ q = '', category = '', scope = 'all', sort = 'lates
   if (category) params.set('category', category)
   return apiGet(`/api/v1/books?${params}`)
 }
+export const fetchMyBookIds = ({ q = '', category = '' } = {}) => {
+  const params = new URLSearchParams()
+  if (q) params.set('q', q)
+  if (category) params.set('category', category)
+  return apiGet(`/api/v1/books/mine-ids?${params}`)
+}
+export const deleteSelectedBooks = (ids) => apiPost('/api/v1/books/bulk-delete', { ids })
 export const fetchBookPrompt = () => apiGet('/api/v1/books/prompt')
 export const previewBook = (markdown) => apiPost('/api/v1/books/preview', { markdown })
 export const createBook = (markdown, subscribe) => apiPost('/api/v1/books', { markdown, subscribe })
