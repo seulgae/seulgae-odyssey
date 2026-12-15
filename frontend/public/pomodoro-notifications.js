@@ -1,15 +1,8 @@
 /**
- * 뽀모도로 완료 알림에서 실행 중인 타이머 화면으로 돌아간다.
+ * 예전 뽀모도로 완료 알림용 서비스 워커를 지우는 자리.
+ * 이미 이 워커를 등록한 브라우저가 업데이트를 확인하면, 스스로 등록을 해제한다.
  * @author seulgae
- * @version 1.0, 완료 알림 클릭 동작 추가
- * @see "PomodoroPage"
+ * @version 1.1, 뽀모도로 타이머 제거
  */
-self.addEventListener('notificationclick', (event) => {
-  event.notification.close()
-  event.waitUntil((async () => {
-    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-    const timer = windows.find((client) => new URL(client.url).pathname === '/pomodoro')
-    if (timer) await timer.focus()
-    else await self.clients.openWindow('/pomodoro')
-  })())
-})
+self.addEventListener('install', () => self.skipWaiting())
+self.addEventListener('activate', (event) => event.waitUntil(self.registration.unregister()))

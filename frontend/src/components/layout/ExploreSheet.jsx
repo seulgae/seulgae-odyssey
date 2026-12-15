@@ -11,7 +11,7 @@ import { tokens } from '../../app/theme.js'
 import { exploreItems } from './navItems.js'
 
 /**
- * 모바일 하단 오디세이 버튼에서 학습 목록, 채용 공고, 뽀모도로 타이머를 연다.
+ * 모바일 하단 오디세이 버튼에서 기능 목록을 연다.
  * @author seulgae
  * @version 1.0, 탐색 대화상자 제목 연결 및 닫힘 전환 콜백 추가
  * @see MobileNav

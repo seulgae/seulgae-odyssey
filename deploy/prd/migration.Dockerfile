@@ -11,8 +11,14 @@ RUN wget -q -O maven.tar.gz "https://archive.apache.org/dist/maven/maven-3/${MAV
     && echo "${MAVEN_SHA512}  maven.tar.gz" | sha512sum -c - \
     && tar -xzf maven.tar.gz && rm maven.tar.gz
 COPY deploy/prd/migration-cli/pom.xml .
-RUN "apache-maven-${MAVEN_VERSION}/bin/mvn" -B -q dependency:copy-dependencies \
-        -DincludeScope=runtime -DoutputDirectory=/flyway/lib \
+# Maven Central 이 잠깐 느리거나 끊겨도 배포가 실패하지 않게 플러그인을 정확히 지정하고 3번까지 다시 시도한다.
+RUN for attempt in 1 2 3; do \
+        "apache-maven-${MAVEN_VERSION}/bin/mvn" -B -q \
+            -Daether.connector.http.retryHandler.count=3 -Daether.connector.requestTimeout=60000 \
+            org.apache.maven.plugins:maven-dependency-plugin:3.11.0:copy-dependencies \
+            -DincludeScope=runtime -DoutputDirectory=/flyway/lib && break; \
+        [ "$attempt" = 3 ] && exit 1; echo "Maven 재시도 ($attempt)"; sleep 10; \
+    done \
     && ls /flyway/lib/postgresql-*.jar /flyway/lib/flyway-database-postgresql-*.jar
 
 # 2단계: 실행 이미지
