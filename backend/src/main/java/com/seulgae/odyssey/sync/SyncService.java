@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
-import com.seulgae.odyssey.reward.RewardController;
+import com.seulgae.odyssey.reward.RewardLimits;
 import com.seulgae.odyssey.sync.SyncDtos.SyncApplyRequest;
 import com.seulgae.odyssey.sync.SyncDtos.SyncApplyResult;
 import com.seulgae.odyssey.sync.SyncDtos.SyncRewardSetting;
@@ -26,7 +26,6 @@ import com.seulgae.odyssey.todo.entity.TodoPriority;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -37,8 +36,8 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class SyncService {
-    private static final int MONTHLY_LIMIT = RewardController.MONTHLY_LIMIT;
-    private static final int MAX_COMPLETIONS_PER_REWARD = 100;
+    private static final int MONTHLY_LIMIT = RewardLimits.MONTHLY_LIMIT;
+    private static final int MAX_COMPLETIONS_PER_REWARD = RewardLimits.MAX_COMPLETIONS_PER_REWARD;
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
     private static final Set<String> SPEND_KINDS = Set.of("SPEND", "PREVIOUS");
     private final JdbcTemplate jdbc;
@@ -82,13 +81,13 @@ public class SyncService {
 
     /**
      * 앱의 변경을 삭제 → 할 일 → 보상 설정 → 사용 기록 순으로 반영하고 월 한도를 검증한다.
-     * 검증에 실패하면 이 호출이 한 변경이 모두 되돌아간다. (NESTED: 바깥 트랜잭션이 없으면 보통 트랜잭션과 같다)
+     * 검증에 실패하면 이 호출이 한 변경이 모두 되돌아간다.
      * @param memberId 회원 ID
      * @param request 반영할 변경 묶음
      * @return clientKey → 서버 ID 와 서버에 없던 항목
      * @exception IllegalArgumentException 값이 규칙을 어기거나 월 한도를 넘을 때 (400)
      */
-    @Transactional(propagation = Propagation.NESTED)
+    @Transactional
     public SyncApplyResult apply(long memberId, SyncApplyRequest request) {
         List<SyncTodoUpsert> todos = orEmpty(request.todos());
         List<SyncSpendUpsert> spends = orEmpty(request.spends());
@@ -102,6 +101,8 @@ public class SyncService {
         settings.forEach(SyncService::validate);
         requireUniqueKeys(todos.stream().map(SyncTodoUpsert::clientKey).toList(), "할 일");
         requireUniqueKeys(spends.stream().map(SyncSpendUpsert::clientKey).toList(), "사용 기록");
+        requireUniqueServerIds(todos.stream().map(SyncTodoUpsert::serverId).toList(), "할 일");
+        requireUniqueServerIds(spends.stream().map(SyncSpendUpsert::serverId).toList(), "사용 기록");
         requireNoOverlap(todos.stream().map(SyncTodoUpsert::serverId).toList(), deletedTodoIds, "할 일");
         requireNoOverlap(spends.stream().map(SyncSpendUpsert::serverId).toList(), deletedSpendIds, "사용 기록");
 
@@ -265,6 +266,12 @@ public class SyncService {
 
     private static void requireUniqueKeys(List<String> keys, String label) {
         if (new HashSet<>(keys).size() != keys.size()) throw new IllegalArgumentException(label + " clientKey 가 중복돼요.");
+    }
+
+    // 서로 다른 clientKey 로 같은 serverId 를 두 번 수정할 수 없다
+    private static void requireUniqueServerIds(List<Long> ids, String label) {
+        List<Long> present = ids.stream().filter(java.util.Objects::nonNull).toList();
+        if (new HashSet<>(present).size() != present.size()) throw new IllegalArgumentException(label + " 하나를 두 번 수정할 수 없어요.");
     }
 
     // 같은 id 를 수정하면서 삭제할 수 없다

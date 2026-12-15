@@ -9,6 +9,8 @@ import java.time.YearMonth;
 import java.time.ZoneId;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 앱 내보내기·불러오기용 snapshot API가 내 데이터만 돌려주는지 검증한다.
@@ -96,8 +98,8 @@ class SyncFlowDbTest extends DbTestBase {
         long remove = createTodo(a, "지울 것");
         entityManager.flush();
 
-        String body = "{\"todos\":[" + todo("n1", null, "새 할 일", "\"createdAt\":\"2026-01-02T03:04:05+09:00\"") + ","
-            + todo("u1", edit, "수정됨", "\"memo\":\"고친 메모\",\"priority\":\"HIGH\",\"completed\":true,"
+        String body = "{\"todos\":[" + todo("n1", null, "새 할 일", "MEDIUM", false, false, "\"createdAt\":\"2026-01-02T03:04:05+09:00\"") + ","
+            + todo("u1", edit, "수정됨", "HIGH", true, false, "\"memo\":\"고친 메모\","
             + "\"completedAt\":\"2026-02-03T10:00:00+09:00\"") + "],\"deletedTodoIds\":[" + remove + "]}";
         var result = send("POST", APPLY, a, body);
         assertThat(result).hasStatusOk();
@@ -130,7 +132,7 @@ class SyncFlowDbTest extends DbTestBase {
         jdbc.update("DELETE FROM tb_odsy_todo WHERE todo_id = ?", todoId);
         jdbc.update("DELETE FROM tb_odsy_reward_spend WHERE spend_id = ?", spendId);
 
-        String body = "{\"todos\":[" + todo("t1", todoId, "수정 시도", "") + "],\"spends\":["
+        String body = "{\"todos\":[" + todo("t1", todoId, "수정 시도") + "],\"spends\":["
             + spend("s1", spendId, 2000, LocalDate.now(SEOUL), "SPEND", null) + "]}";
         var result = send("POST", APPLY, a, body);
         assertThat(result).hasStatusOk();
@@ -145,18 +147,29 @@ class SyncFlowDbTest extends DbTestBase {
         assertThat(count("SELECT count(*) FROM tb_odsy_reward_spend WHERE member_id = ?", a.memberId())).isZero();
     }
 
-    /** 같은 달 사용 합계가 한도를 넘으면 400 이고, 같은 요청의 할 일 반영도 취소된다. */
+    /**
+     * 같은 달 사용 합계가 한도를 넘으면 400 이고, 같은 요청의 할 일 반영도 실제로 롤백된다.
+     * 테스트 트랜잭션 없이 실제 커밋·롤백으로 확인하므로, 만든 회원은 끝에 직접 지운다.
+     */
     @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void applyRejectsOverMonthlyLimitAndChangesNothing() {
         var a = signup("sync_limit");
-        LocalDate today = LocalDate.now(SEOUL);
-        String body = "{\"todos\":[" + todo("n1", null, "롤백될 할 일", "") + "],\"spends\":["
-            + spend("s1", null, 200000, today, "SPEND", null) + "," + spend("s2", null, 60000, today, "PREVIOUS", null) + "]}";
-        var result = send("POST", APPLY, a, body);
-        assertThat(result).hasStatus(400);
-        assertThat(json(result).get("detail").asString()).contains(YearMonth.from(today).toString()).contains("250,000원");
-        assertThat(count("SELECT count(*) FROM tb_odsy_todo WHERE member_id = ?", a.memberId())).isZero();
-        assertThat(count("SELECT count(*) FROM tb_odsy_reward_spend WHERE member_id = ?", a.memberId())).isZero();
+        try {
+            createTodo(a, "원래 있던 할 일");
+            LocalDate today = LocalDate.now(SEOUL);
+            String body = "{\"todos\":[" + todo("n1", null, "롤백될 할 일") + "],\"spends\":["
+                + spend("s1", null, 200000, today, "SPEND", null) + "," + spend("s2", null, 60000, today, "PREVIOUS", null) + "]}";
+            var result = send("POST", APPLY, a, body);
+            assertThat(result).hasStatus(400);
+            assertThat(json(result).get("detail").asString()).contains(YearMonth.from(today).toString()).contains("250,000원");
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM tb_odsy_todo WHERE member_id = ?", Long.class, a.memberId())).isEqualTo(1L);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM tb_odsy_todo WHERE member_id = ? AND title = '롤백될 할 일'",
+                Long.class, a.memberId())).isZero();
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM tb_odsy_reward_spend WHERE member_id = ?", Long.class, a.memberId())).isZero();
+        } finally {
+            jdbc.update("DELETE FROM tb_odsy_member WHERE member_id = ?", a.memberId());
+        }
     }
 
     /** 남의 할 일·사용 기록은 고치지도 지우지도 못하고 missing 으로만 알린다. */
@@ -168,7 +181,7 @@ class SyncFlowDbTest extends DbTestBase {
         long bSpend = insertSpend(b, 5000, LocalDate.now(SEOUL), "SPEND", "B 메모");
         entityManager.flush();
 
-        String edit = "{\"todos\":[" + todo("t1", bTodo, "가로채기", "") + "],\"spends\":["
+        String edit = "{\"todos\":[" + todo("t1", bTodo, "가로채기") + "],\"spends\":["
             + spend("s1", bSpend, 9000, LocalDate.now(SEOUL), "SPEND", null) + "]}";
         var editResult = send("POST", APPLY, a, edit);
         assertThat(editResult).hasStatusOk();
@@ -192,7 +205,7 @@ class SyncFlowDbTest extends DbTestBase {
         long spendId = insertSpend(a, 1000, LocalDate.now(SEOUL), "SPEND", null);
         entityManager.flush();
 
-        var todoResult = send("POST", APPLY, a, "{\"todos\":[" + todo("t1", todoId, "바뀐 제목", "")
+        var todoResult = send("POST", APPLY, a, "{\"todos\":[" + todo("t1", todoId, "바뀐 제목")
             + "],\"deletedTodoIds\":[" + todoId + "]}");
         assertThat(todoResult).hasStatus(400);
         var spendResult = send("POST", APPLY, a, "{\"spends\":[" + spend("s1", spendId, 2000, LocalDate.now(SEOUL), "SPEND", null)
@@ -203,31 +216,54 @@ class SyncFlowDbTest extends DbTestBase {
         assertThat(count("SELECT count(*) FROM tb_odsy_reward_spend WHERE spend_id = ?", spendId)).isEqualTo(1);
     }
 
-    /** 길이·보류 사유·날짜·종류·금액·clientKey 중복·보상 설정 범위 위반은 모두 400 이다. */
+    /** 길이·보류 사유·날짜·종류·금액·clientKey 중복·보상 설정 범위 위반은 각자 해당 검증 메시지로 400 이다. */
     @Test
     void applyRejectsInvalidValues() {
         var a = signup("sync_invalid");
         LocalDate today = LocalDate.now(SEOUL);
-        assertThat(send("POST", APPLY, a, "{\"todos\":[" + todo("t1", null, "   ", "") + "]}")).hasStatus(400);
-        assertThat(send("POST", APPLY, a, "{\"todos\":[" + todo("t1", null, "가".repeat(201), "") + "]}")).hasStatus(400);
-        assertThat(send("POST", APPLY, a, "{\"todos\":[" + todo("t1", null, "보류", "\"held\":true") + "]}")).hasStatus(400);
-        assertThat(send("POST", APPLY, a, "{\"todos\":[" + todo("t1", null, "보류", "\"held\":true,\"holdReason\":\"  \"") + "]}")).hasStatus(400);
-        assertThat(send("POST", APPLY, a, "{\"todos\":[" + todo("t1", null, "하나", "") + "," + todo("t1", null, "둘", "") + "]}")).hasStatus(400);
-        assertThat(send("POST", APPLY, a, "{\"spends\":[" + spend("s1", null, 0, today, "SPEND", null) + "]}")).hasStatus(400);
-        assertThat(send("POST", APPLY, a, "{\"spends\":[" + spend("s1", null, 250001, today, "SPEND", null) + "]}")).hasStatus(400);
-        assertThat(send("POST", APPLY, a, "{\"spends\":[" + spend("s1", null, 1000, today, "OTHER", null) + "]}")).hasStatus(400);
-        assertThat(send("POST", APPLY, a, "{\"spends\":[" + spend("s1", null, 1000, today.plusDays(1), "SPEND", null) + "]}")).hasStatus(400);
-        assertThat(send("POST", APPLY, a, "{\"spends\":[" + spend("s1", null, 1000, today, "SPEND", "가".repeat(201)) + "]}")).hasStatus(400);
-        assertThat(send("POST", APPLY, a, "{\"rewardSettings\":[{\"month\":\"" + YearMonth.from(today)
-            + "\",\"completionsPerReward\":0,\"rewardAmount\":5000}]}")).hasStatus(400);
-        assertThat(send("POST", APPLY, a, "{\"rewardSettings\":[{\"month\":\"" + YearMonth.from(today)
-            + "\",\"completionsPerReward\":3,\"rewardAmount\":250001}]}")).hasStatus(400);
-        assertThat(send("POST", APPLY, a, "{\"rewardSettings\":[{\"month\":\"2026-13\",\"completionsPerReward\":3,\"rewardAmount\":5000}]}")).hasStatus(400);
+        String month = YearMonth.from(today).toString();
+        rejects(a, "{\"todos\":[" + todo("t1", null, "   ") + "]}", "할 일을 입력");
+        rejects(a, "{\"todos\":[" + todo("t1", null, "가".repeat(201)) + "]}", "200자");
+        rejects(a, "{\"todos\":[" + todo("t1", null, "메모", "MEDIUM", false, false, "\"memo\":\"" + "가".repeat(2001) + "\"") + "]}", "메모는 2000자");
+        rejects(a, "{\"todos\":[" + todo("t1", null, "보류", "MEDIUM", false, true, "") + "]}", "보류 사유를 입력");
+        rejects(a, "{\"todos\":[" + todo("t1", null, "보류", "MEDIUM", false, true, "\"holdReason\":\"  \"") + "]}", "보류 사유를 입력");
+        rejects(a, "{\"todos\":[" + todo("t1", null, "보류", "MEDIUM", false, true, "\"holdReason\":\"" + "가".repeat(501) + "\"") + "]}", "500자");
+        rejects(a, "{\"todos\":[" + todo("t1", null, "완료 보류", "MEDIUM", true, true, "\"holdReason\":\"사유\"") + "]}", "완료한 할 일은 보류");
+        rejects(a, "{\"todos\":[" + todo("t1", null, "하나") + "," + todo("t1", null, "둘") + "]}", "clientKey");
+        rejects(a, "{\"spends\":[" + spend("s1", null, 0, today, "SPEND", null) + "]}", "사용 금액");
+        rejects(a, "{\"spends\":[" + spend("s1", null, 250001, today, "SPEND", null) + "]}", "사용 금액");
+        rejects(a, "{\"spends\":[" + spend("s1", null, 1000, today, "OTHER", null) + "]}", "SPEND 또는 PREVIOUS");
+        rejects(a, "{\"spends\":[" + spend("s1", null, 1000, today.plusDays(1), "SPEND", null) + "]}", "오늘 이전");
+        rejects(a, "{\"spends\":[" + spend("s1", null, 1000, today, "SPEND", "가".repeat(201)) + "]}", "200자");
+        rejects(a, "{\"rewardSettings\":[{\"month\":\"" + month + "\",\"completionsPerReward\":0,\"rewardAmount\":5000}]}", "적립 완료 건수");
+        rejects(a, "{\"rewardSettings\":[{\"month\":\"" + month + "\",\"completionsPerReward\":3,\"rewardAmount\":250001}]}", "적립 금액");
+        rejects(a, "{\"rewardSettings\":[{\"month\":\"2026-13\",\"completionsPerReward\":3,\"rewardAmount\":5000}]}", "YYYY-MM");
         assertThat(count("SELECT count(*) FROM tb_odsy_todo WHERE member_id = ?", a.memberId())).isZero();
         assertThat(count("SELECT count(*) FROM tb_odsy_reward_spend WHERE member_id = ?", a.memberId())).isZero();
+        assertThat(count("SELECT count(*) FROM tb_odsy_reward_settings WHERE member_id = ?", a.memberId())).isZero();
         assertThat(mvc.post().uri(APPLY)
             .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
             .contentType("application/json").content("{}").exchange()).hasStatus(401);
+    }
+
+    /** 서로 다른 clientKey 로 같은 serverId 를 두 번 고치려 하면 400 이다. */
+    @Test
+    void applyRejectsSameServerIdUnderDifferentKeys() {
+        var a = signup("sync_dup_id");
+        long todoId = createTodo(a, "원래 제목");
+        long spendId = insertSpend(a, 1000, LocalDate.now(SEOUL), "SPEND", null);
+        entityManager.flush();
+        rejects(a, "{\"todos\":[" + todo("t1", todoId, "하나") + "," + todo("t2", todoId, "둘") + "]}", "두 번 수정");
+        rejects(a, "{\"spends\":[" + spend("s1", spendId, 2000, LocalDate.now(SEOUL), "SPEND", null) + ","
+            + spend("s2", spendId, 3000, LocalDate.now(SEOUL), "SPEND", null) + "]}", "두 번 수정");
+        assertThat(jdbc.queryForObject("SELECT title FROM tb_odsy_todo WHERE todo_id = ?", String.class, todoId)).isEqualTo("원래 제목");
+    }
+
+    // apply 가 400 이고 detail 에 해당 검증 메시지가 담겼는지 확인한다 (역직렬화 실패 등 엉뚱한 400 을 걸러낸다)
+    private void rejects(com.seulgae.odyssey.global.security.LoginMember as, String body, String detailPart) {
+        var result = send("POST", APPLY, as, body);
+        assertThat(result).hasStatus(400);
+        assertThat(json(result).get("detail").asString()).contains(detailPart);
     }
 
     /** 보류·보상 설정·사용 기록 종류와 메모가 저장되어 snapshot 과 보상 계산에 그대로 반영된다. */
@@ -236,7 +272,7 @@ class SyncFlowDbTest extends DbTestBase {
         var a = signup("sync_kind");
         LocalDate today = LocalDate.now(SEOUL);
         String month = YearMonth.from(today).toString();
-        String body = "{\"todos\":[" + todo("t1", null, "보류할 일", "\"held\":true,\"holdReason\":\" 기다리는 중 \","
+        String body = "{\"todos\":[" + todo("t1", null, "보류할 일", "MEDIUM", false, true, "\"holdReason\":\" 기다리는 중 \","
             + "\"heldAt\":\"2026-03-01T09:00:00+09:00\",\"completionNote\":\"노트\"") + "],"
             + "\"rewardSettings\":[{\"month\":\"" + month + "\",\"completionsPerReward\":2,\"rewardAmount\":4000}],"
             + "\"spends\":[" + spend("s1", null, 30000, today, "PREVIOUS", "예전에 쓴 돈") + ","
@@ -288,10 +324,16 @@ class SyncFlowDbTest extends DbTestBase {
             """, Long.class, as.memberId(), spentOn, amount, kind, memo);
     }
 
-    // apply 요청의 할 일 한 건. extra 는 ,로 이어 붙일 추가 필드 (비어 있을 수 있다)
-    private static String todo(String clientKey, Long serverId, String title, String extra) {
+    // apply 요청의 할 일 한 건. 기본형 필드(completed·held)는 항상 보낸다. extra 는 ,로 이어 붙일 추가 필드 (비어 있을 수 있다)
+    private static String todo(String clientKey, Long serverId, String title, String priority, boolean completed,
+                               boolean held, String extra) {
         return "{\"clientKey\":\"" + clientKey + "\",\"serverId\":" + serverId + ",\"title\":\"" + title
-            + "\",\"priority\":\"MEDIUM\"" + (extra.isEmpty() ? "" : "," + extra) + "}";
+            + "\",\"priority\":\"" + priority + "\",\"completed\":" + completed + ",\"held\":" + held
+            + (extra.isEmpty() ? "" : "," + extra) + "}";
+    }
+
+    private static String todo(String clientKey, Long serverId, String title) {
+        return todo(clientKey, serverId, title, "MEDIUM", false, false, "");
     }
 
     // apply 요청의 사용 기록 한 건
