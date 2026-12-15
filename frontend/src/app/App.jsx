@@ -8,15 +8,14 @@ import { useAuth } from '../auth/authContext.js'
 import AppLayout from '../components/layout/AppLayout.jsx'
 import LoginModal from '../features/auth/LoginModal.jsx'
 import DashboardPage from '../pages/DashboardPage.jsx'
-import PomodoroPage from '../pages/PomodoroPage.jsx'
 import TodosPage from '../pages/TodosPage.jsx'
 import theme from './theme.js'
 
 /**
  * 공통 레이아웃과 로그인 팝업을 사용하는 화면 경로를 구성한다.
  * @author seulgae
- * @version 1.3, 할 일·뽀모도로만 남김
- * @see PomodoroPage
+ * @version 1.4, 할 일만 남김 (뽀모도로 제거)
+ * @see TodosPage
  */
 function AppRoutes() {
   const { status } = useAuth()
@@ -36,7 +35,6 @@ function AppRoutes() {
           <Route index element={<DashboardPage />} />
           <Route path="today-todos" element={<TodosPage key="today" upcomingOnly />} />
           <Route path="todos" element={<TodosPage key="planner" />} />
-          <Route path="pomodoro" element={<PomodoroPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
