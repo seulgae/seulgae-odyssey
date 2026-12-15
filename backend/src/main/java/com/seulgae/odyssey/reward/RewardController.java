@@ -38,9 +38,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/rewards")
 public class RewardController {
-    private static final int MONTHLY_LIMIT = 250_000;
+    private static final int MONTHLY_LIMIT = RewardLimits.MONTHLY_LIMIT;
     private static final int DEFAULT_COMPLETIONS_PER_REWARD = 3;
-    private static final int MAX_COMPLETIONS_PER_REWARD = 100;
+    private static final int MAX_COMPLETIONS_PER_REWARD = RewardLimits.MAX_COMPLETIONS_PER_REWARD;
     private static final int DEFAULT_REWARD_AMOUNT = 5_000;
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
     private final JdbcTemplate jdbc;
