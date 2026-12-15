@@ -51,8 +51,7 @@ class ApiFlowDbTest {
                 "SELECT has_table_privilege(current_user, 'odyssey.flyway_schema_history', 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN')",
                 Boolean.class)).isFalse();
 
-        for (String table : new String[] {"tb_odsy_member", "tb_odsy_todo", "tb_odsy_study",
-                "tb_odsy_job_application"}) {
+        for (String table : new String[] {"tb_odsy_member", "tb_odsy_todo", "tb_odsy_notification"}) {
             assertThat(jdbc.queryForObject(
                     "SELECT tableowner FROM pg_tables WHERE schemaname = 'odyssey' AND tablename = ?",
                     String.class, table)).isEqualTo("odyssey_owner");
@@ -90,8 +89,6 @@ class ApiFlowDbTest {
         long todoId = idOf(post("/api/v1/todos", me,
                 "{\"title\":\"이력서 업데이트\",\"dueDate\":\"" + today + "\",\"priority\":\"HIGH\"}"));
         post("/api/v1/todos", me, "{\"title\":\"운동\"}");
-        post("/api/v1/studies", me, "{\"title\":\"토비의 스프링\",\"unit\":\"챕터\",\"totalAmount\":10,\"currentAmount\":5}");
-        post("/api/v1/job-applications", me, "{\"companyName\":\"슬개테크\",\"status\":\"APPLIED\"}");
 
         assertThat(mvc.patch().uri("/api/v1/todos/{id}/completed", todoId).with(user(me)).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"completed\":true}"))
@@ -107,9 +104,7 @@ class ApiFlowDbTest {
         assertThat(dashboard).hasStatusOk();
         assertThat(dashboard).bodyJson().extractingPath("$.todo.openCount").isEqualTo(1);
         assertThat(dashboard).bodyJson().extractingPath("$.todo.completedCount").isEqualTo(1);
-        assertThat(dashboard).bodyJson().extractingPath("$.study.averageProgress").isEqualTo(50);
-        assertThat(dashboard).bodyJson().extractingPath("$.jobStatusCounts.APPLIED").isEqualTo(1);
-        assertThat(dashboard).bodyJson().extractingPath("$.recentJobApplications[0].appliedDate").isNotNull();
+        assertThat(dashboard).bodyJson().extractingPath("$.upcomingTodos.length()").isEqualTo(1);
 
         // 다른 회원은 내 데이터를 볼 수도, 바꿀 수도 없다.
         assertThat(mvc.get().uri("/api/v1/todos").with(user(other)))

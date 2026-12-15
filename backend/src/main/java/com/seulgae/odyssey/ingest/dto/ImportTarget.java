@@ -4,14 +4,11 @@ package com.seulgae.odyssey.ingest.dto;
  * 붙여넣기 대상 화면(= 저장될 테이블). 화면마다 전용 프롬프트를 쓴다.
  *
  * @author seulgae
- * @version 1.1, AI 붙여넣기 (화면별 프롬프트)
+ * @version 1.2, 할 일만 남김
  * @see "resources/prompts"
  */
 public enum ImportTarget {
-    TODO("할 일", "todos", "prompts/todo.md"),
-    DEVELOPMENT("개발 과제", "todos", "prompts/todo.md"),
-    STUDY("학습 진도", "studies", "prompts/study.md"),
-    JOB_APPLICATION("회사 지원 현황", "jobApplications", "prompts/job-application.md");
+    TODO("할 일", "todos", "prompts/todo.md");
 
     private final String label;
     private final String jsonKey;

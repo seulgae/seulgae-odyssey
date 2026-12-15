@@ -214,7 +214,7 @@ public class RewardController {
         LocalDate end = start.plusMonths(1);
         int completed = jdbc.queryForObject("""
             SELECT count(*) FROM tb_odsy_todo
-            WHERE member_id = ? AND completed AND NOT development_assignment
+            WHERE member_id = ? AND completed
               AND completed_at >= ? AND completed_at < ?
             """, Integer.class, memberId, start.atStartOfDay(SEOUL).toOffsetDateTime(), end.atStartOfDay(SEOUL).toOffsetDateTime());
         // 배달 결제(SPEND)와 기존 사용(PREVIOUS)을 날짜 최신 순으로 함께 보여 준다 (화면에서 기존 사용은 빨간색)

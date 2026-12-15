@@ -1,15 +1,13 @@
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded'
-import CodeRounded from '@mui/icons-material/CodeRounded'
-import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined'
+import DoneAllRounded from '@mui/icons-material/DoneAllRounded'
+import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined'
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined'
-import WorkOutlineOutlined from '@mui/icons-material/WorkOutlineOutlined'
+import TodayOutlined from '@mui/icons-material/TodayOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
-import LinearProgress from '@mui/material/LinearProgress'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { alpha } from '@mui/material/styles'
 import { Link as RouterLink } from 'react-router-dom'
 import { fetchDashboard, fetchTodos, setTodoCompleted } from '../api/odyssey.js'
 import { tokens } from '../app/theme.js'
@@ -18,21 +16,13 @@ import EmptyState from '../components/common/EmptyState.jsx'
 import LoadState from '../components/common/LoadState.jsx'
 import SummaryCard from '../components/common/SummaryCard.jsx'
 import DeadlineCalendar from '../features/calendar/DeadlineCalendar.jsx'
-import { ACTIVE_JOB_STATUSES, JOB_STATUS, JOB_STATUS_KEYS } from '../features/job/jobMeta.js'
-import JobStatusChip from '../features/job/JobStatusChip.jsx'
 import TodoItem from '../features/todo/TodoItem.jsx'
 import useMemberData from '../hooks/useMemberData.js'
-import { formatDate } from '../utils/date.js'
 
 // 로그인 전(둘러보기)에 보여줄 빈 대시보드
 const EMPTY_DASHBOARD = {
   todo: { openCount: 0, dueTodayCount: 0, overdueCount: 0, heldCount: 0, completedCount: 0 },
-  devAssignment: { openCount: 0, inProgressCount: 0, overdueCount: 0, completedCount: 0 },
   upcomingTodos: [],
-  study: { totalCount: 0, inProgressCount: 0, completedCount: 0, averageProgress: 0 },
-  activeStudies: [],
-  jobStatusCounts: {},
-  recentJobApplications: [],
 }
 const EMPTY_TODOS = []
 
@@ -65,9 +55,9 @@ function Section({ title, to, children }) {
 }
 
 /**
- * 오늘의 할 일과 학습 진도, 지원 현황을 한눈에 보여준다.
+ * 할 일 요약과 다가오는 할 일, 마감 달력을 한눈에 보여준다.
  * @author seulgae
- * @version 1.1, 개발 과제 요약 분리·남은 할 일에 보류 건수
+ * @version 1.2, 할 일 중심으로 정리 (학습·지원 현황·개발 과제 제거)
  * @see DeadlineCalendar
  */
 export default function DashboardPage() {
@@ -86,10 +76,6 @@ export default function DashboardPage() {
     reload()
     reloadCalendar()
   }
-
-  const jobCounts = data?.jobStatusCounts ?? {}
-  const activeJobs = ACTIVE_JOB_STATUSES.reduce((sum, key) => sum + (jobCounts[key] ?? 0), 0)
-  const totalJobs = JOB_STATUS_KEYS.reduce((sum, key) => sum + (jobCounts[key] ?? 0), 0)
 
   return (
     <Stack spacing={{ xs: 2.5, md: 3 }} sx={{
@@ -151,122 +137,46 @@ export default function DashboardPage() {
             />
             <SummaryCard
               tone="violet"
-              icon={CodeRounded}
-              to="/dev-assignments"
-              value={data.devAssignment.openCount}
+              icon={TodayOutlined}
+              to="/today-todos"
+              value={data.todo.dueTodayCount}
               unit="개"
-              title="남은 개발 과제"
-              caption={`진행 중 ${data.devAssignment.inProgressCount} · 기한 지남 ${data.devAssignment.overdueCount}`}
+              title="오늘 마감"
+              caption="오늘 끝내야 할 일"
             />
             <SummaryCard
               tone="navy"
-              icon={MenuBookOutlined}
-              to="/studies"
-              value={data.study.averageProgress}
-              unit="%"
-              title="평균 학습 진도"
-              caption={`진행 중 ${data.study.inProgressCount} · 완료 ${data.study.completedCount}`}
+              icon={EventBusyOutlined}
+              to="/today-todos"
+              value={data.todo.overdueCount}
+              unit="개"
+              title="기한 지난 할 일"
+              caption="마감일이 지났지만 아직 못 끝낸 일"
             />
             <SummaryCard
               tone="light"
-              icon={WorkOutlineOutlined}
-              to="/jobs"
-              value={activeJobs}
-              unit="건"
-              title="결과 기다리는 지원"
-              caption={`전체 ${totalJobs} · 최종 합격 ${jobCounts.OFFER ?? 0}`}
+              icon={DoneAllRounded}
+              to="/todos"
+              value={data.todo.completedCount}
+              unit="개"
+              title="끝낸 할 일"
+              caption="지금까지 완료한 할 일"
             />
           </Box>
 
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '7fr 5fr' }, gap: { xs: 2, md: 2.5 } }}>
-            <Section title="다가오는 할 일" to="/todos">
-              {data.upcomingTodos.length === 0 ? (
-                <EmptyState compact icon={TaskAltOutlined} title={isGuest ? '로그인하면 내 할 일이 여기에 보여요' : '남은 할 일이 없어요'} action={guestAction} />
-              ) : (
-                data.upcomingTodos.map((todo) => <TodoItem key={todo.id} todo={todo} onToggle={toggleTodo} />)
-              )}
-            </Section>
-
-            <Section title="진행 중인 학습" to="/studies">
-              {data.activeStudies.length === 0 ? (
-                <EmptyState compact icon={MenuBookOutlined} title={isGuest ? '로그인하면 학습 진도가 여기에 보여요' : '진행 중인 학습이 없어요'} />
-              ) : (
-                <Stack spacing={2} sx={{ pt: 0.5 }}>
-                  {data.activeStudies.map((study) => (
-                    <Box key={study.id}>
-                      <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.75, gap: 1 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
-                          {study.title}
-                        </Typography>
-                        <Typography variant="body2" color="primary" sx={{ fontWeight: 800, flexShrink: 0 }}>
-                          {study.progressPercent}%
-                        </Typography>
-                      </Stack>
-                      <LinearProgress variant="determinate" value={study.progressPercent} />
-                      <Typography variant="caption" color="text.secondary">
-                        {study.currentAmount} / {study.totalAmount} {study.unit}
-                      </Typography>
-                    </Box>
-                  ))}
-                </Stack>
-              )}
-            </Section>
-          </Box>
+          <Section title="다가오는 할 일" to="/todos">
+            {data.upcomingTodos.length === 0 ? (
+              <EmptyState compact icon={TaskAltOutlined} title={isGuest ? '로그인하면 내 할 일이 여기에 보여요' : '남은 할 일이 없어요'} action={guestAction} />
+            ) : (
+              data.upcomingTodos.map((todo) => <TodoItem key={todo.id} todo={todo} onToggle={toggleTodo} />)
+            )}
+          </Section>
 
           <DeadlineCalendar
             todos={isGuest ? EMPTY_TODOS : calendarTodos ?? EMPTY_TODOS}
             todosError={calendarError}
             onRetryTodos={reloadCalendar}
           />
-
-          <Section title="회사 지원 현황" to="/jobs">
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: { xs: 'repeat(3, 1fr)', md: 'repeat(6, 1fr)' },
-                gap: 1,
-                mb: 2,
-              }}
-            >
-              {JOB_STATUS_KEYS.map((key) => (
-                <Box
-                  key={key}
-                  sx={{
-                    p: 1.5,
-                    borderRadius: `${tokens.radiusBlock}px`,
-                    bgcolor: ACTIVE_JOB_STATUSES.includes(key) ? alpha(tokens.accent, 0.08) : tokens.surfaceSoft,
-                    textAlign: 'center',
-                  }}
-                >
-                  <Typography sx={{ fontSize: 22, fontWeight: 800, lineHeight: 1.2 }}>{jobCounts[key] ?? 0}</Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    {JOB_STATUS[key].label}
-                  </Typography>
-                </Box>
-              ))}
-            </Box>
-            {data.recentJobApplications.length === 0 ? (
-              <EmptyState compact icon={WorkOutlineOutlined} title={isGuest ? '로그인하면 지원 현황이 여기에 보여요' : '아직 기록한 지원 내역이 없어요'} />
-            ) : (
-              <Stack divider={<Box sx={{ borderBottom: `1px solid ${tokens.line}` }} />}>
-                {data.recentJobApplications.map((job) => (
-                  <Stack key={job.id} direction="row" spacing={1.5} sx={{ py: 1.25, alignItems: 'center' }}>
-                    <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography variant="body2" sx={{ fontWeight: 700 }} noWrap>
-                        {job.companyName}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary" noWrap component="p">
-                        {[job.positionTitle, job.appliedDate && `${formatDate(job.appliedDate)} 지원`]
-                          .filter(Boolean)
-                          .join(' · ') || ' '}
-                      </Typography>
-                    </Box>
-                    <JobStatusChip status={job.status} />
-                  </Stack>
-                ))}
-              </Stack>
-            )}
-          </Section>
         </>
       )}
     </Stack>

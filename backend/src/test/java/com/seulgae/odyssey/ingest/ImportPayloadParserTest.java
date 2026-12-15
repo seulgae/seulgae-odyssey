@@ -39,16 +39,14 @@ class ImportPayloadParserTest {
 
         assertThat(payload.todosOrEmpty()).hasSize(1);
         assertThat(payload.todosOrEmpty().get(0).title()).isEqualTo("README 정리");
-        assertThat(payload.studiesOrEmpty()).isEmpty();
-        assertThat(payload.jobApplicationsOrEmpty().get(0).status()).isEqualTo("면접");
     }
 
     @Test
-    void missingArraysAreTreatedAsEmpty() {
-        ImportPayloadDTO payload = parser.parse("{\"studies\": [{\"title\": \"JPA\", \"currentAmount\": 35}]}");
-        assertThat(payload.todosOrEmpty()).isEmpty();
-        assertThat(payload.jobApplicationsOrEmpty()).isEmpty();
-        assertThat(payload.studiesOrEmpty().get(0).currentAmount()).isEqualTo(35);
+    void payloadWithoutTodosIsRejected() {
+        // 예전 형식(studies 만 있음)은 할 일이 0건이라 받지 않는다
+        assertThatThrownBy(() -> parser.parse("{\"studies\": [{\"title\": \"JPA\", \"currentAmount\": 35}]}"))
+                .isInstanceOf(InvalidRequestException.class)
+                .hasMessageContaining("todos 가 비어 있습니다");
     }
 
     @Test
@@ -69,7 +67,7 @@ class ImportPayloadParserTest {
     @Test
     void rejectsEmptyPayloadAndUnsupportedVersion() {
         assertThatThrownBy(() -> parser.parse("{\"version\": 1, \"todos\": []}"))
-                .hasMessageContaining("모두 비어 있습니다");
+                .hasMessageContaining("todos 가 비어 있습니다");
         assertThatThrownBy(() -> parser.parse("{\"version\": 2, \"todos\": [{\"title\": \"a\"}]}"))
                 .hasMessageContaining("지원하지 않는 version");
     }

@@ -21,8 +21,6 @@ import { IMPORT_TYPE } from './importMeta.js'
 /** useApiData 는 참조가 바뀌지 않는 함수를 받아야 하므로 화면별 로더를 미리 만들어 둔다. */
 const PROMPT_LOADERS = {
   TODO: () => fetchImportPrompt('TODO'),
-  STUDY: () => fetchImportPrompt('STUDY'),
-  JOB_APPLICATION: () => fetchImportPrompt('JOB_APPLICATION'),
 }
 const skipPrompt = () => Promise.resolve(null)
 

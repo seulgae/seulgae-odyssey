@@ -56,7 +56,7 @@ public class ImportPayloadParser {
             throw invalid("지원하지 않는 version 입니다: " + payload.version() + " (1만 지원)");
         }
         if (payload.size() == 0) {
-            throw invalid("todos, studies, jobApplications 가 모두 비어 있습니다.");
+            throw invalid("todos 가 비어 있습니다.");
         }
         if (payload.size() > MAX_ITEMS) {
             throw invalid("한 번에 " + MAX_ITEMS + "건까지만 가져올 수 있습니다. (현재 " + payload.size() + "건)");

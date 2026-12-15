@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * AI 결과 붙여넣기 API.
- * target(TODO / STUDY / JOB_APPLICATION)으로 화면을 구분한다. 예) GET /api/v1/imports/prompt?target=STUDY
+ * target=TODO 로 부른다. 예) GET /api/v1/imports/prompt?target=TODO
  *
  * @author seulgae
  * @version 1.1, AI 붙여넣기 (화면별 프롬프트)
@@ -40,7 +40,7 @@ public class ImportController {
     /**
      * GET /api/v1/imports/prompt — 화면별 AI 지시문 (각 추가 팝업의 복사 버튼으로 제공).
      *
-     * @param target (ImportTarget) 화면 (TODO / STUDY / JOB_APPLICATION)
+     * @param target (ImportTarget) 화면 (TODO)
      * @return {"prompt": "..."}
      */
     @GetMapping("/prompt")

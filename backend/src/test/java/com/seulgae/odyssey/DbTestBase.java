@@ -21,11 +21,11 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * DB 테스트 공통 도우미 (문제집·채용 공고). 회원 가입, 요청 보내기, 샘플 md를 제공한다.
+ * DB 테스트 공통 도우미. 회원 가입, 요청 보내기를 제공한다.
  *
  * @author seulgae
- * @version 1.0, 문제집 서재
- * @see BookFlowDbTest
+ * @version 1.1, 문제집·채용 공고 제거
+ * @see NotificationDbTest
  */
 @Tag("db")
 @SpringBootTest
@@ -45,41 +45,6 @@ abstract class DbTestBase {
     @Autowired
     protected jakarta.persistence.EntityManager entityManager;
 
-    /** 2챕터, 문제 3개 (1장: 객관식 1 + 서술형 1, 2장: 객관식 1) */
-    protected static String sampleMd(String title, String category) {
-        return """
-                # %s
-
-                ```book
-                {"category": "%s", "description": "%s 설명", "tags": ["Java", "Spring"]}
-                ```
-
-                책 소개 문단.
-
-                ## 1장. 기본
-                본문 1
-
-                ```question
-                {"type": "choice", "question": "1번 질문", "options": ["가", "나", "다"], "answer": 2, "explanation": "해설1"}
-                ```
-
-                ```question
-                {"type": "essay", "question": "2번 질문", "modelAnswer": "모범답안", "criteria": ["기준1"]}
-                ```
-
-                ## 2장. 심화
-                본문 2
-
-                ```question
-                {"type": "choice", "question": "3번 질문", "options": ["A", "B"], "answer": 1}
-                ```
-                """.formatted(title, category, title);
-    }
-
-    protected static String bookBody(String markdown, boolean subscribe) {
-        return JSON.writeValueAsString(java.util.Map.of("markdown", markdown, "subscribe", subscribe));
-    }
-
     protected LoginMember signup(String loginId) {
         MvcTestResult result = mvc.post().uri("/api/v1/auth/signup").with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -88,12 +53,6 @@ abstract class DbTestBase {
         assertThat(result).hasStatus(201);
         long memberId = json(result).get("memberId").asLong();
         return new LoginMember(memberId, loginId, "테스터", null);
-    }
-
-    protected long createBook(LoginMember as, String title, String category, boolean subscribe) {
-        MvcTestResult result = send("POST", "/api/v1/books", as, bookBody(sampleMd(title, category), subscribe));
-        assertThat(result).hasStatus(201);
-        return json(result).get("bookId").asLong();
     }
 
     protected MvcTestResult get(String uri, LoginMember as) {
