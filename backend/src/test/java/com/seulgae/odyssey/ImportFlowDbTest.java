@@ -109,9 +109,11 @@ class ImportFlowDbTest {
 
     @Test
     void payloadWithoutTodosIsRejected() {
-        ImportPreviewDTO preview = importService.preview(memberId, ImportTarget.TODO,
-                "{\"todos\": [], \"studies\": [{\"title\": \"옛 학습\"}]}");
-        assertThat(preview.errors()).isNotEmpty();
+        // 예전 형식(studies 만 있음)은 할 일이 0건이라 읽는 단계에서 거절한다
+        assertThatThrownBy(() -> importService.preview(memberId, ImportTarget.TODO,
+                "{\"todos\": [], \"studies\": [{\"title\": \"옛 학습\"}]}"))
+                .isInstanceOf(InvalidRequestException.class)
+                .hasMessageContaining("todos 가 비어 있습니다");
     }
 
     @Test

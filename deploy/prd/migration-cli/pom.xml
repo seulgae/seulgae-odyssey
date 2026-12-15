@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 운영 마이그레이션 이미지에 넣을 Flyway CLI 의존성.
+     공식 이미지(redgate/flyway)는 모든 DB 드라이버·클라우드 SDK·JRE 를 담아 1.9GB 가 넘으므로,
+     PostgreSQL 에 필요한 모듈만 받아 작은 JRE 이미지에 넣는다. (migration.Dockerfile 이 사용) -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>com.seulgae.odyssey</groupId>
+    <artifactId>migration-cli</artifactId>
+    <version>1</version>
+    <packaging>pom</packaging>
+
+    <properties>
+        <flyway.version>12.4.0</flyway.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-commandline</artifactId>
+            <version>${flyway.version}</version>
+            <exclusions>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-gcp-bigquery</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-gcp-spanner</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-sqlserver</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-database-oracle</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-database-db2</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-database-derby</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-database-hsqldb</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-database-informix</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-database-saphana</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-database-snowflake</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-database-redshift</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-database-sybasease</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-mysql</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-firebird</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-singlestore</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-database-cassandra</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-database-ignite</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-database-tidb</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-database-yugabytedb</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-database-clickhouse</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-database-oceanbase</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-database-databricks</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-database-db2zos</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-database-duckdb</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-database-timeplus</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-database-cubrid</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-database-questdb</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-database-iris</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-locations-s3</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-database-nc-mongodb</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-database-nc-couchbase</artifactId></exclusion>
+                <exclusion><groupId>org.flywaydb</groupId><artifactId>flyway-database-nc-sqlite</artifactId></exclusion>
+                <exclusion><groupId>com.ing.data</groupId><artifactId>cassandra-jdbc-wrapper</artifactId></exclusion>
+                <exclusion><groupId>com.github.jnr</groupId><artifactId>jffi</artifactId></exclusion>
+                <exclusion><groupId>com.h2database</groupId><artifactId>h2</artifactId></exclusion>
+                <exclusion><groupId>org.hsqldb</groupId><artifactId>hsqldb</artifactId></exclusion>
+                <exclusion><groupId>com.microsoft.sqlserver</groupId><artifactId>mssql-jdbc</artifactId></exclusion>
+                <exclusion><groupId>com.azure</groupId><artifactId>azure-identity</artifactId></exclusion>
+                <exclusion><groupId>com.microsoft.azure</groupId><artifactId>msal4j</artifactId></exclusion>
+                <exclusion><groupId>com.google.cloud</groupId><artifactId>google-cloud-spanner-jdbc</artifactId></exclusion>
+                <exclusion><groupId>net.sourceforge.jtds</groupId><artifactId>jtds</artifactId></exclusion>
+                <exclusion><groupId>com.singlestore</groupId><artifactId>singlestore-jdbc-client</artifactId></exclusion>
+                <exclusion><groupId>com.databricks</groupId><artifactId>databricks-jdbc</artifactId></exclusion>
+                <exclusion><groupId>net.java.dev.jna</groupId><artifactId>jna</artifactId></exclusion>
+                <exclusion><groupId>net.java.dev.jna</groupId><artifactId>jna-platform</artifactId></exclusion>
+                <exclusion><groupId>org.firebirdsql.jdbc</groupId><artifactId>jaybird-jdk18</artifactId></exclusion>
+                <exclusion><groupId>org.mariadb.jdbc</groupId><artifactId>mariadb-java-client</artifactId></exclusion>
+                <exclusion><groupId>com.oracle.database.jdbc</groupId><artifactId>ojdbc11</artifactId></exclusion>
+                <exclusion><groupId>net.snowflake</groupId><artifactId>snowflake-jdbc</artifactId></exclusion>
+                <exclusion><groupId>org.xerial</groupId><artifactId>sqlite-jdbc</artifactId></exclusion>
+                <exclusion><groupId>org.mongodb</groupId><artifactId>mongodb-driver-sync</artifactId></exclusion>
+                <exclusion><groupId>com.couchbase.client</groupId><artifactId>java-client</artifactId></exclusion>
+                <exclusion><groupId>software.amazon.awssdk</groupId><artifactId>s3</artifactId></exclusion>
+                <exclusion><groupId>com.google.cloud</groupId><artifactId>google-cloud-storage</artifactId></exclusion>
+                <exclusion><groupId>com.amazonaws.secretsmanager</groupId><artifactId>aws-secretsmanager-jdbc</artifactId></exclusion>
+            </exclusions>
+        </dependency>
+    </dependencies>
+</project>
