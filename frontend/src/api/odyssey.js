@@ -85,16 +85,13 @@ export const deleteJobPosting = (id) => apiDelete(`/api/v1/job-postings/${id}`)
 export const applyJobPosting = (id, status) => apiPost(`/api/v1/job-postings/${id}/application`, { status })
 export const unapplyJobPosting = (id) => apiDelete(`/api/v1/job-postings/${id}/application`)
 
-// 알림 (벨 목록·설정) · 모바일 푸시 기기
+// 알림 (벨 목록·설정)
 export const fetchNotifications = (page = 0) => apiGet(`/api/v1/notifications?page=${page}`)
 export const markNotificationRead = (id) => apiPatch(`/api/v1/notifications/${id}/read`)
 export const markAllNotificationsRead = () => apiPatch('/api/v1/notifications/read-all')
 export const sendTestNotification = () => apiPost('/api/v1/notifications/test')
 export const fetchNotificationSettings = () => apiGet('/api/v1/notification-settings')
 export const saveNotificationSettings = (settings) => apiPut('/api/v1/notification-settings', settings)
-export const registerPushDevice = (device) => apiPost('/api/v1/push-devices', device)
-export const unregisterPushDevice = (token) => apiDelete(`/api/v1/push-devices?token=${encodeURIComponent(token)}`)
-export const fetchPushConfig = () => apiGet('/api/v1/push/config')
 
 // 업계 기사 스크랩·토론
 export const fetchArticles = () => apiGet('/api/v1/articles')

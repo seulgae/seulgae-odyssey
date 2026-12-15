@@ -8,7 +8,7 @@ import com.seulgae.odyssey.notification.dto.NotificationViewDTO;
 import com.seulgae.odyssey.notification.entity.NotificationType;
 
 /**
- * 알림 본체: 생성(+ 푸시 요청 Outbox), 벨 목록, 읽음, 설정.
+ * 알림 본체: 생성, 벨 목록, 읽음, 설정.
  *
  * @author seulgae
  * @version 1.0, 모바일 푸시 알림
@@ -21,7 +21,6 @@ public interface NotificationService {
 
     /**
      * 알림을 만든다. 같은 회원·같은 dedupKey 가 이미 있으면 아무것도 하지 않는다.
-     * 회원이 모바일 푸시를 켜 두었으면 같은 트랜잭션에서 푸시 요청 Outbox 이벤트도 저장한다.
      *
      * @param memberId (Long) 받을 회원 ID
      * @param type (NotificationType) 종류

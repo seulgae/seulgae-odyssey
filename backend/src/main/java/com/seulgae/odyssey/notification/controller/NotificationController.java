@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
  * 알림 API (벨 목록·읽음·테스트 알림·설정). 모두 로그인이 필요하다.
  *
  * @author seulgae
- * @version 1.0, 모바일 푸시 알림
+ * @version 1.1, 모바일 푸시 제거
  * @see com.seulgae.odyssey.notification.service.NotificationService
  */
 @RestController
@@ -71,7 +71,7 @@ public class NotificationController {
     }
 
     /**
-     * 테스트 알림 (실제 알림과 같은 경로로 푸시된다).
+     * 테스트 알림 (벨 목록에 하나 만든다).
      *
      * @param me (LoginMember) 로그인 회원
      * @return 만든 알림

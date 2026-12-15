@@ -19,7 +19,7 @@
 | 회사 지원 현황 | `/jobs` | 관심부터 지원 완료, 서류 합격, 면접, 최종 결과까지 단계별 관리 |
 | 뽀모도로 | `/pomodoro` | 집중·휴식 시간과 반복 횟수 설정, 회차별 자동 휴식, 가로 집중 화면, 일시정지·재개 |
 
-로그인 전에는 둘러보기 화면을 사용할 수 있습니다. 개인 기록을 저장하거나 공고를 등록하려면 아이디 또는 카카오로 로그인합니다. AI(ChatGPT·Gemini·Claude 등)를 활용한 가져오기는 화면에서 제공하는 프롬프트와 응답 붙여넣기로 진행합니다.
+로그인 전에는 둘러보기 화면을 사용할 수 있습니다. 개인 기록을 저장하거나 공고를 등록하려면 아이디로 로그인합니다. AI(ChatGPT·Gemini·Claude 등)를 활용한 가져오기는 화면에서 제공하는 프롬프트와 응답 붙여넣기로 진행합니다.
 
 ## 기술 구성
 
@@ -49,7 +49,7 @@ Set-Location backend
 .\gradlew.bat bootRun
 ```
 
-별도 개발 DB를 쓰는 환경에서는 [환경 변수 예시](backend/.env.example)를 참고해 실행 환경에 DB 변수를 설정하고, Spring 프로필을 `local`로 지정합니다. App 계정은 서비스 데이터를 읽고 쓰고, Migrator 계정은 Flyway에 사용합니다. 카카오 로그인을 확인하려면 예시 파일의 카카오 설정을 추가합니다. IntelliJ에서는 [개발 환경 실행 스크립트](deploy/dev-env-idea.bat)를 참고할 수 있습니다.
+별도 개발 DB를 쓰는 환경에서는 [환경 변수 예시](backend/.env.example)를 참고해 실행 환경에 DB 변수를 설정하고, Spring 프로필을 `local`로 지정합니다. App 계정은 서비스 데이터를 읽고 쓰고, Migrator 계정은 Flyway에 사용합니다. IntelliJ에서는 [개발 환경 실행 스크립트](deploy/dev-env-idea.bat)를 참고할 수 있습니다.
 
 Windows에서 IntelliJ가 `Command line is too long`을 표시하면 **Run → Edit Configurations → OdysseyApplication → Modify options → Shorten command line**에서 **`@argFiles (Java 9+)`**를 선택하고 다시 실행합니다. [IntelliJ 실행 설정 문서](https://www.jetbrains.com/help/idea/run-debug-configuration-spring-boot.html)
 

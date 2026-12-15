@@ -47,13 +47,10 @@ export default function NotificationBell() {
     load()
     const timer = setInterval(load, POLL_MS)
     const onFocus = () => load()
-    const onPush = (event) => event.data?.type === 'odsy-push' && load()
     window.addEventListener('focus', onFocus)
-    navigator.serviceWorker?.addEventListener('message', onPush)
     return () => {
       clearInterval(timer)
       window.removeEventListener('focus', onFocus)
-      navigator.serviceWorker?.removeEventListener('message', onPush)
     }
   }, [isMember, load])
 

@@ -16,23 +16,16 @@ import com.seulgae.odyssey.notification.entity.NotificationType;
 import com.seulgae.odyssey.notification.repository.NotificationRepository;
 import com.seulgae.odyssey.notification.repository.NotificationSettingRepository;
 import com.seulgae.odyssey.notification.service.NotificationService;
-import com.seulgae.odyssey.push.dto.PushRequestedEventDTO;
-import com.seulgae.odyssey.push.entity.OutboxEvent;
-import com.seulgae.odyssey.push.repository.OutboxEventRepository;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
- * 알림 서비스 구현.
- * 알림 저장과 푸시 요청 Outbox 저장을 한 트랜잭션에서 처리한다(Transactional Outbox).
- * Kafka·FCM 은 여기서 직접 부르지 않으므로, 그쪽이 장애여도 알림 저장·조회는 영향을 받지 않는다.
+ * 알림 서비스 구현 (웹 벨 알림).
  *
  * @author seulgae
- * @version 1.0, 모바일 푸시 알림
+ * @version 1.1, 모바일 푸시 제거 (벨 알림만)
  * @see com.seulgae.odyssey.notification.service.NotificationService
  */
 @Service
@@ -40,23 +33,14 @@ import tools.jackson.databind.json.JsonMapper;
 public class NotificationServiceImpl implements NotificationService {
 
     private static final ZoneId KOREA = ZoneId.of("Asia/Seoul");
-    private static final String AGGREGATE = "NOTIFICATION";
 
     private final NotificationRepository notificationRepository;
     private final NotificationSettingRepository settingRepository;
-    private final OutboxEventRepository outboxRepository;
-    private final JsonMapper json = JsonMapper.builder().build();
-    private final boolean outboxEnabled;
 
     public NotificationServiceImpl(NotificationRepository notificationRepository,
-                                   NotificationSettingRepository settingRepository,
-                                   OutboxEventRepository outboxRepository,
-                                   @Value("${odyssey.push.outbox.enabled:${odyssey.push.kafka.enabled:false}}")
-                                   boolean outboxEnabled) {
+                                   NotificationSettingRepository settingRepository) {
         this.notificationRepository = notificationRepository;
         this.settingRepository = settingRepository;
-        this.outboxRepository = outboxRepository;
-        this.outboxEnabled = outboxEnabled;
     }
 
     @Override
@@ -71,14 +55,6 @@ public class NotificationServiceImpl implements NotificationService {
         }
         Notification saved = notificationRepository.save(new Notification(memberId, type, dedupKey, title, body,
                 linkPath));
-        // Kafka 가 꺼져 있으면 쌓지 않는다 (나중에 켰을 때 오래된 푸시가 한꺼번에 가지 않도록)
-        if (outboxEnabled && setting(memberId).isPushEnabled()) {
-            OffsetDateTime now = OffsetDateTime.now(KOREA);
-            PushRequestedEventDTO event = new PushRequestedEventDTO(UUID.randomUUID(), PushRequestedEventDTO.VERSION,
-                    PushRequestedEventDTO.EVENT_TYPE, saved.getId(), memberId, type.name(), now);
-            outboxRepository.save(new OutboxEvent(event.eventId(), AGGREGATE, saved.getId(),
-                    PushRequestedEventDTO.EVENT_TYPE, String.valueOf(memberId), json.writeValueAsString(event), now));
-        }
         return Optional.of(NotificationViewDTO.from(saved));
     }
 
@@ -109,7 +85,7 @@ public class NotificationServiceImpl implements NotificationService {
     @Transactional
     public NotificationViewDTO sendTest(Long memberId) {
         return create(memberId, NotificationType.TEST, "TEST:" + UUID.randomUUID(), "테스트 알림",
-                "슬개 오디세이 알림이 이 기기에 잘 도착했어요.", "/").orElseThrow();
+                "슬개 오디세이 알림이 잘 도착했어요.", "/").orElseThrow();
     }
 
     @Override
@@ -122,7 +98,7 @@ public class NotificationServiceImpl implements NotificationService {
     public NotificationSettingDTO updateSetting(Long memberId, NotificationSettingDTO r) {
         NotificationSetting setting = settingRepository.findById(memberId)
                 .orElseGet(() -> settingRepository.save(new NotificationSetting(memberId)));
-        setting.change(r.pushEnabled(), r.dailySummaryEnabled(), LocalTime.parse(r.dailySummaryTime()));
+        setting.change(r.dailySummaryEnabled(), LocalTime.parse(r.dailySummaryTime()));
         return NotificationSettingDTO.from(setting);
     }
 

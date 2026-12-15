@@ -28,8 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
  * @see BookFlowDbTest
  */
 @Tag("db")
-// 다른 DB 테스트는 Outbox 저장까지 확인하므로 켠다 (실제 Kafka 연결은 하지 않음)
-@SpringBootTest(properties = "odyssey.push.outbox.enabled=true")
+@SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
 @Transactional
@@ -88,7 +87,7 @@ abstract class DbTestBase {
                 .exchange();
         assertThat(result).hasStatus(201);
         long memberId = json(result).get("memberId").asLong();
-        return new LoginMember(memberId, loginId, "테스터", null, LoginMember.LoginType.PASSWORD);
+        return new LoginMember(memberId, loginId, "테스터", null);
     }
 
     protected long createBook(LoginMember as, String title, String category, boolean subscribe) {

@@ -16,25 +16,6 @@ spring:
       # 로그인 세션을 DB 에 저장한다. (배포·재시작 후에도 로그인 유지) 테이블은 Flyway V5 가 만든다.
       table-name: tb_odsy_session
       initialize-schema: never
-  task:
-    scheduling:
-      # 아침 요약과 Outbox 발행이 서로 막지 않게
-      pool:
-        size: 2
-  kafka:
-    # 주소·보안 설정은 운영 프로파일에서 넣는다. (Kafka 가 꺼져 있으면 연결하지 않는다)
-    producer:
-      acks: all
-      properties:
-        enable.idempotence: true
-        delivery.timeout.ms: 10000
-        # 브로커가 없을 때 send() 가 오래 멈추지 않게 (기본 60초)
-        max.block.ms: 5000
-        request.timeout.ms: 5000
-    consumer:
-      auto-offset-reset: earliest
-    listener:
-      ack-mode: record
   flyway:
     # 테이블은 Flyway 마이그레이션(db/migration)으로만 만든다.
     schemas: odyssey
@@ -50,32 +31,11 @@ server:
         http-only: true
         same-site: lax
 
-# 카카오 로그인 (값이 없으면 카카오 버튼을 숨긴다)
-# KAKAO_CLIENT_SECRET 은 카카오 콘솔에서 Client Secret 을 "사용함" 으로 둔 경우에만 넣는다.
 odyssey:
-  # 모바일 푸시 (Outbox → Kafka → FCM). 기본은 꺼 둔다. 운영(prod)에서 켠다.
-  push:
-    kafka:
-      enabled: ${ODYSSEY_PUSH_KAFKA_ENABLED:false}
-    fcm:
-      # Firebase 서비스 계정 JSON 파일 경로 (없으면 FCM 발송을 끈다). 파일 내용은 커밋하지 않는다.
-      credentials-file: ${FCM_CREDENTIALS_FILE:}
-    # 기기 등록용 Firebase 웹 설정 (공개값). 서버마다 다른 Firebase 프로젝트를 쓰도록 환경변수로 넣는다.
-    web:
-      api-key: ${FIREBASE_WEB_API_KEY:}
-      project-id: ${FIREBASE_WEB_PROJECT_ID:}
-      messaging-sender-id: ${FIREBASE_WEB_MESSAGING_SENDER_ID:}
-      app-id: ${FIREBASE_WEB_APP_ID:}
-      vapid-key: ${FIREBASE_WEB_VAPID_KEY:}
   notification:
     scheduler:
       # 아침 요약을 10분마다 확인 (서버마다 켜고 끈다)
       enabled: ${ODYSSEY_NOTIFICATION_SCHEDULER_ENABLED:false}
-  auth:
-    kakao:
-      client-id: ${KAKAO_CLIENT_ID:}
-      client-secret: ${KAKAO_CLIENT_SECRET:}
-      redirect-uri: ${KAKAO_REDIRECT_URI:}
 
 mybatis:
   configuration:

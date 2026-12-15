@@ -28,13 +28,13 @@
 |---|---|
 | `/opt/seulgae-lab/apps/seulgae-odyssey` | 공용 앱 목록에서 운영 폴더를 가리키는 링크 |
 | `/var/lib/seulgae-odyssey/` | `root:github-runner 0750` |
-| `/var/lib/seulgae-odyssey/.env` | 포트·자원 한도·카카오/Firebase 공개 설정, `*_IMAGE=odyssey-*:local` (`0640`) |
+| `/var/lib/seulgae-odyssey/.env` | 포트·자원 한도·아침 요약 스위치, `*_IMAGE=odyssey-*:local` (`0640`) |
 | `/var/lib/seulgae-odyssey/control/compose.yaml` | 관리자가 수동으로 다룰 때 쓰는 Compose 사본. 배포는 저장소의 `deploy/prd/compose.yaml`을 `--project-directory control`로 쓴다 |
-| `/var/lib/seulgae-odyssey/secrets/` | App·Migrator 비밀번호, 카카오·Kafka·Firebase 시크릿. 폴더는 `root:github-runner 0750`, 파일은 `root:10001 0440`이라 runner는 내용을 읽지 못한다 |
+| `/var/lib/seulgae-odyssey/secrets/` | App·Migrator 비밀번호. 폴더는 `root:github-runner 0750`, 파일은 `root:10001 0440`이라 runner는 내용을 읽지 못한다 |
 
 - 백엔드와 마이그레이션 컨테이너는 `lab-infra`를 통해 `postgresql:5432/odyssey`에 연결한다.
 - 프런트(nginx)는 `/api/`를 백엔드 `8080`으로 넘기고, 호스트에는 `127.0.0.1:18084`로만 연다.
-- 연구소는 `127.0.0.1:18080`을 쓰고, Tailscale Funnel HTTPS `443`으로 공개돼 있다.
+- 공개: Tailscale Funnel HTTPS `8443` → `127.0.0.1:18084` (`https://seulgae-lab.tail2fcf41.ts.net:8443`). 연구소는 `443` → `18080`이다.
 
 DB 계정은 다음과 같다.
 
@@ -51,8 +51,7 @@ DB 계정은 다음과 같다.
 1. `/var/lib/seulgae-odyssey/{control,secrets}`를 만든다.
 2. `secrets/`에 비밀번호를 생성해 넣는다.
    - `odyssey_app.password`, `odyssey_migrator.password`
-   - 쓰지 않는 시크릿은 빈 파일로 둔다: `kakao-client-secret`, `kafka-odyssey.password`, `kafka-ca.crt`, `firebase-service-account.json`
-   - 모두 `root:10001 0440`으로 맞춘다.
+   - 둘 다 `root:10001 0440`으로 맞춘다.
 3. 관리자 셸에서 비밀번호를 환경변수로 넘겨 `create-test-db.sql`을 실행한다. 역할과 DB가 만들어진다.
 4. `production.env.example`을 `.env`로 복사한다. `*_IMAGE=odyssey-{backend,frontend,migration}:local` 세 줄을 더한다.
 5. 노트북에서 runner 등록 토큰을 서버 `/tmp/odyssey-runner.token`에 넣는다. 토큰을 채팅이나 화면에 띄우지 않는다.
@@ -84,3 +83,4 @@ sudo bash deploy/prd/audit-db.sh
 
 - 2026-12: 새 서버로 옮기면서, 예전의 Tailscale OIDC + SSH 배포 계정 + GHCR 릴리스 방식을 연구소와 같은 self-hosted runner 방식으로 바꿨다. `deploy.yml`, `apply-release.sh`, `bootstrap-prod-host.sh`, `ssh-deploy-gateway.sh`를 지웠고, 서버의 `odyssey-deploy` 계정·sudoers·`state/`는 `setup-runner-host.sh`가 정리한다.
 - GHCR의 예전 이미지와 `odyssey-<SHA>` 릴리스는 더 쓰지 않는다.
+- 2026-12: 카카오 로그인과 모바일 푸시(Outbox → Kafka → FCM)를 없앴다(V25). 알림은 웹 벨과 아침 요약만 남았다. 로그인은 아이디·비밀번호뿐이다.
