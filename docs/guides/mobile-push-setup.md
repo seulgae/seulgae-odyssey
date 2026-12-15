@@ -78,7 +78,7 @@ FIREBASE_WEB_MESSAGING_SENDER_ID=...
 FIREBASE_WEB_APP_ID=...
 FIREBASE_WEB_VAPID_KEY=...      # 1-3 공개키
 ```
-저장소의 `deploy/prd/compose.yaml` 이 바뀌었으므로, 서버의 `control/compose.yaml` 을 새 버전으로 설치한 뒤(기존 `bootstrap-prod-host.sh` 절차) 다음 배포 또는 백엔드 재생성으로 반영합니다.
+배포는 저장소의 `deploy/prd/compose.yaml` 을 그대로 쓰므로, 다음 `main` 배포 때 반영됩니다. 수동으로 다룰 때 쓰는 서버의 `control/compose.yaml` 도 같은 내용으로 바꿔 둡니다.
 **3번의 secret 파일이 없으면 compose 가 시작되지 않으니, 반드시 먼저 (빈 파일이라도) 만들어 두세요.**
 
 확인: 로그인 후 `GET /api/v1/push/config` → `{"fcmAvailable":true,"kafkaEnabled":true,"web":{...}}`

@@ -28,7 +28,7 @@
 | 프런트엔드 | React 19, Vite, Material UI, React Router |
 | 백엔드 | Java 17, Spring Boot 4, Gradle Wrapper, Spring Security |
 | 데이터 | PostgreSQL 18.7, Flyway, JDBC 세션 |
-| 배포 | GitHub Actions, GHCR, Docker Compose, Nginx, Tailscale Funnel |
+| 배포 | GitHub Actions(self-hosted runner), Docker Compose, Nginx, Tailscale Funnel |
 
 `frontend/src/pages`는 화면을, `frontend/src/features`는 기능별 UI를, `frontend/src/api`는 API 호출을 담당합니다. 백엔드 도메인은 `backend/src/main/java/com/seulgae/odyssey`에 있고, 스키마 변경은 [Flyway 마이그레이션](backend/src/main/resources/db/migration)에 기록합니다.
 
@@ -83,9 +83,9 @@ DB 통합 테스트는 준비된 **테스트 DB**에서 `.\gradlew.bat dbTest`�
 
 ## 운영 배포
 
-`main` 푸시 CI가 통과하면 검증된 프런트엔드·백엔드·Flyway 이미지를 GHCR에 게시합니다. GitHub Release의 `images.json`은 커밋, CI 실행 ID, 이미지 digest를 연결합니다.
+`main` 푸시(또는 `main`에서 수동 실행) CI의 검사가 모두 통과하면, 운영 서버 `seulgae-lab`에 설치한 self-hosted runner가 배포합니다. runner는 서버에서 이미지 세 개를 빌드하고, Flyway 마이그레이션을 실행한 뒤 백엔드와 프런트 컨테이너를 교체합니다. 마지막으로 `127.0.0.1:18084`의 API 헬스와 SPA 경로를 확인합니다. 슬개 기술 연구소와 같은 방식입니다.
 
-현재 자동 배포는 `DEPLOY_ENABLED=true`로 활성화돼 있습니다. [배포 워크플로](.github/workflows/deploy.yml)가 Tailscale을 통해 운영 서버에 접속하면, 서버는 릴리스를 검증하고 Flyway를 실행한 뒤 오디세이 컨테이너를 교체합니다. 외부 공개는 오디세이 전용 HTTPS `8443`을 사용합니다.
+롤백할 때는 Actions → CI → Run workflow에서 `main`을 고르고, `ref`에 되돌릴 커밋 SHA를 넣습니다. DB 마이그레이션은 되돌아가지 않습니다.
 
 - [운영 구성·초기 설치·복구 절차](docs/production-rebuild.md)
 - [운영 Compose](deploy/prd/compose.yaml) · [운영 실시간 로그 스크립트](deploy/prd/follow-logs.sh)

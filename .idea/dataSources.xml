@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="DataSourceManagerImpl" format="xml" multifile-model="true">
-    <data-source source="LOCAL" name="odyssey_dev" uuid="28c255ac-592d-4a03-a678-d5aedcda3dd3">
+    <data-source source="LOCAL" name="odyssey@192.168.250.10" uuid="3196c827-dbf2-4ab7-9548-8582d53fa239">
       <driver-ref>postgresql</driver-ref>
       <synchronize>true</synchronize>
+      <configured-by-url>true</configured-by-url>
       <jdbc-driver>org.postgresql.Driver</jdbc-driver>
-      <jdbc-url>jdbc:postgresql://127.0.0.1:25432/odyssey_dev</jdbc-url>
+      <jdbc-url>jdbc:postgresql://192.168.250.10:5432/odyssey</jdbc-url>
       <jdbc-additional-properties>
         <property name="com.intellij.clouds.kubernetes.db.host.port" />
         <property name="com.intellij.clouds.kubernetes.db.enabled" value="false" />
@@ -13,11 +14,12 @@
       </jdbc-additional-properties>
       <working-dir>$ProjectFileDir$</working-dir>
     </data-source>
-    <data-source source="LOCAL" name="odyssey_prod" uuid="04eb8730-ba85-4dc5-b5f3-186d351fa532">
+    <data-source source="LOCAL" name="odyssey@127.0.0.1" uuid="92fb752f-35b3-4c75-a875-035c581bea7b">
       <driver-ref>postgresql</driver-ref>
       <synchronize>true</synchronize>
+      <configured-by-url>true</configured-by-url>
       <jdbc-driver>org.postgresql.Driver</jdbc-driver>
-      <jdbc-url>jdbc:postgresql://127.0.0.1:25432/odyssey_prod</jdbc-url>
+      <jdbc-url>jdbc:postgresql://127.0.0.1:25432/odyssey</jdbc-url>
       <jdbc-additional-properties>
         <property name="com.intellij.clouds.kubernetes.db.host.port" />
         <property name="com.intellij.clouds.kubernetes.db.enabled" value="false" />
