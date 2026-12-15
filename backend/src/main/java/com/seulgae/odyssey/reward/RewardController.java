@@ -38,7 +38,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/rewards")
 public class RewardController {
-    private static final int MONTHLY_LIMIT = 250_000;
+    /** 월 사용 한도(원). sync 패키지도 같은 값을 쓴다. */
+    public static final int MONTHLY_LIMIT = 250_000;
     private static final int DEFAULT_COMPLETIONS_PER_REWARD = 3;
     private static final int MAX_COMPLETIONS_PER_REWARD = 100;
     private static final int DEFAULT_REWARD_AMOUNT = 5_000;

@@ -2,7 +2,9 @@ package com.seulgae.odyssey;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
 
@@ -11,11 +13,13 @@ import org.junit.jupiter.api.Test;
 /**
  * 앱 내보내기·불러오기용 snapshot API가 내 데이터만 돌려주는지 검증한다.
  * @author seulgae
- * @version 1.0, snapshot 조회 테스트
+ * @version 1.1, apply API 테스트 추가
  * @see com.seulgae.odyssey.sync.SyncController
  */
 class SyncFlowDbTest extends DbTestBase {
     private static final String SNAPSHOT = "/api/v1/sync/snapshot";
+    private static final String APPLY = "/api/v1/sync/apply";
+    private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
     /** 내 할 일·보상 설정·사용 기록만 담기고, 로그인하지 않으면 401이다. */
     @Test
@@ -34,6 +38,9 @@ class SyncFlowDbTest extends DbTestBase {
         entityManager.flush();
         assertThat(send("POST", "/api/v1/rewards/spend", a, "{\"amount\":3000}")).hasStatus(204);
         assertThat(send("POST", "/api/v1/todos", b, "{\"title\":\"남의 할 일\"}")).hasStatus(201);
+        // B 의 보상 설정·사용 기록은 A 의 snapshot 에 섞이지 않아야 한다
+        assertThat(send("PUT", "/api/v1/rewards/settings", b, "{\"completionsPerReward\":2,\"rewardAmount\":9000}")).hasStatus(204);
+        insertSpend(b, 1000, today, "PREVIOUS", "B 의 메모");
         entityManager.flush();
 
         var result = get(SNAPSHOT, a);
@@ -78,5 +85,219 @@ class SyncFlowDbTest extends DbTestBase {
         assertThat(spends.get(0).get("memo").isNull()).isTrue();
 
         assertThat(mvc.get().uri(SNAPSHOT).exchange()).hasStatus(401);
+    }
+
+    /** 새 할 일은 만들고 기존 할 일은 고치고 삭제 목록은 지우며, 요청에 없는 할 일은 그대로 둔다. */
+    @Test
+    void applyCreatesUpdatesAndDeletes() {
+        var a = signup("sync_apply_a");
+        long keep = createTodo(a, "그대로");
+        long edit = createTodo(a, "고칠 것");
+        long remove = createTodo(a, "지울 것");
+        entityManager.flush();
+
+        String body = "{\"todos\":[" + todo("n1", null, "새 할 일", "\"createdAt\":\"2026-01-02T03:04:05+09:00\"") + ","
+            + todo("u1", edit, "수정됨", "\"memo\":\"고친 메모\",\"priority\":\"HIGH\",\"completed\":true,"
+            + "\"completedAt\":\"2026-02-03T10:00:00+09:00\"") + "],\"deletedTodoIds\":[" + remove + "]}";
+        var result = send("POST", APPLY, a, body);
+        assertThat(result).hasStatusOk();
+        var response = json(result);
+        long created = response.get("todoIds").get("n1").asLong();
+        assertThat(response.get("todoIds").get("u1").asLong()).isEqualTo(edit);
+        assertThat(response.get("missingTodos").size()).isZero();
+        assertThat(response.get("missingSpends").size()).isZero();
+        assertThat(response.get("serverTime").isNull()).isFalse();
+
+        assertThat(count("SELECT count(*) FROM tb_odsy_todo WHERE member_id = ?", a.memberId())).isEqualTo(3);
+        assertThat(count("SELECT count(*) FROM tb_odsy_todo WHERE todo_id = ?", remove)).isZero();
+        assertThat(jdbc.queryForObject("SELECT title FROM tb_odsy_todo WHERE todo_id = ?", String.class, keep)).isEqualTo("그대로");
+        assertThat(jdbc.queryForObject("SELECT title FROM tb_odsy_todo WHERE todo_id = ?", String.class, edit)).isEqualTo("수정됨");
+        assertThat(jdbc.queryForObject("SELECT memo FROM tb_odsy_todo WHERE todo_id = ?", String.class, edit)).isEqualTo("고친 메모");
+        assertThat(jdbc.queryForObject("SELECT priority FROM tb_odsy_todo WHERE todo_id = ?", String.class, edit)).isEqualTo("HIGH");
+        assertThat(jdbc.queryForObject("SELECT completed FROM tb_odsy_todo WHERE todo_id = ?", Boolean.class, edit)).isTrue();
+        OffsetDateTime createdAt = jdbc.queryForObject("SELECT created_at FROM tb_odsy_todo WHERE todo_id = ?",
+            OffsetDateTime.class, created);
+        assertThat(createdAt.toInstant()).isEqualTo(Instant.parse("2026-01-01T18:04:05Z"));
+    }
+
+    /** 서버에서 이미 지워진 행은 다시 만들지 않고 missing 에 clientKey 로 알린다. */
+    @Test
+    void applyReportsMissingInsteadOfRecreating() {
+        var a = signup("sync_missing");
+        long todoId = createTodo(a, "곧 지워질 것");
+        long spendId = insertSpend(a, 1000, LocalDate.now(SEOUL), "SPEND", null);
+        entityManager.flush();
+        jdbc.update("DELETE FROM tb_odsy_todo WHERE todo_id = ?", todoId);
+        jdbc.update("DELETE FROM tb_odsy_reward_spend WHERE spend_id = ?", spendId);
+
+        String body = "{\"todos\":[" + todo("t1", todoId, "수정 시도", "") + "],\"spends\":["
+            + spend("s1", spendId, 2000, LocalDate.now(SEOUL), "SPEND", null) + "]}";
+        var result = send("POST", APPLY, a, body);
+        assertThat(result).hasStatusOk();
+        var response = json(result);
+        assertThat(response.get("missingTodos").size()).isEqualTo(1);
+        assertThat(response.get("missingTodos").get(0).asString()).isEqualTo("t1");
+        assertThat(response.get("missingSpends").size()).isEqualTo(1);
+        assertThat(response.get("missingSpends").get(0).asString()).isEqualTo("s1");
+        assertThat(response.get("todoIds").size()).isZero();
+        assertThat(response.get("spendIds").size()).isZero();
+        assertThat(count("SELECT count(*) FROM tb_odsy_todo WHERE member_id = ?", a.memberId())).isZero();
+        assertThat(count("SELECT count(*) FROM tb_odsy_reward_spend WHERE member_id = ?", a.memberId())).isZero();
+    }
+
+    /** 같은 달 사용 합계가 한도를 넘으면 400 이고, 같은 요청의 할 일 반영도 취소된다. */
+    @Test
+    void applyRejectsOverMonthlyLimitAndChangesNothing() {
+        var a = signup("sync_limit");
+        LocalDate today = LocalDate.now(SEOUL);
+        String body = "{\"todos\":[" + todo("n1", null, "롤백될 할 일", "") + "],\"spends\":["
+            + spend("s1", null, 200000, today, "SPEND", null) + "," + spend("s2", null, 60000, today, "PREVIOUS", null) + "]}";
+        var result = send("POST", APPLY, a, body);
+        assertThat(result).hasStatus(400);
+        assertThat(json(result).get("detail").asString()).contains(YearMonth.from(today).toString()).contains("250,000원");
+        assertThat(count("SELECT count(*) FROM tb_odsy_todo WHERE member_id = ?", a.memberId())).isZero();
+        assertThat(count("SELECT count(*) FROM tb_odsy_reward_spend WHERE member_id = ?", a.memberId())).isZero();
+    }
+
+    /** 남의 할 일·사용 기록은 고치지도 지우지도 못하고 missing 으로만 알린다. */
+    @Test
+    void applyNeverTouchesOtherMembers() {
+        var a = signup("sync_mine");
+        var b = signup("sync_other");
+        long bTodo = createTodo(b, "B 의 할 일");
+        long bSpend = insertSpend(b, 5000, LocalDate.now(SEOUL), "SPEND", "B 메모");
+        entityManager.flush();
+
+        String edit = "{\"todos\":[" + todo("t1", bTodo, "가로채기", "") + "],\"spends\":["
+            + spend("s1", bSpend, 9000, LocalDate.now(SEOUL), "SPEND", null) + "]}";
+        var editResult = send("POST", APPLY, a, edit);
+        assertThat(editResult).hasStatusOk();
+        assertThat(json(editResult).get("missingTodos").get(0).asString()).isEqualTo("t1");
+        assertThat(json(editResult).get("missingSpends").get(0).asString()).isEqualTo("s1");
+
+        var deleteResult = send("POST", APPLY, a, "{\"deletedTodoIds\":[" + bTodo + "],\"deletedSpendIds\":[" + bSpend + "]}");
+        assertThat(deleteResult).hasStatusOk();
+
+        assertThat(jdbc.queryForObject("SELECT title FROM tb_odsy_todo WHERE todo_id = ?", String.class, bTodo)).isEqualTo("B 의 할 일");
+        assertThat(jdbc.queryForObject("SELECT amount FROM tb_odsy_reward_spend WHERE spend_id = ?", Integer.class, bSpend)).isEqualTo(5000);
+        assertThat(jdbc.queryForObject("SELECT memo FROM tb_odsy_reward_spend WHERE spend_id = ?", String.class, bSpend)).isEqualTo("B 메모");
+        assertThat(count("SELECT count(*) FROM tb_odsy_todo WHERE member_id = ?", a.memberId())).isZero();
+    }
+
+    /** 같은 id 를 수정하면서 삭제하라는 요청은 400 이고 아무것도 바뀌지 않는다. */
+    @Test
+    void applyRejectsSameIdInUpsertAndDelete() {
+        var a = signup("sync_same_id");
+        long todoId = createTodo(a, "원래 제목");
+        long spendId = insertSpend(a, 1000, LocalDate.now(SEOUL), "SPEND", null);
+        entityManager.flush();
+
+        var todoResult = send("POST", APPLY, a, "{\"todos\":[" + todo("t1", todoId, "바뀐 제목", "")
+            + "],\"deletedTodoIds\":[" + todoId + "]}");
+        assertThat(todoResult).hasStatus(400);
+        var spendResult = send("POST", APPLY, a, "{\"spends\":[" + spend("s1", spendId, 2000, LocalDate.now(SEOUL), "SPEND", null)
+            + "],\"deletedSpendIds\":[" + spendId + "]}");
+        assertThat(spendResult).hasStatus(400);
+
+        assertThat(jdbc.queryForObject("SELECT title FROM tb_odsy_todo WHERE todo_id = ?", String.class, todoId)).isEqualTo("원래 제목");
+        assertThat(count("SELECT count(*) FROM tb_odsy_reward_spend WHERE spend_id = ?", spendId)).isEqualTo(1);
+    }
+
+    /** 길이·보류 사유·날짜·종류·금액·clientKey 중복·보상 설정 범위 위반은 모두 400 이다. */
+    @Test
+    void applyRejectsInvalidValues() {
+        var a = signup("sync_invalid");
+        LocalDate today = LocalDate.now(SEOUL);
+        assertThat(send("POST", APPLY, a, "{\"todos\":[" + todo("t1", null, "   ", "") + "]}")).hasStatus(400);
+        assertThat(send("POST", APPLY, a, "{\"todos\":[" + todo("t1", null, "가".repeat(201), "") + "]}")).hasStatus(400);
+        assertThat(send("POST", APPLY, a, "{\"todos\":[" + todo("t1", null, "보류", "\"held\":true") + "]}")).hasStatus(400);
+        assertThat(send("POST", APPLY, a, "{\"todos\":[" + todo("t1", null, "보류", "\"held\":true,\"holdReason\":\"  \"") + "]}")).hasStatus(400);
+        assertThat(send("POST", APPLY, a, "{\"todos\":[" + todo("t1", null, "하나", "") + "," + todo("t1", null, "둘", "") + "]}")).hasStatus(400);
+        assertThat(send("POST", APPLY, a, "{\"spends\":[" + spend("s1", null, 0, today, "SPEND", null) + "]}")).hasStatus(400);
+        assertThat(send("POST", APPLY, a, "{\"spends\":[" + spend("s1", null, 250001, today, "SPEND", null) + "]}")).hasStatus(400);
+        assertThat(send("POST", APPLY, a, "{\"spends\":[" + spend("s1", null, 1000, today, "OTHER", null) + "]}")).hasStatus(400);
+        assertThat(send("POST", APPLY, a, "{\"spends\":[" + spend("s1", null, 1000, today.plusDays(1), "SPEND", null) + "]}")).hasStatus(400);
+        assertThat(send("POST", APPLY, a, "{\"spends\":[" + spend("s1", null, 1000, today, "SPEND", "가".repeat(201)) + "]}")).hasStatus(400);
+        assertThat(send("POST", APPLY, a, "{\"rewardSettings\":[{\"month\":\"" + YearMonth.from(today)
+            + "\",\"completionsPerReward\":0,\"rewardAmount\":5000}]}")).hasStatus(400);
+        assertThat(send("POST", APPLY, a, "{\"rewardSettings\":[{\"month\":\"" + YearMonth.from(today)
+            + "\",\"completionsPerReward\":3,\"rewardAmount\":250001}]}")).hasStatus(400);
+        assertThat(send("POST", APPLY, a, "{\"rewardSettings\":[{\"month\":\"2026-13\",\"completionsPerReward\":3,\"rewardAmount\":5000}]}")).hasStatus(400);
+        assertThat(count("SELECT count(*) FROM tb_odsy_todo WHERE member_id = ?", a.memberId())).isZero();
+        assertThat(count("SELECT count(*) FROM tb_odsy_reward_spend WHERE member_id = ?", a.memberId())).isZero();
+        assertThat(mvc.post().uri(APPLY)
+            .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+            .contentType("application/json").content("{}").exchange()).hasStatus(401);
+    }
+
+    /** 보류·보상 설정·사용 기록 종류와 메모가 저장되어 snapshot 과 보상 계산에 그대로 반영된다. */
+    @Test
+    void applyKeepsKindAndMemo() {
+        var a = signup("sync_kind");
+        LocalDate today = LocalDate.now(SEOUL);
+        String month = YearMonth.from(today).toString();
+        String body = "{\"todos\":[" + todo("t1", null, "보류할 일", "\"held\":true,\"holdReason\":\" 기다리는 중 \","
+            + "\"heldAt\":\"2026-03-01T09:00:00+09:00\",\"completionNote\":\"노트\"") + "],"
+            + "\"rewardSettings\":[{\"month\":\"" + month + "\",\"completionsPerReward\":2,\"rewardAmount\":4000}],"
+            + "\"spends\":[" + spend("s1", null, 30000, today, "PREVIOUS", "예전에 쓴 돈") + ","
+            + spend("s2", null, 1500, today, "SPEND", null) + "]}";
+        var result = send("POST", APPLY, a, body);
+        assertThat(result).hasStatusOk();
+        long previousId = json(result).get("spendIds").get("s1").asLong();
+        assertThat(json(result).get("spendIds").get("s2").asLong()).isNotEqualTo(previousId);
+
+        // 같은 id 로 다시 보내면 새로 만들지 않고 고친다 (재시도 안전)
+        var again = send("POST", APPLY, a, "{\"spends\":[" + spend("s1", previousId, 31000, today, "PREVIOUS", "고친 메모") + "]}");
+        assertThat(again).hasStatusOk();
+        assertThat(json(again).get("spendIds").get("s1").asLong()).isEqualTo(previousId);
+
+        var snapshot = json(get(SNAPSHOT, a));
+        assertThat(snapshot.get("todos").size()).isEqualTo(1);
+        var todo = snapshot.get("todos").get(0);
+        assertThat(todo.get("held").asBoolean()).isTrue();
+        assertThat(todo.get("holdReason").asString()).isEqualTo("기다리는 중");
+        assertThat(todo.get("completionNote").asString()).isEqualTo("노트");
+        assertThat(snapshot.get("rewardSettings").size()).isEqualTo(1);
+        assertThat(snapshot.get("rewardSettings").get(0).get("month").asString()).isEqualTo(month);
+        assertThat(snapshot.get("rewardSettings").get(0).get("completionsPerReward").asInt()).isEqualTo(2);
+        assertThat(snapshot.get("rewardSettings").get(0).get("rewardAmount").asInt()).isEqualTo(4000);
+        assertThat(snapshot.get("spends").size()).isEqualTo(2);
+        var previous = snapshot.get("spends").get(0);
+        assertThat(previous.get("id").asLong()).isEqualTo(previousId);
+        assertThat(previous.get("kind").asString()).isEqualTo("PREVIOUS");
+        assertThat(previous.get("memo").asString()).isEqualTo("고친 메모");
+        assertThat(previous.get("amount").asInt()).isEqualTo(31000);
+
+        var rewards = json(get("/api/v1/rewards", a));
+        assertThat(rewards.get("previousSpend").asInt()).isEqualTo(31000);
+        assertThat(rewards.get("spent").asInt()).isEqualTo(1500);
+        assertThat(rewards.get("budgetRemaining").asInt()).isEqualTo(250000 - 31000 - 1500);
+    }
+
+    // 웹 API 로 할 일 하나를 만들고 id 를 돌려준다
+    private long createTodo(com.seulgae.odyssey.global.security.LoginMember as, String title) {
+        return json(send("POST", "/api/v1/todos", as, "{\"title\":\"" + title + "\"}")).get("id").asLong();
+    }
+
+    // 보상 설정·한도 검증을 거치지 않고 사용 기록 한 줄을 직접 넣는다
+    private long insertSpend(com.seulgae.odyssey.global.security.LoginMember as, int amount, LocalDate spentOn,
+                             String kind, String memo) {
+        return jdbc.queryForObject("""
+            INSERT INTO tb_odsy_reward_spend(member_id, spent_on, amount, kind, memo) VALUES (?, ?, ?, ?, ?)
+            RETURNING spend_id
+            """, Long.class, as.memberId(), spentOn, amount, kind, memo);
+    }
+
+    // apply 요청의 할 일 한 건. extra 는 ,로 이어 붙일 추가 필드 (비어 있을 수 있다)
+    private static String todo(String clientKey, Long serverId, String title, String extra) {
+        return "{\"clientKey\":\"" + clientKey + "\",\"serverId\":" + serverId + ",\"title\":\"" + title
+            + "\",\"priority\":\"MEDIUM\"" + (extra.isEmpty() ? "" : "," + extra) + "}";
+    }
+
+    // apply 요청의 사용 기록 한 건
+    private static String spend(String clientKey, Long serverId, int amount, LocalDate spentOn, String kind, String memo) {
+        return "{\"clientKey\":\"" + clientKey + "\",\"serverId\":" + serverId + ",\"amount\":" + amount
+            + ",\"spentOn\":\"" + spentOn + "\",\"kind\":\"" + kind + "\",\"memo\":"
+            + (memo == null ? "null" : "\"" + memo + "\"") + "}";
     }
 }
