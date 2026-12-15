@@ -19,7 +19,7 @@ import tools.jackson.databind.JsonNode;
  * 알림 본체·설정·아침 요약을 실제 DB로 확인한다.
  *
  * @author seulgae
- * @version 1.0, 모바일 푸시 알림
+ * @version 1.1, 모바일 푸시 제거
  * @see com.seulgae.odyssey.notification.service.NotificationService
  */
 class NotificationDbTest extends DbTestBase {
@@ -31,10 +31,6 @@ class NotificationDbTest extends DbTestBase {
     private DailySummaryService dailySummaryService;
 
     private static final LocalDate DAY = LocalDate.of(2026, 11, 30);
-
-    private long outboxFor(LoginMember me) {
-        return count("SELECT count(*) FROM tb_odsy_outbox_event WHERE message_key = ?", String.valueOf(me.memberId()));
-    }
 
     private long notificationsFor(LoginMember me, String type) {
         return count("SELECT count(*) FROM tb_odsy_notification WHERE member_id = ? AND type = ?", me.memberId(), type);
@@ -50,23 +46,6 @@ class NotificationDbTest extends DbTestBase {
         assertThat(first).isPresent();
         assertThat(second).isEmpty();
         assertThat(notificationsFor(me, "TEST")).isEqualTo(1);
-        assertThat(outboxFor(me)).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT payload::text FROM tb_odsy_outbox_event WHERE message_key = ?",
-                String.class, String.valueOf(me.memberId())))
-                .contains("NOTIFICATION_PUSH_REQUESTED")
-                .doesNotContain("제목").doesNotContain("내용");
-    }
-
-    @Test
-    void pushDisabledSkipsOutbox() {
-        LoginMember me = signup("noti_a2");
-        assertThat(send("PUT", "/api/v1/notification-settings", me,
-                "{\"pushEnabled\":false,\"dailySummaryEnabled\":true,\"dailySummaryTime\":\"08:00\"}")).hasStatusOk();
-
-        notificationService.create(me.memberId(), NotificationType.TEST, "TEST:2", "제목", "내용", "/");
-
-        assertThat(notificationsFor(me, "TEST")).isEqualTo(1);
-        assertThat(outboxFor(me)).isZero();
     }
 
     @Test
@@ -75,9 +54,9 @@ class NotificationDbTest extends DbTestBase {
 
         JsonNode defaults = json(get("/api/v1/notification-settings", me));
         MvcTestResult saved = send("PUT", "/api/v1/notification-settings", me,
-                "{\"pushEnabled\":true,\"dailySummaryEnabled\":false,\"dailySummaryTime\":\"07:30\"}");
+                "{\"dailySummaryEnabled\":false,\"dailySummaryTime\":\"07:30\"}");
 
-        assertThat(defaults.get("pushEnabled").asBoolean()).isTrue();
+        assertThat(defaults.has("pushEnabled")).isFalse();
         assertThat(defaults.get("dailySummaryTime").asString()).isEqualTo("08:00");
         assertThat(json(saved).get("dailySummaryEnabled").asBoolean()).isFalse();
         assertThat(json(get("/api/v1/notification-settings", me)).get("dailySummaryTime").asString()).isEqualTo("07:30");
@@ -88,9 +67,9 @@ class NotificationDbTest extends DbTestBase {
         LoginMember me = signup("noti_a4");
 
         assertThat(send("PUT", "/api/v1/notification-settings", me,
-                "{\"pushEnabled\":true,\"dailySummaryEnabled\":true,\"dailySummaryTime\":\"22:30\"}")).hasStatus(400);
+                "{\"dailySummaryEnabled\":true,\"dailySummaryTime\":\"22:30\"}")).hasStatus(400);
         assertThat(send("PUT", "/api/v1/notification-settings", me,
-                "{\"pushEnabled\":true,\"dailySummaryEnabled\":true,\"dailySummaryTime\":\"21:50\"}")).hasStatusOk();
+                "{\"dailySummaryEnabled\":true,\"dailySummaryTime\":\"21:50\"}")).hasStatusOk();
     }
 
     @Test
@@ -123,7 +102,7 @@ class NotificationDbTest extends DbTestBase {
         assertThat(notificationsFor(me, "DAILY_SUMMARY")).isZero();
 
         send("PUT", "/api/v1/notification-settings", me,
-                "{\"pushEnabled\":true,\"dailySummaryEnabled\":false,\"dailySummaryTime\":\"08:00\"}");
+                "{\"dailySummaryEnabled\":false,\"dailySummaryTime\":\"08:00\"}");
         dailySummaryService.runFor(LocalDateTime.of(DAY, LocalTime.of(9, 0)));
         assertThat(notificationsFor(me, "DAILY_SUMMARY")).isZero();
     }

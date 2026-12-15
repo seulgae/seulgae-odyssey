@@ -16,7 +16,7 @@ import Tabs from '@mui/material/Tabs'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
-import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { createTodo, deleteSelectedTodos, deleteTodo, fetchTodos, setTodoCompleted, updateTodo } from '../api/odyssey.js'
 import EmptyState from '../components/common/EmptyState.jsx'
 import LoadState from '../components/common/LoadState.jsx'
@@ -86,7 +86,7 @@ export default function TodosPage({ upcomingOnly = false }) {
 
   const period = view === 'all' ? null : getPeriod(anchor, view)
   const today = todayString()
-  const regularTodos = (data ?? []).filter(({ developmentAssignment }) => !developmentAssignment)
+  const regularTodos = data ?? []
   // 오늘 To-do List: 오늘 마감인 할 일 + 마감이 지났는데 아직 끝내지 못한 할 일
   const periodTodos = upcomingOnly
     ? regularTodos.filter(({ dueDate, completed }) => dueDate && (dueDate === today || (dueDate < today && !completed)))
@@ -197,8 +197,6 @@ export default function TodosPage({ upcomingOnly = false }) {
     setDeleteError(null)
     setDetailId(id)
   }
-
-  if (detail?.developmentAssignment) return <Navigate to={`/dev-assignments/${detail.id}`} replace />
 
   return (
     <>

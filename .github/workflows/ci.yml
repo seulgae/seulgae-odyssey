@@ -70,6 +70,7 @@ jobs:
         run: |
           docker build -f deploy/prd/migration.Dockerfile \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" -t odyssey-migration:ci .
+          docker image ls odyssey-migration:ci --format 'migration image size: {{.Size}}'
           export DB_PASSWORD="$(openssl rand -hex 24)"
           export DB_MIGRATOR_PASSWORD="$(openssl rand -hex 24)"
           echo "::add-mask::$DB_PASSWORD"

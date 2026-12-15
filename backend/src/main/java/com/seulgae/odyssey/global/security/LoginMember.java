@@ -14,18 +14,11 @@ import org.springframework.security.core.userdetails.UserDetails;
  * 세션은 DB(tb_odsy_session)에 Java 직렬화로 저장되므로 엔티티 대신 필요한 값만 복사해 둔다.
  *
  * @author seulgae
- * @version 1.1, 카카오 로그인 회원 추가
+ * @version 1.2, 카카오 로그인 제거
  * @see LoginMemberDetailsService
  */
-public record LoginMember(Long memberId, String loginId, String nickname, String passwordHash, LoginType loginType)
+public record LoginMember(Long memberId, String loginId, String nickname, String passwordHash)
         implements UserDetails {
-
-    /**
-     * 로그인 수단. 화면이 "아이디 계정 / 카카오 계정" 을 구분해 보여줄 때 쓴다.
-     */
-    public enum LoginType {
-        PASSWORD, KAKAO
-    }
 
     /**
      * 회원 엔티티에서 세션용 값만 복사한다.
@@ -34,8 +27,7 @@ public record LoginMember(Long memberId, String loginId, String nickname, String
      * @return 로그인 회원 정보
      */
     public static LoginMember from(Member member) {
-        return new LoginMember(member.getId(), member.getLoginId(), member.getNickname(), member.getPasswordHash(),
-                member.isKakaoMember() ? LoginType.KAKAO : LoginType.PASSWORD);
+        return new LoginMember(member.getId(), member.getLoginId(), member.getNickname(), member.getPasswordHash());
     }
 
     @Override
@@ -49,13 +41,13 @@ public record LoginMember(Long memberId, String loginId, String nickname, String
     }
 
     /**
-     * 세션 테이블의 principal_name 에 저장되는 이름. 카카오 회원은 아이디가 없으므로 "kakao:회원ID" 로 쓴다.
+     * 세션 테이블의 principal_name 에 저장되는 이름.
      *
-     * @return 로그인 아이디 또는 "kakao:회원ID"
+     * @return 로그인 아이디
      */
     @Override
     public String getUsername() {
-        return loginId != null ? loginId : "kakao:" + memberId;
+        return loginId;
     }
 
     /**
@@ -64,6 +56,6 @@ public record LoginMember(Long memberId, String loginId, String nickname, String
      * @return 해시가 없는 로그인 회원 정보
      */
     public LoginMember withoutPassword() {
-        return new LoginMember(memberId, loginId, nickname, null, loginType);
+        return new LoginMember(memberId, loginId, nickname, null);
     }
 }

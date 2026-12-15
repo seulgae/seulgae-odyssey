@@ -101,26 +101,6 @@
 .auth-submit svg { position: absolute; right: 17px; top: 50%; transform: translateY(-50%); width: 20px; }
 .auth-submit:hover { background: #183f68; }
 .auth-submit:disabled { opacity: .7; }
-/* 카카오 로그인 버튼: 카카오 디자인 가이드 (배경 #FEE500, 글자·심볼 검정 85%) */
-.auth-page .auth-kakao {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 54px;
-  border: 0;
-  border-radius: 14px;
-  background: #fee500;
-  color: rgba(0, 0, 0, .85);
-  font-size: 16px;
-  font-weight: 700;
-}
-.auth-kakao svg { width: 20px; height: 20px; fill: currentColor; }
-.auth-kakao:hover { background: #f5dc00; }
-.auth-kakao:disabled { opacity: .7; }
-.auth-divider { display: flex; align-items: center; gap: 10px; color: #7a8a99; font-size: 13px; }
-.auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: #e2e9f0; }
 .auth-secondary { justify-content: center; flex-wrap: wrap; gap: 4px; margin-top: 9px; font-size: 14px; color: #566a7c; }
 .auth-secondary button { min-height: 44px; padding: 0 6px; border: 0; background: transparent; color: #1f4e80; font-weight: 700; }
 

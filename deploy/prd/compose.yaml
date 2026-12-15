@@ -7,22 +7,10 @@ services:
       SPRING_PROFILES_ACTIVE: prod
       DB_URL: jdbc:postgresql://postgresql:5432/odyssey?currentSchema=odyssey
       DB_USERNAME: odyssey_app
-      KAKAO_CLIENT_ID: ${KAKAO_CLIENT_ID:-}
-      KAKAO_REDIRECT_URI: ${KAKAO_REDIRECT_URI:-}
-      # 모바일 푸시 (Outbox → Kafka → FCM). 비밀값은 아래 secrets 로만 넣는다.
+      # 아침 요약 (웹 벨 알림)
       ODYSSEY_NOTIFICATION_SCHEDULER_ENABLED: ${ODYSSEY_NOTIFICATION_SCHEDULER_ENABLED:-true}
-      ODYSSEY_PUSH_KAFKA_ENABLED: ${ODYSSEY_PUSH_KAFKA_ENABLED:-false}
-      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:29092}
-      KAFKA_USERNAME: ${KAFKA_USERNAME:-}
-      KAFKA_CA_FILE: /run/secrets/kafka-ca.crt
-      FCM_CREDENTIALS_FILE: /run/secrets/firebase-service-account.json
-      FIREBASE_WEB_API_KEY: ${FIREBASE_WEB_API_KEY:-}
-      FIREBASE_WEB_PROJECT_ID: ${FIREBASE_WEB_PROJECT_ID:-}
-      FIREBASE_WEB_MESSAGING_SENDER_ID: ${FIREBASE_WEB_MESSAGING_SENDER_ID:-}
-      FIREBASE_WEB_APP_ID: ${FIREBASE_WEB_APP_ID:-}
-      FIREBASE_WEB_VAPID_KEY: ${FIREBASE_WEB_VAPID_KEY:-}
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=65 -XX:ActiveProcessorCount=2
-    secrets: [DB_PASSWORD, KAKAO_CLIENT_SECRET, KAFKA_PASSWORD, kafka-ca.crt, firebase-service-account.json]
+    secrets: [DB_PASSWORD]
     networks: [default, lab-infra]
     mem_limit: ${BACKEND_MEMORY_LIMIT:-768m}
     cpus: ${BACKEND_CPU_LIMIT:-2.0}
@@ -61,14 +49,5 @@ networks:
 secrets:
   DB_PASSWORD:
     file: ../secrets/odyssey_app.password
-  KAKAO_CLIENT_SECRET:
-    file: ../secrets/kakao-client-secret
   odyssey_migrator_password:
     file: ../secrets/odyssey_migrator.password
-  # 모바일 푸시: 설정 전에는 빈 파일로 두면 Kafka·FCM 이 꺼진 채 정상 동작한다 (docs/guides/mobile-push-setup.md)
-  KAFKA_PASSWORD:
-    file: ../secrets/kafka-odyssey.password
-  kafka-ca.crt:
-    file: ../secrets/kafka-ca.crt
-  firebase-service-account.json:
-    file: ../secrets/firebase-service-account.json

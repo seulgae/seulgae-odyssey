@@ -9,14 +9,11 @@ import java.util.Optional;
  *
  * @param todayTodos (long) 오늘 마감인 미완료 할 일
  * @param overdueTodos (long) 마감일이 지난 미완료 할 일
- * @param upcomingAssignments (long) 내일부터 3일 안에 마감하는 미완료 개발 과제
- * @param upcomingJobs (long) 오늘부터 3일 안에 마감하는 지원 현황 (관심·지원 완료)
  * @author seulgae
- * @version 1.0, 모바일 푸시 알림
+ * @version 1.1, 개발 과제·지원 현황 제거
  * @see com.seulgae.odyssey.notification.service.DailySummaryService
  */
-public record DailySummaryCountsDTO(long todayTodos, long overdueTodos, long upcomingAssignments,
-                                    long upcomingJobs) {
+public record DailySummaryCountsDTO(long todayTodos, long overdueTodos) {
 
     /** 아침 요약 제목 */
     public static final String TITLE = "오늘의 오디세이";
@@ -34,16 +31,9 @@ public record DailySummaryCountsDTO(long todayTodos, long overdueTodos, long upc
         if (overdueTodos > 0) {
             parts.add("기한 지난 할 일 " + overdueTodos + "개");
         }
-        if (upcomingAssignments > 0) {
-            parts.add("3일 안에 마감하는 개발 과제 " + upcomingAssignments + "개");
-        }
-        if (upcomingJobs > 0) {
-            parts.add("지원 마감 임박 " + upcomingJobs + "건");
-        }
         if (parts.isEmpty()) {
             return Optional.empty();
         }
-        String link = todayTodos + overdueTodos > 0 ? "/todos" : upcomingAssignments > 0 ? "/dev-assignments" : "/jobs";
-        return Optional.of(new NotificationTextDTO(TITLE, String.join(" · ", parts), link));
+        return Optional.of(new NotificationTextDTO(TITLE, String.join(" · ", parts), "/todos"));
     }
 }

@@ -29,12 +29,4 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
      * @return 사용 중이면 true
      */
     boolean existsByLoginId(String loginId);
-
-    /**
-     * 카카오 회원번호로 회원을 찾는다.
-     *
-     * @param kakaoId (Long) 카카오 회원번호
-     * @return 카카오 회원 (처음 로그인이면 empty)
-     */
-    Optional<Member> findByKakaoId(Long kakaoId);
 }

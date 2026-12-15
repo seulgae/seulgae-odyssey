@@ -3,13 +3,12 @@ package com.seulgae.odyssey.notification.repository;
 import java.time.LocalDate;
 import java.util.List;
 
-import com.seulgae.odyssey.job.entity.JobApplicationStatus;
 import com.seulgae.odyssey.notification.dto.DailySummaryCountsDTO;
 import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Repository;
 
 /**
- * 아침 요약에 쓸 숫자를 여러 도메인(할 일·지원 현황)에서 센다. 읽기 전용.
+ * 아침 요약에 쓸 숫자(할 일)를 센다. 읽기 전용.
  *
  * @author seulgae
  * @version 1.0, 모바일 푸시 알림
@@ -17,8 +16,6 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public class DailySummaryQueryRepository {
-
-    private static final int AHEAD_DAYS = 3;
 
     private final EntityManager em;
 
@@ -53,21 +50,6 @@ public class DailySummaryQueryRepository {
                         where t.memberId = :m and t.completed = false and t.dueDate < :today
                         """, Long.class)
                 .setParameter("m", memberId).setParameter("today", today).getSingleResult();
-        long assignments = em.createQuery("""
-                        select count(t) from Todo t
-                        where t.memberId = :m and t.completed = false and t.developmentAssignment = true
-                          and t.dueDate > :today and t.dueDate <= :until
-                        """, Long.class)
-                .setParameter("m", memberId).setParameter("today", today)
-                .setParameter("until", today.plusDays(AHEAD_DAYS)).getSingleResult();
-        long jobs = em.createQuery("""
-                        select count(j) from JobApplication j
-                        where j.memberId = :m and j.status in :statuses
-                          and j.deadlineDate >= :today and j.deadlineDate <= :until
-                        """, Long.class)
-                .setParameter("m", memberId)
-                .setParameter("statuses", List.of(JobApplicationStatus.INTERESTED, JobApplicationStatus.APPLIED))
-                .setParameter("today", today).setParameter("until", today.plusDays(AHEAD_DAYS)).getSingleResult();
-        return new DailySummaryCountsDTO(dueToday, overdue, assignments, jobs);
+        return new DailySummaryCountsDTO(dueToday, overdue);
     }
 }

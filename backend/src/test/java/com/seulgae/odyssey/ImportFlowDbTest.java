@@ -22,11 +22,11 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 화면별 AI 붙여넣기 → 미리보기 → 저장 → 다시 붙여넣기(수정) 흐름을 실제 DB 에서 확인한다.
+ * 할 일 AI 붙여넣기 → 미리보기 → 저장 → 다시 붙여넣기(수정) 흐름을 실제 DB 에서 확인한다.
  * 트랜잭션 롤백으로 개발 DB 에 데이터가 남지 않는다.
  *
  * @author seulgae
- * @version 1.1, AI 붙여넣기 (화면별 프롬프트)
+ * @version 1.2, 할 일만 남김
  * @see com.seulgae.odyssey.ingest.service.ImportService
  */
 @Tag("db")
@@ -35,28 +35,16 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 class ImportFlowDbTest {
 
-    private static final String STUDY_FIRST = """
+    private static final String TODO_FIRST = """
             ```json
-            {"version": 1, "studies": [
-              {"title": "토비의 스프링", "unit": "챕터", "totalAmount": 17, "currentAmount": 7},
-              {"title": "JPA 강의", "totalAmount": 40, "currentAmount": 10}]}
+            {"version": 1, "todos": [
+              {"title": "포트폴리오 README 정리", "dueDate": "2026-11-30", "priority": "HIGH"},
+              {"title": "운동", "priority": "LOW"}]}
             ```
             """;
 
-    /** 두 번째 대화: 기존 학습 진도 갱신 (공백이 달라도 같은 항목) */
-    private static final String STUDY_SECOND = "{\"studies\": [{\"title\": \"토비의  스프링\", \"currentAmount\": 9}]}";
-
-    private static final String TODO_FIRST = """
-            {"todos": [{"title": "포트폴리오 README 정리", "dueDate": "2026-11-30", "priority": "HIGH"}]}
-            """;
-
-    private static final String TODO_DONE = "{\"todos\": [{\"title\": \"포트폴리오 README 정리\", \"completed\": true}]}";
-
-    private static final String JOB_FIRST = """
-            {"jobApplications": [{"companyName": "오디세이랩", "positionTitle": "백엔드", "status": "APPLIED"}]}
-            """;
-
-    private static final String JOB_PASSED = "{\"jobApplications\": [{\"companyName\": \"오디세이랩\", \"status\": \"서류 합격\"}]}";
+    /** 두 번째 대화: 기존 할 일 완료 처리 (공백이 달라도 같은 항목) */
+    private static final String TODO_DONE = "{\"todos\": [{\"title\": \"포트폴리오  README 정리\", \"completed\": true}]}";
 
     @Autowired
     private ImportService importService;
@@ -78,98 +66,54 @@ class ImportFlowDbTest {
     }
 
     @Test
-    void eachTargetHasItsOwnPrompt() {
-        assertThat(importService.aiPrompt(ImportTarget.TODO)).contains("\"todos\"").doesNotContain("\"studies\": [");
-        assertThat(importService.aiPrompt(ImportTarget.STUDY)).contains("\"studies\"");
-        assertThat(importService.aiPrompt(ImportTarget.JOB_APPLICATION)).contains("DOCUMENT_PASSED");
-    }
-
-    /** 제목이 같은 일반 할 일과 개발 과제를 분리하고 기간 입력을 검증한다. */
-    @Test
-    void developmentImportPersistsRangeWithoutOverwritingRegularTodo() {
-        importService.apply(memberId, ImportTarget.TODO, TODO_FIRST);
-        String assignment = """
-                {"todos":[{"title":"포트폴리오 README 정리","startDate":"2026-11-28","dueDate":"2026-11-30"}]}
-                """;
-        assertThat(importService.preview(memberId, ImportTarget.DEVELOPMENT, assignment).createCount()).isEqualTo(1);
-        importService.apply(memberId, ImportTarget.DEVELOPMENT, assignment);
-        flush();
-        assertThat(count("tb_odsy_todo")).isEqualTo(2);
-        assertThat(jdbc.queryForObject("""
-                SELECT start_date::text FROM tb_odsy_todo WHERE member_id = ? AND development_assignment
-                """, String.class, memberId)).isEqualTo("2026-11-28");
-        assertThat(importService.preview(memberId, ImportTarget.DEVELOPMENT,
-                assignment.replace("2026-11-28", "2026-12-01")).errors()).isNotEmpty();
+    void todoPromptMentionsTodos() {
+        assertThat(importService.aiPrompt(ImportTarget.TODO)).contains("\"todos\"");
     }
 
     @Test
-    void previewSavesNothingAndApplyWritesTargetTableWithHistory() {
-        ImportPreviewDTO preview = importService.preview(memberId, ImportTarget.STUDY, STUDY_FIRST);
+    void previewSavesNothingAndApplyWritesTodosWithHistory() {
+        ImportPreviewDTO preview = importService.preview(memberId, ImportTarget.TODO, TODO_FIRST);
         assertThat(preview.errors()).isEmpty();
         assertThat(preview.createCount()).isEqualTo(2);
-        assertThat(preview.rows()).extracting(ImportRowDTO::type).containsOnly("STUDY");
-        assertThat(count("tb_odsy_study")).isZero(); // 미리보기는 저장하지 않는다
+        assertThat(preview.rows()).extracting(ImportRowDTO::type).containsOnly("TODO");
+        assertThat(count("tb_odsy_todo")).isZero(); // 미리보기는 저장하지 않는다
 
-        ImportResultDTO result = importService.apply(memberId, ImportTarget.STUDY, STUDY_FIRST);
+        ImportResultDTO result = importService.apply(memberId, ImportTarget.TODO, TODO_FIRST);
         flush();
         assertThat(result.createdCount()).isEqualTo(2);
-        assertThat(count("tb_odsy_study")).isEqualTo(2);
+        assertThat(count("tb_odsy_todo")).isEqualTo(2);
         assertThat(jdbc.queryForObject(
                 "SELECT target || ':' || (raw_text = ?) FROM tb_odsy_import_history WHERE import_history_id = ?",
-                String.class, STUDY_FIRST, result.importHistoryId())).isEqualTo("STUDY:true");
+                String.class, TODO_FIRST, result.importHistoryId())).isEqualTo("TODO:true");
     }
 
     @Test
     void secondImportUpdatesExistingRowsInsteadOfDuplicating() {
-        importService.apply(memberId, ImportTarget.STUDY, STUDY_FIRST);
         importService.apply(memberId, ImportTarget.TODO, TODO_FIRST);
-        importService.apply(memberId, ImportTarget.JOB_APPLICATION, JOB_FIRST);
         flush();
 
-        ImportPreviewDTO study = importService.preview(memberId, ImportTarget.STUDY, STUDY_SECOND);
-        assertThat(study.updateCount()).isEqualTo(1);
-        assertThat(study.rows().get(0).changes()).singleElement().satisfies(change -> {
-            assertThat(change.field()).isEqualTo("currentAmount");
-            assertThat(change.before()).isEqualTo("7");
-            assertThat(change.after()).isEqualTo("9");
+        ImportPreviewDTO second = importService.preview(memberId, ImportTarget.TODO, TODO_DONE);
+        assertThat(second.updateCount()).isEqualTo(1);
+        assertThat(second.rows().get(0).changes()).singleElement().satisfies(change -> {
+            assertThat(change.field()).isEqualTo("completed");
+            assertThat(change.before()).isEqualTo("false");
+            assertThat(change.after()).isEqualTo("true");
         });
 
-        importService.apply(memberId, ImportTarget.STUDY, STUDY_SECOND);
         importService.apply(memberId, ImportTarget.TODO, TODO_DONE);
-        importService.apply(memberId, ImportTarget.JOB_APPLICATION, JOB_PASSED);
         flush();
-
-        assertThat(count("tb_odsy_study")).isEqualTo(2);
-        assertThat(count("tb_odsy_todo")).isEqualTo(1);
-        assertThat(count("tb_odsy_job_application")).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT current_amount FROM tb_odsy_study WHERE member_id = ? AND title = '토비의 스프링'",
-                Integer.class, memberId)).isEqualTo(9);
-        assertThat(jdbc.queryForObject("SELECT completed FROM tb_odsy_todo WHERE member_id = ?",
+        assertThat(count("tb_odsy_todo")).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT completed FROM tb_odsy_todo WHERE member_id = ? AND title = '포트폴리오 README 정리'",
                 Boolean.class, memberId)).isTrue();
-        assertThat(jdbc.queryForObject("SELECT status FROM tb_odsy_job_application WHERE member_id = ?",
-                String.class, memberId)).isEqualTo("DOCUMENT_PASSED");
-
-        // 같은 내용을 또 붙여넣으면 바뀌는 값이 없고 저장할 것도 없다.
-        assertThat(importService.preview(memberId, ImportTarget.STUDY, STUDY_SECOND).rows())
-                .extracting(ImportRowDTO::action).containsOnly("UNCHANGED");
-        assertThatThrownBy(() -> importService.apply(memberId, ImportTarget.STUDY, STUDY_SECOND))
-                .hasMessageContaining("저장할 변경 사항이 없습니다");
     }
 
     @Test
-    void otherTargetItemsAreRejectedOnThisScreen() {
-        String mixed = TODO_FIRST.replace("}]}", "}], \"studies\": [{\"title\": \"섞인 학습\", \"totalAmount\": 3}]}");
-
-        ImportPreviewDTO preview = importService.preview(memberId, ImportTarget.TODO, mixed);
-        assertThat(preview.errors()).singleElement().asString()
-                .contains("할 일만 등록할 수 있습니다").contains("studies 1건");
-
-        ImportPreviewDTO wrongScreen = importService.preview(memberId, ImportTarget.JOB_APPLICATION, TODO_FIRST);
-        assertThat(wrongScreen.errors()).anySatisfy(error -> assertThat(error).contains("jobApplications 항목이 없습니다"));
-
-        assertThatThrownBy(() -> importService.apply(memberId, ImportTarget.TODO, mixed))
-                .isInstanceOf(InvalidRequestException.class);
-        assertThat(count("tb_odsy_todo")).isZero(); // 정상 항목도 저장되지 않는다
+    void payloadWithoutTodosIsRejected() {
+        // 예전 형식(studies 만 있음)은 할 일이 0건이라 읽는 단계에서 거절한다
+        assertThatThrownBy(() -> importService.preview(memberId, ImportTarget.TODO,
+                "{\"todos\": [], \"studies\": [{\"title\": \"옛 학습\"}]}"))
+                .isInstanceOf(InvalidRequestException.class)
+                .hasMessageContaining("todos 가 비어 있습니다");
     }
 
     @Test

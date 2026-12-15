@@ -42,12 +42,6 @@ public class Todo extends BaseTimeEntity {
     @Column(name = "due_date")
     private LocalDate dueDate;
 
-    @Column(name = "start_date")
-    private LocalDate startDate;
-
-    @Column(name = "development_assignment", nullable = false)
-    private boolean developmentAssignment;
-
     @Enumerated(EnumType.STRING)
     @Column(name = "priority", nullable = false, length = 10)
     private TodoPriority priority;
@@ -208,23 +202,6 @@ public class Todo extends BaseTimeEntity {
 
     public LocalDate getDueDate() {
         return dueDate;
-    }
-
-    /**
-     * 개발 과제로 등록하고 기간 시작일을 설정한다.
-     * @param startDate 시작일, 하루 일정이면 null
-     */
-    public void markDevelopmentAssignment(LocalDate startDate) {
-        this.developmentAssignment = true;
-        this.startDate = startDate;
-    }
-
-    public LocalDate getStartDate() {
-        return startDate;
-    }
-
-    public boolean isDevelopmentAssignment() {
-        return developmentAssignment;
     }
 
     public TodoPriority getPriority() {

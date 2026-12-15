@@ -17,8 +17,6 @@ import com.seulgae.odyssey.todo.entity.TodoPriority;
  * @param completed (boolean) 완료 여부
  * @param completedAt (OffsetDateTime) 완료 처리한 시각
  * @param createdAt (OffsetDateTime) 등록 시각
- * @param startDate (LocalDate) 개발 과제 시작일
- * @param developmentAssignment (boolean) 개발 과제인지
  * @param held (boolean) 보류 중인지
  * @param holdReason (String) 보류 사유
  * @param heldAt (OffsetDateTime) 보류한 시각
@@ -30,7 +28,7 @@ import com.seulgae.odyssey.todo.entity.TodoPriority;
  */
 public record TodoViewDTO(Long id, String title, String memo, LocalDate dueDate, TodoPriority priority,
                           boolean completed, OffsetDateTime completedAt, OffsetDateTime createdAt,
-                          LocalDate startDate, boolean developmentAssignment, boolean held, String holdReason,
+                          boolean held, String holdReason,
                           OffsetDateTime heldAt, String completionNote, String aiFeedback) {
 
     /**
@@ -42,7 +40,7 @@ public record TodoViewDTO(Long id, String title, String memo, LocalDate dueDate,
     public static TodoViewDTO from(Todo todo) {
         return new TodoViewDTO(todo.getId(), todo.getTitle(), todo.getMemo(), todo.getDueDate(),
                 todo.getPriority(), todo.isCompleted(), todo.getCompletedAt(), todo.getCreatedAt(),
-                todo.getStartDate(), todo.isDevelopmentAssignment(), todo.isHeld(), todo.getHoldReason(),
+                todo.isHeld(), todo.getHoldReason(),
                 todo.getHeldAt(), todo.getCompletionNote(), todo.getAiFeedback());
     }
 }

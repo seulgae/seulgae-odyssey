@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { UNAUTHORIZED_EVENT } from '../api/client.js'
 import * as api from '../api/odyssey.js'
-import { kakaoRedirectNotice } from '../features/auth/kakaoLogin.js'
-import { disablePushOnThisDevice, refreshPushToken } from '../features/notification/pushClient.js'
 import { AuthContext } from './authContext.js'
 
 async function loadSession() {
@@ -18,17 +16,16 @@ async function loadSession() {
  * 로그인 상태와 로그인 팝업을 관리한다.
  * - 로그인 전에도 화면은 모두 보인다. (게스트)
  * - 추가·수정 같은 동작은 requireLogin() 으로 확인하고, 로그인 전이면 로그인 팝업을 연다.
- * - 카카오 로그인이 실패해 돌아왔거나, 사용 중 세션이 만료되면(401) 로그인 팝업을 연다.
+ * - 사용 중 세션이 만료되면(401) 로그인 팝업을 연다.
  * @author seulgae
  * @version 1.1, 둘러보기 후 필요할 때 로그인
  * @see "authContext.js"
  */
 export default function AuthProvider({ children }) {
   const [session, setSession] = useState({ status: 'loading', member: null })
-  const [loginOpen, setLoginOpen] = useState(kakaoRedirectNotice === 'kakao-failed')
-  // 로그인 팝업 위쪽에 한 번 보여줄 안내 (카카오 실패, 세션 만료). 팝업을 닫거나 로그인하면 지운다.
-  const [loginNotice, setLoginNotice] = useState(
-    kakaoRedirectNotice === 'kakao-failed' ? '카카오 로그인에 실패했습니다. 다시 시도하거나 아이디로 로그인해 주세요.' : null)
+  const [loginOpen, setLoginOpen] = useState(false)
+  // 로그인 팝업 위쪽에 한 번 보여줄 안내 (세션 만료). 팝업을 닫거나 로그인하면 지운다.
+  const [loginNotice, setLoginNotice] = useState(null)
 
   useEffect(() => {
     let alive = true
@@ -63,8 +60,6 @@ export default function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     try {
-      // 로그아웃 전에 이 기기의 푸시 등록을 해제한다 (다른 계정 알림이 오지 않도록)
-      await disablePushOnThisDevice()
       await api.logout()
     } finally {
       setSession({ status: 'guest', member: null })
@@ -78,11 +73,6 @@ export default function AuthProvider({ children }) {
   }, [])
 
   const isMember = session.status === 'member'
-
-  // 로그인 상태가 되면, 이전에 이 기기를 푸시에 등록했던 경우 바뀐 토큰을 갱신한다
-  useEffect(() => {
-    if (isMember) refreshPushToken()
-  }, [isMember])
 
   /** 로그인한 상태면 true. 아니면 로그인 팝업을 열고 false (동작을 멈추게 한다). */
   const requireLogin = useCallback(() => {
