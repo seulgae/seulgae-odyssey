@@ -6,6 +6,11 @@ on:
   push:
     branches: [develop, main]
   workflow_dispatch:
+    inputs:
+      ref:
+        description: "배포할 커밋·태그 (비우면 main 최신, 롤백 때 예전 커밋 SHA)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -20,6 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
@@ -35,15 +41,6 @@ jobs:
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             -t odyssey-frontend:ci .
       - run: docker run --rm --cap-drop ALL odyssey-frontend:ci nginx -t
-      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: docker save -o "$RUNNER_TEMP/frontend-image.tar" odyssey-frontend:ci
-      - uses: actions/upload-artifact@v6
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        with:
-          name: frontend-image
-          path: ${{ runner.temp }}/frontend-image.tar
-          if-no-files-found: error
-          retention-days: 1
 
   backend:
     runs-on: ubuntu-24.04
@@ -60,6 +57,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - uses: actions/setup-java@v6
         with:
@@ -147,26 +145,6 @@ jobs:
           done
           docker logs --tail 70 odyssey-prod-check
           exit 1
-      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        env:
-          POSTGRES_ID: ${{ job.services.postgres.id }}
-        run: |
-          docker save -o "$RUNNER_TEMP/backend-image.tar" odyssey-backend:ci
-          docker save -o "$RUNNER_TEMP/migration-image.tar" odyssey-migration:ci
-          docker exec "$POSTGRES_ID" sh -ec 'export PGPASSWORD="$POSTGRES_PASSWORD"; exec "$@"' sh \
-            pg_dump -h 127.0.0.1 -w -U postgres -d odyssey --schema-only \
-            --no-owner --no-privileges --schema=odyssey --exclude-table=odyssey.flyway_schema_history \
-            > "$RUNNER_TEMP/odyssey-reference-schema.sql"
-      - uses: actions/upload-artifact@v6
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        with:
-          name: backend-image
-          path: |
-            ${{ runner.temp }}/backend-image.tar
-            ${{ runner.temp }}/migration-image.tar
-            ${{ runner.temp }}/odyssey-reference-schema.sql
-          if-no-files-found: error
-          retention-days: 1
 
   operations:
     runs-on: ubuntu-24.04
@@ -174,65 +152,69 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - run: |
           for script in deploy/prd/*.sh; do bash -n "$script"; done
-          for command in '' 'id' 'deploy 0 xyz' 'deploy 1 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa baseline'; do
-            if SSH_ORIGINAL_COMMAND="$command" bash deploy/prd/ssh-deploy-gateway.sh; then exit 1; fi
-          done
           export BACKEND_IMAGE=odyssey-backend:ci FRONTEND_IMAGE=odyssey-frontend:ci
           MIGRATION_IMAGE=odyssey-migration:ci docker compose --profile migration -f deploy/prd/compose.yaml config --quiet
 
-  publish:
+  # main push(또는 main 에서 수동 실행) = 운영 배포. 서버(seulgae-lab)의 self-hosted runner 가 직접 빌드·교체한다.
+  # 공개 저장소이므로 외부 PR 워크플로는 승인 후에만 돈다(저장소 설정). 이 잡은 push·수동 실행에서만 돈다.
+  deploy:
     needs: [frontend, backend, operations]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    permissions:
-      contents: write
-      packages: write
+    if: >-
+      github.repository == 'seulgae/seulgae-odyssey' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: [self-hosted, linux, seulgae-lab]
+    timeout-minutes: 30
+    concurrency:
+      group: deploy-odyssey
+      cancel-in-progress: false
+    env:
+      APP_ROOT: /var/lib/seulgae-odyssey
+      BACKEND_IMAGE: odyssey-backend:local
+      FRONTEND_IMAGE: odyssey-frontend:local
+      MIGRATION_IMAGE: odyssey-migration:local
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
-          path: source
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: '*-image'
-          merge-multiple: true
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Push verified images and record digests
+
+      - name: Build images
         run: |
-          set -euo pipefail
-          # Publish the images built and checked by the preceding CI jobs.
-          for service in backend frontend migration; do
-            docker load -i "$service-image.tar"
-            image="ghcr.io/$GITHUB_REPOSITORY-$service"
-            tag="$image:$GITHUB_SHA"
-            docker tag "odyssey-$service:ci" "$tag"
-            docker push "$tag" | tee "$service-push.log"
-            digest=$(sed -nE 's/.*digest: (sha256:[0-9a-f]{64}) size:.*/\1/p' "$service-push.log")
-            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
-            printf '%s\n' "$image@$digest" > "$service.ref"
+          rev=$(git rev-parse HEAD)
+          docker build --label "org.opencontainers.image.revision=$rev" -t "$BACKEND_IMAGE" backend
+          docker build --label "org.opencontainers.image.revision=$rev" -t "$FRONTEND_IMAGE" frontend
+          docker build --label "org.opencontainers.image.revision=$rev" -f deploy/prd/migration.Dockerfile -t "$MIGRATION_IMAGE" .
+
+      # 저장소의 compose.yaml 을 쓰고, .env·secrets 는 서버 폴더($APP_ROOT)에서 읽는다.
+      - name: Migrate database
+        run: |
+          docker compose -p odyssey --project-directory "$APP_ROOT/control" --env-file "$APP_ROOT/.env" \
+            -f deploy/prd/compose.yaml --profile migration run --rm migration deploy
+
+      - name: Start containers
+        run: |
+          docker compose -p odyssey --project-directory "$APP_ROOT/control" --env-file "$APP_ROOT/.env" \
+            -f deploy/prd/compose.yaml up -d --no-build --pull never backend frontend
+
+      - name: Wait for the app
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 2 http://127.0.0.1:18084/api/v1/health | grep -q '"UP"' &&
+               curl -fsS --max-time 2 -o /dev/null http://127.0.0.1:18084/todos; then
+              echo "up after $((i * 2))s"
+              exit 0
+            fi
+            sleep 2
           done
-          schema=$(find source/backend/src/main/resources/db/migration -name 'V*__*.sql' -printf '%f\n' |
-            sed -nE 's/^V([0-9]+)__.*/\1/p' | sort -n | tail -n 1)
-          [[ "$schema" =~ ^[1-9][0-9]*$ ]]
-          reference=$(sha256sum odyssey-reference-schema.sql | cut -d ' ' -f 1)
-          migrations=$(git -C source rev-parse HEAD:backend/src/main/resources/db/migration)
-          jq -n --arg sha "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" --arg schema "$schema" \
-            --arg reference "$reference" --arg migrations "$migrations" \
-            --arg backend "$(<backend.ref)" \
-            --arg frontend "$(<frontend.ref)" \
-            --arg migration "$(<migration.ref)" \
-            '{sha:$sha, run_id:$run, schema:$schema, migrations:$migrations, reference_sha256:$reference, backend:$backend, frontend:$frontend, migration:$migration}' > images.json
-      - name: Publish release manifest
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "odyssey-$GITHUB_SHA" images.json odyssey-reference-schema.sql --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --title "Odyssey $GITHUB_SHA" --notes "CI run $GITHUB_RUN_ID" --latest=false
+          docker compose -p odyssey --project-directory "$APP_ROOT/control" --env-file "$APP_ROOT/.env" \
+            -f deploy/prd/compose.yaml logs --no-color --tail 200 backend frontend
+          exit 1
+
+      - name: Prune old images
+        if: always()
+        run: docker image prune -f
