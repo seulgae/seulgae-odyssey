@@ -26,9 +26,9 @@ rm -f /etc/sudoers.d/odyssey-deploy /usr/local/sbin/odyssey-apply-release /usr/l
 visudo -c >/dev/null
 
 echo '== 2. runner 읽기 권한'
-chgrp "$runner_user" "$root" "$root/control" "$root/secrets" "$root/.env"
+chgrp "$runner_user" "$root" "$root/control" "$root/secrets" "$root/.env" "$root/control/compose.yaml"
 chmod 0750 "$root" "$root/control" "$root/secrets"
-chmod 0640 "$root/.env"
+chmod 0640 "$root/.env" "$root/control/compose.yaml"
 
 echo '== 3. 오디세이 runner 등록'
 if [[ -f $runner_dir/.runner ]]; then
