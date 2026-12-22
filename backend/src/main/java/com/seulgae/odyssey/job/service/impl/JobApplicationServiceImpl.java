@@ -1,10 +1,12 @@
 package com.seulgae.odyssey.job.service.impl;
 
 import java.util.List;
+import java.util.TreeMap;
 
 import com.seulgae.odyssey.global.error.NotFoundException;
 import com.seulgae.odyssey.job.dto.JobApplicationRequestDTO;
 import com.seulgae.odyssey.job.dto.JobApplicationViewDTO;
+import com.seulgae.odyssey.job.dto.JobPostingUpdatesDTO;
 import com.seulgae.odyssey.job.entity.JobApplication;
 import com.seulgae.odyssey.job.entity.JobApplicationStatus;
 import com.seulgae.odyssey.job.repository.JobApplicationRepository;
@@ -22,6 +24,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 public class JobApplicationServiceImpl implements JobApplicationService {
+
+    private static final String AI_MEMO_START = "----- AI 공고 정리 -----\n";
+    private static final String AI_MEMO_END = "\n----- AI 공고 정리 끝 -----";
+    private static final int MEMO_LIMIT = 2000;
 
     private final JobApplicationRepository jobApplicationRepository;
 
@@ -50,6 +56,47 @@ public class JobApplicationServiceImpl implements JobApplicationService {
         job.update(r.companyName().strip(), r.positionTitle(), r.status(), r.channel(),
                 emptyToNull(r.postingUrl()), r.appliedDate(), r.deadlineDate(), r.memo());
         return JobApplicationViewDTO.from(job);
+    }
+
+    @Override
+    @Transactional
+    public void updatePostings(Long memberId, List<JobPostingUpdatesDTO.Update> updates) {
+        var ordered = new TreeMap<Long, JobPostingUpdatesDTO.Update>();
+        for (var update : updates) {
+            if (ordered.putIfAbsent(update.id(), update) != null) {
+                throw new IllegalArgumentException("같은 지원 내역을 두 번 수정할 수 없습니다.");
+            }
+        }
+        // 동일한 순서로 잠가 서로 겹치는 일괄 수정 요청 간 교착을 피한다.
+        var jobs = ordered.keySet().stream().map(id -> get(memberId, id)).toList();
+        for (var job : jobs) {
+            var update = ordered.get(job.getId());
+            String position = emptyToNull(update.positionTitle());
+            String channel = emptyToNull(update.channel());
+            String memo = emptyToNull(update.memo());
+            if (position == null && channel == null && update.deadlineDate() == null && memo == null) {
+                throw new IllegalArgumentException(job.getCompanyName() + "의 수정할 공고 정보가 비어 있어요.");
+            }
+            job.updatePostingDetails(position, channel, update.deadlineDate(),
+                    memo == null ? null : mergePostingMemo(job, memo));
+        }
+    }
+
+    private static String mergePostingMemo(JobApplication job, String memo) {
+        if (memo.contains(AI_MEMO_START.strip()) || memo.contains(AI_MEMO_END.strip())) {
+            throw new IllegalArgumentException(job.getCompanyName() + "의 AI 답변에는 공고 정리 구분선을 넣을 수 없어요.");
+        }
+        String section = AI_MEMO_START + memo + AI_MEMO_END;
+        String existing = job.getMemo() == null ? "" : job.getMemo();
+        int start = existing.indexOf(AI_MEMO_START);
+        int end = start < 0 ? -1 : existing.indexOf(AI_MEMO_END, start + AI_MEMO_START.length());
+        String merged = end >= 0
+                ? existing.substring(0, start) + section + existing.substring(end + AI_MEMO_END.length())
+                : existing.isBlank() ? section : existing + "\n\n" + section;
+        if (merged.length() > MEMO_LIMIT) {
+            throw new IllegalArgumentException(job.getCompanyName() + "의 기존 메모와 AI 메모를 합하면 2,000자를 넘어요.");
+        }
+        return merged;
     }
 
     @Override
