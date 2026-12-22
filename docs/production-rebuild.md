@@ -2,7 +2,7 @@
 
 ## 개발과 배포 흐름
 
-- Windows에서 Java 17, Gradle Wrapper, Node 26.13.0을 사용한다. 백엔드는 `local` 프로필과 `deploy/dev-env.ps1` 또는 IntelliJ 실행 스크립트로 서버 PostgreSQL에 연결한다. 연결 주소는 `192.168.250.10:5432`이고, 데이터베이스와 스키마 이름은 모두 `odyssey`다. 프런트는 `npm ci`와 `npm run dev`로 실행한다.
+- Windows에서 Java 17, Gradle Wrapper, Node 26.13.0을 사용한다. 백엔드는 `local` 프로필과 `deploy/dev-env.ps1` 또는 IntelliJ 실행 스크립트로 서버 PostgreSQL에 연결한다. 서버 DB는 127.0.0.1에만 열려 있으므로 먼저 SSH 터널(`ssh -N -L 5432:127.0.0.1:5432 prd`)을 켜고 `localhost:5432`로 접속하며, 데이터베이스와 스키마 이름은 모두 `odyssey`다. 프런트는 `npm ci`와 `npm run dev`로 실행한다.
 - `develop`·`main` 대상 PR과 두 브랜치의 푸시에서 CI가 실행된다.
   - 격리 PostgreSQL에서 Flyway와 DB 권한을 검증한다(V8 baseline 경로 포함).
   - 백엔드 테스트, 프런트엔드 린트·빌드, 이미지와 Compose 설정을 검사한다.
