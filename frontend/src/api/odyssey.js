@@ -24,8 +24,11 @@ export const applyTodoFeedback = (rawText) => apiPost('/api/v1/todos/feedback', 
 
 // 회사 지원 현황
 export const fetchJobs = () => apiGet('/api/v1/job-applications')
+export const fetchJobPostingMemo = (postingUrl, signal) =>
+  apiRequest('POST', '/api/v1/job-applications/posting-memo', { body: { postingUrl }, signal })
 export const createJob = (form) => apiPost('/api/v1/job-applications', form)
 export const updateJob = (id, form) => apiPut(`/api/v1/job-applications/${id}`, form)
+export const updateJobPostings = (updates) => apiPost('/api/v1/job-applications/bulk-posting-update', { updates })
 export const setJobStatus = (id, status) => apiPatch(`/api/v1/job-applications/${id}/status`, { status })
 export const deleteJob = (id) => apiDelete(`/api/v1/job-applications/${id}`)
 

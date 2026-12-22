@@ -10,15 +10,18 @@ WORKDIR /build
 RUN wget -q -O maven.tar.gz "https://archive.apache.org/dist/maven/maven-3/${MAVEN_VERSION}/binaries/apache-maven-${MAVEN_VERSION}-bin.tar.gz" \
     && echo "${MAVEN_SHA512}  maven.tar.gz" | sha512sum -c - \
     && tar -xzf maven.tar.gz && rm maven.tar.gz
-COPY deploy/prd/migration-cli/pom.xml .
-# Maven Central 이 잠깐 느리거나 끊겨도 배포가 실패하지 않게 플러그인을 정확히 지정하고 3번까지 다시 시도한다.
-RUN for attempt in 1 2 3; do \
-        "apache-maven-${MAVEN_VERSION}/bin/mvn" -B -q \
+COPY deploy/prd/migration-cli/pom.xml deploy/prd/migration-cli/maven-mirror-settings.xml ./
+# Central 요청 한도 또는 장애 시 동일한 버전을 Google Cloud 미러에서 받는다.
+RUN copy_dependencies() { \
+        "apache-maven-${MAVEN_VERSION}/bin/mvn" -B -q -C "$@" \
             -Daether.connector.http.retryHandler.count=3 -Daether.connector.requestTimeout=60000 \
             org.apache.maven.plugins:maven-dependency-plugin:3.11.0:copy-dependencies \
-            -DincludeScope=runtime -DoutputDirectory=/flyway/lib && break; \
-        [ "$attempt" = 3 ] && exit 1; echo "Maven 재시도 ($attempt)"; sleep 10; \
-    done \
+            -DincludeScope=runtime -DoutputDirectory=/flyway/lib; \
+    }; \
+    (copy_dependencies || { \
+        echo "Maven Central 다운로드 실패: Google Cloud 미러로 다시 시도"; \
+        copy_dependencies --settings maven-mirror-settings.xml; \
+    }) \
     && ls /flyway/lib/postgresql-*.jar /flyway/lib/flyway-database-postgresql-*.jar
 
 # 2단계: 실행 이미지

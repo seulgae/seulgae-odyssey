@@ -93,6 +93,14 @@ public class JobApplication extends BaseTimeEntity {
         changeStatus(status == null ? JobApplicationStatus.INTERESTED : status);
     }
 
+    /** 지원 단계와 지원일을 건드리지 않고 확인된 공고 정보만 반영한다. */
+    public void updatePostingDetails(String positionTitle, String channel, LocalDate deadlineDate, String memo) {
+        if (positionTitle != null) this.positionTitle = positionTitle;
+        if (channel != null) this.channel = channel;
+        if (deadlineDate != null) this.deadlineDate = deadlineDate;
+        if (memo != null) this.memo = memo;
+    }
+
     /**
      * 진행 단계를 바꾼다. 처음 '지원' 이후 단계로 바뀔 때 지원일이 비어 있으면 오늘로 채운다.
      *

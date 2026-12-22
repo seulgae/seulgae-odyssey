@@ -28,6 +28,7 @@ export default function FormDialog({
   onDelete,
   deleteMessage,
   submitLabel = '저장',
+  submitDisabled = false,
   aiTarget,
   children,
 }) {
@@ -50,7 +51,7 @@ export default function FormDialog({
 
   const submit = (event) => {
     event.preventDefault()
-    run(onSubmit)
+    if (!busy && !submitDisabled) run(onSubmit)
   }
 
   const remove = () => {
@@ -94,7 +95,7 @@ export default function FormDialog({
             <Button onClick={onClose} disabled={busy} color="inherit">
               취소
             </Button>
-            <Button type="submit" variant="contained" disabled={busy}>
+            <Button type="submit" variant="contained" disabled={busy || submitDisabled}>
               {submitLabel}
             </Button>
           </DialogActions>
