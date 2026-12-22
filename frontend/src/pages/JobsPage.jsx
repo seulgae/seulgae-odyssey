@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded'
 import WorkOutlineOutlined from '@mui/icons-material/WorkOutlineOutlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
@@ -7,11 +8,12 @@ import Card from '@mui/material/Card'
 import Chip from '@mui/material/Chip'
 import Pagination from '@mui/material/Pagination'
 import Stack from '@mui/material/Stack'
-import { createJob, deleteJob, fetchJobs, setJobStatus, updateJob } from '../api/odyssey.js'
+import { createJob, deleteJob, fetchJobs, setJobStatus, updateJob, updateJobPostings } from '../api/odyssey.js'
 import { useAuth } from '../auth/authContext.js'
 import EmptyState from '../components/common/EmptyState.jsx'
 import LoadState from '../components/common/LoadState.jsx'
 import PageHeader from '../components/common/PageHeader.jsx'
+import JobBulkAiDialog from '../features/job/JobBulkAiDialog.jsx'
 import JobCard from '../features/job/JobCard.jsx'
 import JobFormDialog from '../features/job/JobFormDialog.jsx'
 import { JOB_STATUS, JOB_STATUS_KEYS } from '../features/job/jobMeta.js'
@@ -30,6 +32,7 @@ export default function JobsPage() {
   const [editing, setEditing] = useState(null)
   const [statusBusy, setStatusBusy] = useState(false)
   const [statusError, setStatusError] = useState(null)
+  const [updatedCount, setUpdatedCount] = useState(0)
   const listRef = useRef(null)
 
   const applications = isGuest ? EMPTY_LIST : data ?? EMPTY_LIST
@@ -69,6 +72,13 @@ export default function JobsPage() {
     reload()
   }
 
+  const savePostings = async (updates) => {
+    await updateJobPostings(updates)
+    setEditing(null)
+    setUpdatedCount(updates.length)
+    reload()
+  }
+
   return (
     <>
       <PageHeader
@@ -76,6 +86,16 @@ export default function JobsPage() {
         icon={WorkOutlineOutlined}
         addLabel="지원 내역 추가"
         onAdd={() => requireLogin() && setEditing({})}
+        extraAction={
+          <Button
+            variant="outlined"
+            startIcon={<AutoAwesomeRounded />}
+            onClick={() => requireLogin() && setEditing({ openAi: true })}
+            sx={{ minHeight: 44 }}
+          >
+            AI 답변
+          </Button>
+        }
       />
 
       {/* 단계 필터: 모바일에서는 옆으로 넘겨서 선택 */}
@@ -103,6 +123,11 @@ export default function JobsPage() {
 
       <LoadState loading={loading} error={error} data={data} onRetry={reload} />
       {statusError && !isGuest && <Alert severity="error" sx={{ mb: 2 }}>{statusError}</Alert>}
+      {updatedCount > 0 && !isGuest && (
+        <Alert severity="success" sx={{ mb: 2 }} onClose={() => setUpdatedCount(0)}>
+          공고 {updatedCount}건을 수정했어요.
+        </Alert>
+      )}
 
       {data &&
         (jobs.length === 0 ? (
@@ -148,12 +173,17 @@ export default function JobsPage() {
         />
       )}
 
-      {editing && !isGuest && (
+      {editing?.bulkAi && !isGuest && (
+        <JobBulkAiDialog jobs={applications} onClose={() => setEditing(null)} onSave={savePostings} />
+      )}
+      {editing && !editing.bulkAi && !isGuest && (
         <JobFormDialog
           job={editing.id ? editing : null}
+          openAi={editing.openAi}
           onClose={() => setEditing(null)}
           onSave={save}
           onDelete={remove}
+          onBulkAi={applications.length > 0 ? () => setEditing({ bulkAi: true }) : undefined}
         />
       )}
     </>

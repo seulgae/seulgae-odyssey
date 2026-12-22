@@ -9,8 +9,8 @@ import Typography from '@mui/material/Typography'
 import { buildJobPrompt, parseJobDraft } from './jobAiDraft.js'
 
 /** 공고 프롬프트를 복사하고 AI 답변을 저장 전 입력란에 반영한다. */
-export default function JobAiDraftPanel({ postingUrl, postingText, loading, onApply }) {
-  const [expanded, setExpanded] = useState(false)
+export default function JobAiDraftPanel({ postingUrl, postingText, loading, onApply, initiallyExpanded = false }) {
+  const [expanded, setExpanded] = useState(initiallyExpanded)
   const [answer, setAnswer] = useState('')
   const [message, setMessage] = useState(null)
 
@@ -55,6 +55,7 @@ export default function JobAiDraftPanel({ postingUrl, postingText, loading, onAp
           </Button>
           <TextField
             label="AI 답변"
+            autoFocus={initiallyExpanded}
             value={answer}
             onChange={(event) => setAnswer(event.target.value)}
             multiline

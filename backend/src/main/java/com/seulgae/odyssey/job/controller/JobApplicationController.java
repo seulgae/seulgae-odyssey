@@ -6,6 +6,7 @@ import com.seulgae.odyssey.global.security.LoginMember;
 import com.seulgae.odyssey.job.dto.JobApplicationRequestDTO;
 import com.seulgae.odyssey.job.dto.JobApplicationStatusRequestDTO;
 import com.seulgae.odyssey.job.dto.JobApplicationViewDTO;
+import com.seulgae.odyssey.job.dto.JobPostingUpdatesDTO;
 import com.seulgae.odyssey.job.service.JobApplicationService;
 import com.seulgae.odyssey.job.service.JobPostingMemoService;
 import jakarta.validation.Valid;
@@ -98,6 +99,14 @@ public class JobApplicationController {
                                         @PathVariable Long jobApplicationId,
                                         @Valid @RequestBody JobApplicationRequestDTO request) {
         return jobApplicationService.update(me.memberId(), jobApplicationId, request);
+    }
+
+    /** 선택한 지원 내역의 공고 정보를 한 번에 반영한다. */
+    @PostMapping("/bulk-posting-update")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updatePostings(@AuthenticationPrincipal LoginMember me,
+                               @Valid @RequestBody JobPostingUpdatesDTO request) {
+        jobApplicationService.updatePostings(me.memberId(), request.updates());
     }
 
     /**

@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.seulgae.odyssey.job.dto.JobApplicationRequestDTO;
 import com.seulgae.odyssey.job.dto.JobApplicationViewDTO;
+import com.seulgae.odyssey.job.dto.JobPostingUpdatesDTO;
 import com.seulgae.odyssey.job.entity.JobApplicationStatus;
 
 /**
@@ -43,6 +44,9 @@ public interface JobApplicationService {
      * @exception com.seulgae.odyssey.global.error.NotFoundException 지원 내역이 없거나 다른 회원의 것일 때
      */
     JobApplicationViewDTO update(Long memberId, Long jobApplicationId, JobApplicationRequestDTO request);
+
+    /** 한 회원의 지원 내역에 공고 정보 변경을 일괄 반영한다. */
+    void updatePostings(Long memberId, List<JobPostingUpdatesDTO.Update> updates);
 
     /**
      * 진행 단계만 바꾼다.
