@@ -22,6 +22,13 @@ export const saveCompletionNote = (id, note) => apiPut(`/api/v1/todos/${id}/comp
 export const fetchTodoFeedbackPrompt = () => apiGet('/api/v1/todos/feedback-prompt')
 export const applyTodoFeedback = (rawText) => apiPost('/api/v1/todos/feedback', { rawText })
 
+// 회사 지원 현황
+export const fetchJobs = () => apiGet('/api/v1/job-applications')
+export const createJob = (form) => apiPost('/api/v1/job-applications', form)
+export const updateJob = (id, form) => apiPut(`/api/v1/job-applications/${id}`, form)
+export const setJobStatus = (id, status) => apiPatch(`/api/v1/job-applications/${id}/status`, { status })
+export const deleteJob = (id) => apiDelete(`/api/v1/job-applications/${id}`)
+
 // AI 결과 붙여넣기 (target: TODO)
 export const fetchImportPrompt = (target) => apiGet(`/api/v1/imports/prompt?target=${target}`)
 export const previewImport = (target, rawText) => apiPost(`/api/v1/imports/preview?target=${target}`, { rawText })

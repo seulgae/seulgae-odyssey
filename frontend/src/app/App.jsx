@@ -8,6 +8,7 @@ import { useAuth } from '../auth/authContext.js'
 import AppLayout from '../components/layout/AppLayout.jsx'
 import LoginModal from '../features/auth/LoginModal.jsx'
 import DashboardPage from '../pages/DashboardPage.jsx'
+import JobsPage from '../pages/JobsPage.jsx'
 import TodosPage from '../pages/TodosPage.jsx'
 import theme from './theme.js'
 
@@ -35,6 +36,7 @@ function AppRoutes() {
           <Route index element={<DashboardPage />} />
           <Route path="today-todos" element={<TodosPage key="today" upcomingOnly />} />
           <Route path="todos" element={<TodosPage key="planner" />} />
+          <Route path="jobs" element={<JobsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
