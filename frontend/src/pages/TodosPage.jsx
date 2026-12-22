@@ -94,6 +94,9 @@ export default function TodosPage({ upcomingOnly = false }) {
       ? regularTodos.filter(({ dueDate }) => dueDate && dueDate >= period.start && dueDate <= period.end)
       : regularTodos
   const todos = periodTodos.filter(FILTERS[filter].match)
+  if (!upcomingOnly) {
+    todos.sort((a, b) => (b.dueDate ?? '').localeCompare(a.dueDate ?? ''))
+  }
   const selectedIds = selection ? regularTodos.filter(({ id }) => selection.has(id)).map(({ id }) => id) : []
   const allVisibleSelected = todos.length > 0 && todos.every(({ id }) => selection?.has(id))
   const detailId = searchParams.get('todo')
@@ -203,7 +206,7 @@ export default function TodosPage({ upcomingOnly = false }) {
       <PageHeader
         title={upcomingOnly ? '오늘 To-do List' : '일정 플래너'}
         icon={upcomingOnly ? TodayOutlined : TaskAltOutlined}
-        description={upcomingOnly ? '오늘 마감인 할 일과 아직 못 끝낸 지난 할 일을 보여줘요.' : '마감일이 가까운 순서로 정리했어요.'}
+        description={upcomingOnly ? '오늘 마감인 할 일과 아직 못 끝낸 지난 할 일을 보여줘요.' : '마감일이 늦은 할 일부터 보여줘요.'}
         addLabel="할 일 추가"
         onAdd={() => requireLogin() && setEditing({})}
         extraAction={
