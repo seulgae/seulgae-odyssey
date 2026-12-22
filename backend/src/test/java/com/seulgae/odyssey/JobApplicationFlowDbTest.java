@@ -71,4 +71,25 @@ class JobApplicationFlowDbTest extends DbTestBase {
         assertThat(send("DELETE", item, other, null)).hasStatus(404);
         assertThat(json(get(PATH, owner)).get(0).get("status").asString()).isEqualTo("INTERESTED");
     }
+
+    @Test
+    void listsLatestApplicationDatesFirstAndUndatedApplicationsLast() {
+        var member = signup("job_sort_owner");
+        assertThat(send("POST", PATH, member, """
+                {"companyName":"최근 지원","status":"APPLIED","appliedDate":"2026-12-22"}
+                """)).hasStatus(201);
+        assertThat(send("POST", PATH, member, """
+                {"companyName":"이전 지원","status":"APPLIED","appliedDate":"2026-11-23"}
+                """)).hasStatus(201);
+        assertThat(send("POST", PATH, member, """
+                {"companyName":"관심 공고"}
+                """)).hasStatus(201);
+
+        var listing = get(PATH, member);
+        assertThat(listing).hasStatusOk();
+        var jobs = json(listing);
+        assertThat(jobs.get(0).get("companyName").asString()).isEqualTo("최근 지원");
+        assertThat(jobs.get(1).get("companyName").asString()).isEqualTo("이전 지원");
+        assertThat(jobs.get(2).get("companyName").asString()).isEqualTo("관심 공고");
+    }
 }

@@ -7,7 +7,10 @@ import com.seulgae.odyssey.job.dto.JobApplicationRequestDTO;
 import com.seulgae.odyssey.job.dto.JobApplicationStatusRequestDTO;
 import com.seulgae.odyssey.job.dto.JobApplicationViewDTO;
 import com.seulgae.odyssey.job.service.JobApplicationService;
+import com.seulgae.odyssey.job.service.JobPostingMemoService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -33,13 +36,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class JobApplicationController {
 
     private final JobApplicationService jobApplicationService;
+    private final JobPostingMemoService jobPostingMemoService;
 
-    public JobApplicationController(JobApplicationService jobApplicationService) {
+    public JobApplicationController(JobApplicationService jobApplicationService, JobPostingMemoService jobPostingMemoService) {
         this.jobApplicationService = jobApplicationService;
+        this.jobPostingMemoService = jobPostingMemoService;
     }
 
     /**
-     * GET /api/v1/job-applications — 지원 현황 목록 (최근 수정 순).
+     * GET /api/v1/job-applications — 지원 현황 목록 (최근 지원일 순).
      *
      * @param me (LoginMember) 로그인 회원 (세션)
      * @return 지원 현황 목록
@@ -47,6 +52,23 @@ public class JobApplicationController {
     @GetMapping
     public List<JobApplicationViewDTO> list(@AuthenticationPrincipal LoginMember me) {
         return jobApplicationService.findAll(me.memberId());
+    }
+
+    /** 공개 공고에서 메모 초안을 생성한다. 지원 내역은 저장하지 않는다. */
+    @PostMapping("/posting-memo")
+    public PostingMemo previewPosting(@Valid @RequestBody PostingMemoRequest request) {
+        return new PostingMemo(jobPostingMemoService.readMemo(request.postingUrl()));
+    }
+
+    /** 메모를 가져올 공고의 주소. */
+    public record PostingMemoRequest(
+            @NotBlank(message = "공고 주소를 입력해 주세요.")
+            @Size(max = 500, message = "공고 주소는 500자 이하입니다.")
+            String postingUrl) {
+    }
+
+    /** 공고에서 추출한 메모 초안. */
+    public record PostingMemo(String memo) {
     }
 
     /**

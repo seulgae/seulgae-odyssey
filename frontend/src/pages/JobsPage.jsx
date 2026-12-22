@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import WorkOutlineOutlined from '@mui/icons-material/WorkOutlineOutlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import Chip from '@mui/material/Chip'
+import Pagination from '@mui/material/Pagination'
 import Stack from '@mui/material/Stack'
 import { createJob, deleteJob, fetchJobs, setJobStatus, updateJob } from '../api/odyssey.js'
 import { useAuth } from '../auth/authContext.js'
@@ -18,19 +19,29 @@ import useMemberData from '../hooks/useMemberData.js'
 
 // 로그인 전(둘러보기)에는 서버에 요청하지 않고 빈 목록을 보여준다.
 const EMPTY_LIST = []
+const PAGE_SIZE = 8
 
 /** 내 채용 지원 내역을 조회하고 추가, 수정, 삭제한다. */
 export default function JobsPage() {
   const { requireLogin, openLogin } = useAuth()
   const { data, error, loading, reload, isGuest } = useMemberData(fetchJobs, EMPTY_LIST)
   const [filter, setFilter] = useState('ALL')
+  const [requestedPage, setRequestedPage] = useState(1)
   const [editing, setEditing] = useState(null)
   const [statusBusy, setStatusBusy] = useState(false)
   const [statusError, setStatusError] = useState(null)
+  const listRef = useRef(null)
 
   const applications = isGuest ? EMPTY_LIST : data ?? EMPTY_LIST
   const jobs = filter === 'ALL' ? applications : applications.filter((job) => job.status === filter)
+  const pageCount = Math.ceil(jobs.length / PAGE_SIZE)
+  const page = Math.min(requestedPage, Math.max(1, pageCount))
+  const visibleJobs = jobs.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
   const countOf = (status) => applications.filter((job) => job.status === status).length
+  const selectFilter = (status) => {
+    setFilter(status)
+    setRequestedPage(1)
+  }
 
   const changeStatus = async (job, status) => {
     setStatusBusy(true)
@@ -77,7 +88,7 @@ export default function JobsPage() {
           label={`전체 ${data ? applications.length : ''}`}
           color={filter === 'ALL' ? 'primary' : 'default'}
           variant={filter === 'ALL' ? 'filled' : 'outlined'}
-          onClick={() => setFilter('ALL')}
+          onClick={() => selectFilter('ALL')}
         />
         {JOB_STATUS_KEYS.map((key) => (
           <Chip
@@ -85,7 +96,7 @@ export default function JobsPage() {
             label={`${JOB_STATUS[key].label} ${data ? countOf(key) : ''}`}
             color={filter === key ? 'primary' : 'default'}
             variant={filter === key ? 'filled' : 'outlined'}
-            onClick={() => setFilter(key)}
+            onClick={() => selectFilter(key)}
           />
         ))}
       </Stack>
@@ -105,17 +116,37 @@ export default function JobsPage() {
           </Card>
         ) : (
           <Box
+            ref={listRef}
             sx={{
               display: 'grid',
               gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' },
               gap: { xs: 1.5, md: 2 },
             }}
           >
-            {jobs.map((job) => (
+            {visibleJobs.map((job) => (
               <JobCard key={job.id} job={job} onEdit={setEditing} onStatusChange={changeStatus} statusBusy={statusBusy} />
             ))}
           </Box>
         ))}
+
+      {pageCount > 1 && (
+        <Pagination
+          count={pageCount}
+          page={page}
+          onChange={(_, nextPage) => {
+            setRequestedPage(nextPage)
+            listRef.current?.scrollIntoView({ block: 'start' })
+          }}
+          aria-label="지원 현황 페이지"
+          getItemAriaLabel={(type, number) => {
+            if (type === 'previous') return '이전 페이지'
+            if (type === 'next') return '다음 페이지'
+            return number == null ? undefined : `${number}페이지`
+          }}
+          color="primary"
+          sx={{ mt: 2, '& .MuiPagination-ul': { justifyContent: 'center' } }}
+        />
+      )}
 
       {editing && !isGuest && (
         <JobFormDialog

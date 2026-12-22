@@ -7,6 +7,7 @@ import com.seulgae.odyssey.job.entity.JobApplication;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
 
 /**
  * 지원 현황 조회·저장 (Spring Data JPA).
@@ -28,10 +29,14 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
     Optional<JobApplication> findByIdAndMemberId(Long id, Long memberId);
 
     /**
-     * 회원의 지원 내역을 최근 수정 순으로 찾는다.
+     * 회원의 지원 내역을 최근 지원일 순으로 조회한다. 지원일이 없는 항목은 마지막에 둔다.
      *
      * @param memberId (Long) 로그인 회원 ID
      * @return 지원 내역 목록
      */
-    List<JobApplication> findByMemberIdOrderByUpdatedAtDescIdDesc(Long memberId);
+    @Query("""
+            select job from JobApplication job where job.memberId = :memberId
+            order by job.appliedDate desc nulls last, job.updatedAt desc, job.id desc
+            """)
+    List<JobApplication> findByMemberIdOrderByAppliedDate(Long memberId);
 }

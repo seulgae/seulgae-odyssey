@@ -31,7 +31,7 @@ public class JobApplicationServiceImpl implements JobApplicationService {
 
     @Override
     public List<JobApplicationViewDTO> findAll(Long memberId) {
-        return jobApplicationRepository.findByMemberIdOrderByUpdatedAtDescIdDesc(memberId).stream()
+        return jobApplicationRepository.findByMemberIdOrderByAppliedDate(memberId).stream()
                 .map(JobApplicationViewDTO::from).toList();
     }
 
