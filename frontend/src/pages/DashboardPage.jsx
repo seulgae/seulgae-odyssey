@@ -3,9 +3,11 @@ import DoneAllRounded from '@mui/icons-material/DoneAllRounded'
 import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined'
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined'
 import TodayOutlined from '@mui/icons-material/TodayOutlined'
+import WorkOutlineOutlined from '@mui/icons-material/WorkOutlineOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
+import Chip from '@mui/material/Chip'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { Link as RouterLink } from 'react-router-dom'
@@ -16,8 +18,10 @@ import EmptyState from '../components/common/EmptyState.jsx'
 import LoadState from '../components/common/LoadState.jsx'
 import SummaryCard from '../components/common/SummaryCard.jsx'
 import DeadlineCalendar from '../features/calendar/DeadlineCalendar.jsx'
+import { JOB_STATUS, JOB_STATUS_KEYS } from '../features/job/jobMeta.js'
 import TodoItem from '../features/todo/TodoItem.jsx'
 import useMemberData from '../hooks/useMemberData.js'
+import { formatDate } from '../utils/date.js'
 
 // 로그인 전(둘러보기)에 보여줄 빈 대시보드
 const EMPTY_DASHBOARD = {
@@ -55,9 +59,9 @@ function Section({ title, to, children }) {
 }
 
 /**
- * 할 일 요약과 다가오는 할 일, 마감 달력을 한눈에 보여준다.
+ * 할 일과 회사 지원 현황, 마감 달력을 한눈에 보여준다.
  * @author seulgae
- * @version 1.2, 할 일 중심으로 정리 (학습·지원 현황·개발 과제 제거)
+ * @version 1.3, 회사 지원 현황 요약 추가
  * @see DeadlineCalendar
  */
 export default function DashboardPage() {
@@ -65,6 +69,8 @@ export default function DashboardPage() {
   const { data, error, loading, reload, isGuest } = useMemberData(fetchDashboard, EMPTY_DASHBOARD)
   const { data: calendarTodos, error: calendarError, reload: reloadCalendar } = useMemberData(fetchTodos, EMPTY_TODOS)
   const guestAction = isGuest ? <Button variant="outlined" size="small" onClick={openLogin}>로그인하고 시작하기</Button> : null
+  const recentJobs = isGuest ? [] : data?.recentJobApplications ?? []
+  const jobCounts = isGuest ? {} : data?.jobStatusCounts ?? {}
 
   /**
    * 할 일의 완료 상태를 저장한 뒤 요약과 달력을 갱신한다.
@@ -169,6 +175,43 @@ export default function DashboardPage() {
               <EmptyState compact icon={TaskAltOutlined} title={isGuest ? '로그인하면 내 할 일이 여기에 보여요' : '남은 할 일이 없어요'} action={guestAction} />
             ) : (
               data.upcomingTodos.map((todo) => <TodoItem key={todo.id} todo={todo} onToggle={toggleTodo} />)
+            )}
+          </Section>
+
+          <Section title="회사 지원 현황" to="/jobs">
+            {recentJobs.length > 0 ? (
+              <>
+                <Box sx={{
+                  display: 'grid', gridTemplateColumns: { xs: 'repeat(3, minmax(0, 1fr))', sm: 'repeat(6, minmax(0, 1fr))' },
+                  gap: 1, mb: 1,
+                }}>
+                  {JOB_STATUS_KEYS.map((status) => (
+                    <Box key={status} sx={{ p: 1, bgcolor: tokens.surfaceSoft, borderRadius: 1, textAlign: 'center' }}>
+                      <Typography sx={{ fontSize: '1.25rem', fontWeight: 750 }}>{jobCounts[status] ?? 0}</Typography>
+                      <Typography variant="caption" color="text.secondary">{JOB_STATUS[status].label}</Typography>
+                    </Box>
+                  ))}
+                </Box>
+                <Stack divider={<Box sx={{ borderBottom: `1px solid ${tokens.line}` }} />}>
+                  {recentJobs.map((job) => {
+                    const details = [job.positionTitle, job.appliedDate && `${formatDate(job.appliedDate)} 지원`]
+                      .filter(Boolean).join(' · ')
+                    return (
+                      <Stack key={job.id} direction="row" spacing={1.5} sx={{ py: 1.25, alignItems: 'center' }}>
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                          <Typography variant="body2" sx={{ fontWeight: 700 }} noWrap>{job.companyName}</Typography>
+                          {details && <Typography variant="caption" color="text.secondary" component="p" noWrap>{details}</Typography>}
+                        </Box>
+                        <Chip size="small" label={JOB_STATUS[job.status].label} color={JOB_STATUS[job.status].color} />
+                      </Stack>
+                    )
+                  })}
+                </Stack>
+              </>
+            ) : (
+              <EmptyState compact icon={WorkOutlineOutlined}
+                title={isGuest ? '로그인하면 지원 현황이 여기에 보여요' : '기록한 지원 내역이 없어요'}
+                action={guestAction} />
             )}
           </Section>
 

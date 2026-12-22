@@ -10,10 +10,10 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
 /**
- * 대시보드 할 일 집계: 남은·오늘 마감·기한 지남·보류·완료 건수를 센다.
+ * 대시보드의 할 일과 지원 현황 요약을 확인한다.
  *
  * @author seulgae
- * @version 1.1, 개발 과제 제거
+ * @version 1.2, 회사 지원 현황의 집계와 최근 내역 추가
  * @see com.seulgae.odyssey.dashboard.repository.DashboardRepository
  */
 class DashboardSummaryDbTest extends DbTestBase {
@@ -47,5 +47,29 @@ class DashboardSummaryDbTest extends DbTestBase {
 
         assertThat(dashboard.has("devAssignment")).isFalse();
         assertThat(dashboard.get("upcomingTodos").size()).isEqualTo(3);
+    }
+
+    @Test
+    void countsOnlyMyApplicationsAndShowsFiveMostRecentlyUpdated() {
+        LoginMember member = signup("dash_jobs_owner");
+        LoginMember other = signup("dash_jobs_other");
+        String path = "/api/v1/job-applications";
+        for (int number = 1; number <= 6; number++) {
+            assertThat(send("POST", path, member, """
+                    {"companyName":"회사 %d","status":"%s"}
+                    """.formatted(number, number == 6 ? "INTERVIEW" : "APPLIED"))).hasStatus(201);
+        }
+        assertThat(send("POST", path, other, """
+                {"companyName":"다른 회원의 회사","status":"INTERVIEW"}
+                """)).hasStatus(201);
+
+        JsonNode dashboard = json(get("/api/v1/dashboard", member));
+        JsonNode counts = dashboard.get("jobStatusCounts");
+        assertThat(counts.get("APPLIED").asInt()).isEqualTo(5);
+        assertThat(counts.get("INTERVIEW").asInt()).isEqualTo(1);
+        JsonNode recent = dashboard.get("recentJobApplications");
+        assertThat(recent.size()).isEqualTo(5);
+        assertThat(recent.get(0).get("companyName").asString()).isEqualTo("회사 6");
+        assertThat(recent.get(4).get("companyName").asString()).isEqualTo("회사 2");
     }
 }
