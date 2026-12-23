@@ -9,3 +9,4 @@ export const JOB_STATUS = {
 }
 
 export const JOB_STATUS_KEYS = Object.keys(JOB_STATUS)
+export const JOB_TIME_ZONE = 'Asia/Seoul'

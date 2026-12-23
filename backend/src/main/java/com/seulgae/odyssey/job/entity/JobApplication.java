@@ -56,6 +56,9 @@ public class JobApplication extends BaseTimeEntity {
     @Column(name = "deadline_date")
     private LocalDate deadlineDate;
 
+    @Column(name = "resume_viewed_date")
+    private LocalDate resumeViewedDate;
+
     @Column(name = "memo", length = 2000)
     private String memo;
 
@@ -101,6 +104,14 @@ public class JobApplication extends BaseTimeEntity {
         if (memo != null) this.memo = memo;
     }
 
+    /** 열람일을 기록하거나 열람 기록을 지운다. */
+    public void updateResumeViewedDate(LocalDate date) {
+        if (date != null && date.isAfter(LocalDate.now(SEOUL))) {
+            throw new IllegalArgumentException("이력서 열람일은 오늘 또는 이전 날짜여야 해요.");
+        }
+        this.resumeViewedDate = date;
+    }
+
     /**
      * 진행 단계를 바꾼다. 처음 '지원' 이후 단계로 바뀔 때 지원일이 비어 있으면 오늘로 채운다.
      *
@@ -143,6 +154,10 @@ public class JobApplication extends BaseTimeEntity {
 
     public LocalDate getDeadlineDate() {
         return deadlineDate;
+    }
+
+    public LocalDate getResumeViewedDate() {
+        return resumeViewedDate;
     }
 
     public String getMemo() {

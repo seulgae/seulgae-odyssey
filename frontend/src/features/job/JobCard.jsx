@@ -8,12 +8,14 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { alpha } from '@mui/material/styles'
 import { tokens } from '../../app/theme.js'
-import { dDay, formatDate } from '../../utils/date.js'
+import { dDay, formatDate, todayString } from '../../utils/date.js'
+import { JOB_TIME_ZONE } from './jobMeta.js'
 import JobStatusChip from './JobStatusChip.jsx'
 
 /** 지원 내역 카드: 회사·포지션·단계(바로 변경)·일정 */
 export default function JobCard({ job, onEdit, onStatusChange, statusBusy }) {
   const deadline = job.status === 'INTERESTED' ? dDay(job.deadlineDate) : null
+  const resumeViewed = job.resumeViewedDate ? dDay(job.resumeViewedDate, todayString(JOB_TIME_ZONE)) : null
 
   return (
     <Card sx={{ p: 2 }}>
@@ -64,6 +66,14 @@ export default function JobCard({ job, onEdit, onStatusChange, statusBusy }) {
           </Typography>
         )}
       </Stack>
+      {resumeViewed && (
+        <Chip
+          size="small"
+          variant="outlined"
+          label={`이력서 열람 ${formatDate(job.resumeViewedDate)} · ${resumeViewed.label}`}
+          sx={{ mt: 1.25 }}
+        />
+      )}
       {job.memo && (
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
           {job.memo}

@@ -28,6 +28,8 @@ public record JobApplicationRequestDTO(
         String postingUrl,
         LocalDate appliedDate,
         LocalDate deadlineDate,
+        Boolean resumeViewed,
+        LocalDate resumeViewedDate,
         @Size(max = 2000, message = "메모는 2000자 이하입니다.")
         String memo) {
 }

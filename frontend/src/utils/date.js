@@ -1,7 +1,8 @@
 /** 날짜 표시 도우미. 서버와 주고받는 날짜는 'YYYY-MM-DD' 문자열이다. */
 
-export function todayString() {
+export function todayString(timeZone) {
   const now = new Date()
+  if (timeZone) return now.toLocaleDateString('sv-SE', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
   const offset = now.getTimezoneOffset() * 60000
   return new Date(now.getTime() - offset).toISOString().slice(0, 10)
 }
@@ -12,14 +13,14 @@ function toDate(value) {
 }
 
 /** 오늘 기준 남은 일수 (지났으면 음수) */
-export function daysFromToday(value) {
+export function daysFromToday(value, today = todayString()) {
   if (!value) return null
-  return Math.round((toDate(value) - toDate(todayString())) / 86400000)
+  return Math.round((toDate(value) - toDate(today)) / 86400000)
 }
 
 /** 'D-3', 'D-day', 'D+2' 와 색상 */
-export function dDay(value) {
-  const diff = daysFromToday(value)
+export function dDay(value, today) {
+  const diff = daysFromToday(value, today)
   if (diff === null) return null
   if (diff === 0) return { label: 'D-day', color: 'warning' }
   if (diff > 0) return { label: `D-${diff}`, color: diff <= 3 ? 'warning' : 'default' }
