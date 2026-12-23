@@ -14,7 +14,7 @@ import com.seulgae.odyssey.job.entity.JobApplicationStatus;
  */
 public record JobApplicationViewDTO(Long id, String companyName, String positionTitle,
                                     JobApplicationStatus status, String channel, String postingUrl,
-                                    LocalDate appliedDate, LocalDate deadlineDate, String memo) {
+                                    LocalDate appliedDate, LocalDate deadlineDate, LocalDate resumeViewedDate, String memo) {
 
     /**
      * 엔티티를 응답 형식으로 바꾼다.
@@ -25,6 +25,6 @@ public record JobApplicationViewDTO(Long id, String companyName, String position
     public static JobApplicationViewDTO from(JobApplication job) {
         return new JobApplicationViewDTO(job.getId(), job.getCompanyName(), job.getPositionTitle(),
                 job.getStatus(), job.getChannel(), job.getPostingUrl(), job.getAppliedDate(),
-                job.getDeadlineDate(), job.getMemo());
+                job.getDeadlineDate(), job.getResumeViewedDate(), job.getMemo());
     }
 }

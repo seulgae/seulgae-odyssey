@@ -46,6 +46,7 @@ public class JobApplicationServiceImpl implements JobApplicationService {
     public JobApplicationViewDTO create(Long memberId, JobApplicationRequestDTO r) {
         JobApplication job = new JobApplication(memberId, r.companyName().strip(), r.positionTitle(), r.status(),
                 r.channel(), emptyToNull(r.postingUrl()), r.appliedDate(), r.deadlineDate(), r.memo());
+        updateResumeView(job, r);
         return JobApplicationViewDTO.from(jobApplicationRepository.save(job));
     }
 
@@ -53,9 +54,18 @@ public class JobApplicationServiceImpl implements JobApplicationService {
     @Transactional
     public JobApplicationViewDTO update(Long memberId, Long jobApplicationId, JobApplicationRequestDTO r) {
         JobApplication job = get(memberId, jobApplicationId);
+        updateResumeView(job, r);
         job.update(r.companyName().strip(), r.positionTitle(), r.status(), r.channel(),
                 emptyToNull(r.postingUrl()), r.appliedDate(), r.deadlineDate(), r.memo());
         return JobApplicationViewDTO.from(job);
+    }
+
+    private static void updateResumeView(JobApplication job, JobApplicationRequestDTO request) {
+        if (request.resumeViewed() == null) return;
+        if (request.resumeViewed() && request.resumeViewedDate() == null) {
+            throw new IllegalArgumentException("이력서 열람일을 선택해 주세요.");
+        }
+        job.updateResumeViewedDate(request.resumeViewed() ? request.resumeViewedDate() : null);
     }
 
     @Override

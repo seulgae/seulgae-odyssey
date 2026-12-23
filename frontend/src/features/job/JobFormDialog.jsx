@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
+import Checkbox from '@mui/material/Checkbox'
+import FormControlLabel from '@mui/material/FormControlLabel'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import { fetchJobPostingMemo } from '../../api/odyssey.js'
 import FormDialog from '../../components/common/FormDialog.jsx'
+import { todayString } from '../../utils/date.js'
 import JobAiDraftPanel from './JobAiDraftPanel.jsx'
 import { applyJobDraft } from './jobAiDraft.js'
-import { JOB_STATUS, JOB_STATUS_KEYS } from './jobMeta.js'
+import { JOB_STATUS, JOB_STATUS_KEYS, JOB_TIME_ZONE } from './jobMeta.js'
 
 const MEMO_LIMIT = 2000
 
@@ -22,6 +25,8 @@ export default function JobFormDialog({ job, onClose, onSave, onDelete, onBulkAi
     postingUrl: job?.postingUrl ?? '',
     appliedDate: job?.appliedDate ?? '',
     deadlineDate: job?.deadlineDate ?? '',
+    resumeViewed: Boolean(job?.resumeViewedDate),
+    resumeViewedDate: job?.resumeViewedDate ?? '',
     memo: job?.memo ?? '',
     noMemoSpace: false,
     aiMemo: '',
@@ -32,6 +37,8 @@ export default function JobFormDialog({ job, onClose, onSave, onDelete, onBulkAi
   const attemptedUrl = useRef(job?.postingUrl?.trim() ?? '')
   const change = (field) => (event) => setForm((prev) => ({ ...prev, [field]: event.target.value }))
   const blankToNull = (value) => (value.trim() === '' ? null : value.trim())
+  const today = todayString(JOB_TIME_ZONE)
+  const invalidResumeDate = form.resumeViewed && (!form.resumeViewedDate || form.resumeViewedDate > today)
 
   useEffect(() => () => postingRequest.current?.abort(), [])
 
@@ -78,6 +85,10 @@ export default function JobFormDialog({ job, onClose, onSave, onDelete, onBulkAi
       postingUrl: blankToNull(form.postingUrl),
       appliedDate: form.appliedDate || null,
       deadlineDate: form.deadlineDate || null,
+      ...(job && {
+        resumeViewed: form.resumeViewed,
+        resumeViewedDate: form.resumeViewed ? form.resumeViewedDate : null,
+      }),
       memo: blankToNull(form.memo),
     })
 
@@ -103,7 +114,7 @@ export default function JobFormDialog({ job, onClose, onSave, onDelete, onBulkAi
       onClose={onClose}
       onSubmit={submit}
       onDelete={job ? onDelete : undefined}
-      submitDisabled={lookup.busy}
+      submitDisabled={lookup.busy || invalidResumeDate}
       deleteMessage={job ? `'${job.companyName}' 지원 내역을 삭제할까요? 되돌릴 수 없습니다.` : undefined}
     >
       {openAi && onBulkAi && (
@@ -166,6 +177,35 @@ export default function JobFormDialog({ job, onClose, onSave, onDelete, onBulkAi
           slotProps={{ inputLabel: { shrink: true } }}
         />
       </Stack>
+      {job && (
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: { sm: 'flex-start' } }}>
+          <FormControlLabel
+            label="이력서 열람"
+            control={
+              <Checkbox
+                checked={form.resumeViewed}
+                onChange={(_, checked) => setForm((prev) => ({
+                  ...prev,
+                  resumeViewed: checked,
+                  resumeViewedDate: checked && !prev.resumeViewedDate ? today : prev.resumeViewedDate,
+                }))}
+              />
+            }
+          />
+          {form.resumeViewed && (
+            <TextField
+              label="열람일"
+              type="date"
+              value={form.resumeViewedDate}
+              onChange={change('resumeViewedDate')}
+              required
+              error={invalidResumeDate}
+              helperText={invalidResumeDate ? '오늘 또는 이전 날짜를 선택해 주세요.' : undefined}
+              slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today } }}
+            />
+          )}
+        </Stack>
+      )}
       <TextField label="메모" placeholder="면접 일정, 준비할 것 등" value={form.memo} onChange={change('memo')} multiline minRows={3} />
     </FormDialog>
   )

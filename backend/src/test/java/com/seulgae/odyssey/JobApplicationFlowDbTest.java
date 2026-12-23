@@ -74,6 +74,42 @@ class JobApplicationFlowDbTest extends DbTestBase {
     }
 
     @Test
+    void recordsAndClearsResumeViewDateWithoutChangingApplicationStatus() {
+        var member = signup("job_resume_view_owner");
+        var created = send("POST", PATH, member, APPLICATION);
+        assertThat(created).hasStatus(201);
+        assertThat(json(created).get("resumeViewedDate").isNull()).isTrue();
+        long id = json(created).get("id").asLong();
+        String item = PATH + "/" + id;
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
+        LocalDate viewed = today.minusDays(3);
+        String recordView = """
+                {"companyName":"오디세이","status":"APPLIED","appliedDate":"2026-12-01",
+                 "resumeViewed":true,"resumeViewedDate":"%s"}
+                """;
+        assertThat(send("PUT", item, member, recordView.formatted(today.plusDays(1)))).hasStatus(400);
+        assertThat(send("PUT", item, member, """
+                {"companyName":"오디세이","resumeViewed":true}
+                """)).hasStatus(400);
+        assertThat(send("PUT", item, member, recordView.formatted(viewed))).hasStatusOk();
+        assertThat(send("PUT", item, member, """
+                {"companyName":"오디세이","status":"APPLIED","appliedDate":"2026-12-01","memo":"전화 대기"}
+                """)).hasStatusOk();
+        assertThat(send("POST", BULK, member, """
+                {"updates":[{"id":%d,"positionTitle":"플랫폼 개발"}]}
+                """.formatted(id))).hasStatus(204);
+        var saved = json(get(PATH, member)).get(0);
+        assertThat(saved.get("resumeViewedDate").asString()).isEqualTo(viewed.toString());
+        assertThat(saved.get("status").asString()).isEqualTo("APPLIED");
+        assertThat(saved.get("appliedDate").asString()).isEqualTo("2026-12-01");
+
+        assertThat(send("PUT", item, member, """
+                {"companyName":"오디세이","status":"APPLIED","appliedDate":"2026-12-01","resumeViewed":false}
+                """)).hasStatusOk();
+        assertThat(json(get(PATH, member)).get(0).get("resumeViewedDate").isNull()).isTrue();
+    }
+
+    @Test
     void listsLatestApplicationDatesFirstAndUndatedApplicationsLast() {
         var member = signup("job_sort_owner");
         assertThat(send("POST", PATH, member, """
