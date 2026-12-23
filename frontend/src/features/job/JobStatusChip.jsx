@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined'
 import Chip from '@mui/material/Chip'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
@@ -15,6 +16,7 @@ export default function JobStatusChip({ status, onChange, disabled }) {
         size="small"
         label={meta.label}
         color={meta.color}
+        icon={status === 'INTERVIEW_NO_SHOW' ? <EventBusyOutlined /> : undefined}
         disabled={disabled}
         onClick={(event) => setAnchor(event.currentTarget)}
         aria-label={`단계 변경 (현재 ${meta.label})`}

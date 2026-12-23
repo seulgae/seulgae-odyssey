@@ -16,6 +16,8 @@ public enum JobApplicationStatus {
     DOCUMENT_PASSED,
     /** 면접 진행 */
     INTERVIEW,
+    /** 면접 불참 */
+    INTERVIEW_NO_SHOW,
     /** 최종 합격 */
     OFFER,
     /** 불합격 */

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import Checkbox from '@mui/material/Checkbox'
@@ -134,6 +135,18 @@ export default function JobFormDialog({ job, onClose, onSave, onDelete, onBulkAi
           ))}
         </TextField>
         <TextField label="지원 경로" placeholder="사람인, 원티드 등" value={form.channel} onChange={change('channel')} />
+        {job && (
+          <Button
+            variant={form.status === 'INTERVIEW_NO_SHOW' ? 'contained' : 'outlined'}
+            color="error"
+            startIcon={<EventBusyOutlined />}
+            aria-pressed={form.status === 'INTERVIEW_NO_SHOW'}
+            onClick={() => setForm((prev) => ({ ...prev, status: 'INTERVIEW_NO_SHOW' }))}
+            sx={{ flexShrink: 0, minHeight: 44, whiteSpace: 'nowrap' }}
+          >
+            면접 불참
+          </Button>
+        )}
       </Stack>
       <Stack spacing={1}>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'flex-start' } }}>

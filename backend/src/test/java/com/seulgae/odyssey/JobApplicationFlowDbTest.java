@@ -74,6 +74,23 @@ class JobApplicationFlowDbTest extends DbTestBase {
     }
 
     @Test
+    void recordsInterviewNoShowAsItsOwnStatus() {
+        var member = signup("job_no_show_owner");
+        var created = send("POST", PATH, member, """
+                {"companyName":"오디세이","status":"INTERVIEW","appliedDate":"2026-12-21","memo":"면접 일정"}
+                """);
+        assertThat(created).hasStatus(201);
+        String item = PATH + "/" + json(created).get("id").asLong();
+        assertThat(send("PATCH", item + "/status", member, """
+                {"status":"INTERVIEW_NO_SHOW"}
+                """)).hasStatusOk();
+        var saved = json(get(PATH, member)).get(0);
+        assertThat(saved.get("status").asString()).isEqualTo("INTERVIEW_NO_SHOW");
+        assertThat(saved.get("appliedDate").asString()).isEqualTo("2026-12-21");
+        assertThat(saved.get("memo").asString()).isEqualTo("면접 일정");
+    }
+
+    @Test
     void recordsAndClearsResumeViewDateWithoutChangingApplicationStatus() {
         var member = signup("job_resume_view_owner");
         var created = send("POST", PATH, member, APPLICATION);
