@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { formatPostingSummary, postingKey, readPostingDraft, splitJobMemo } from '../src/features/job/jobPosting.js'
+import { formatPostingSummary, postingKey, postingSections, readPostingDraft, splitJobMemo } from '../src/features/job/jobPosting.js'
 
 test('잡코리아 상시채용 공고는 구조화 데이터에 날짜가 있어도 마감일을 채우지 않는다', () => {
   const draft = readPostingDraft([
@@ -43,4 +43,24 @@ test('기존 AI 공고 정리와 새 공고 정보를 개인 메모와 함께 �
     { label: '공고 정보', text: '업무 — 개발\n\n조건 — 정규직' },
   ])
   assert.deepEqual(splitJobMemo('기존 메모'), [{ label: '메모', text: '기존 메모' }])
+})
+
+test('공고의 구분자를 제목으로 바꾸고 여러 줄 본문과 일반 문장을 유지한다', () => {
+  const summary = [
+    '상시채용',
+    '기업·사업 — 소프트웨어 개발·공급',
+    '업무 — Java/Spring 시스템 설계',
+    '금융권 SI 프로젝트 수행',
+    '',
+    '기술·요건 — 개발 경력 3년 이상',
+    '근무 — 평일 09:00–18:00',
+  ].join('\n')
+  assert.deepEqual(postingSections(summary), [
+    { title: '', text: '상시채용' },
+    { title: '기업·사업', text: '소프트웨어 개발·공급' },
+    { title: '업무', text: 'Java/Spring 시스템 설계\n금융권 SI 프로젝트 수행' },
+    { title: '기술·요건', text: '개발 경력 3년 이상' },
+    { title: '근무', text: '평일 09:00–18:00' },
+  ])
+  assert.deepEqual(postingSections('항목 구분 없이 작성한 내용'), [{ title: '', text: '항목 구분 없이 작성한 내용' }])
 })

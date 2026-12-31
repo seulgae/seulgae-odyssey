@@ -68,3 +68,22 @@ export function splitJobMemo(memo = '') {
     { label: '공고 정보', text: summaries.filter(Boolean).join('\n\n') },
   ].filter(({ text }) => text)
 }
+
+/** 공고에 저장된 항목 제목을 분리하고 다음 줄의 본문도 같은 항목에 둔다. */
+export function postingSections(text) {
+  const sections = []
+  let section = { title: '', lines: [] }
+  for (const line of text.split(/\r?\n/)) {
+    const heading = line.match(/^\s*(?:\*\*)?([\p{L}\p{N}·/() ]{1,24}?)(?:\*\*)?\s+[—–]\s+(\S.*)$/u)
+    if (heading) {
+      sections.push(section)
+      section = { title: heading[1].trim(), lines: [heading[2]] }
+    } else {
+      section.lines.push(line)
+    }
+  }
+  sections.push(section)
+  return sections
+    .map(({ title, lines }) => ({ title, text: lines.join('\n').trim() }))
+    .filter(({ text }) => text)
+}
