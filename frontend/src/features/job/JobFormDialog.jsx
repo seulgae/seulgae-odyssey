@@ -13,33 +13,36 @@ import { todayString } from '../../utils/date.js'
 import JobAiDraftPanel from './JobAiDraftPanel.jsx'
 import { applyJobDraft } from './jobAiDraft.js'
 import { JOB_STATUS, JOB_STATUS_KEYS, JOB_TIME_ZONE } from './jobMeta.js'
+import { formatPostingSummary, readPostingDraft } from './jobPosting.js'
 
 const MEMO_LIMIT = 2000
 
 /** 등록하거나 수정할 지원 내역을 입력받는다. */
-export default function JobFormDialog({ job, onClose, onSave, onDelete, onBulkAi, openAi = false }) {
+export default function JobFormDialog({ job, onClose, onSave, onDelete, findDuplicate, onOpenDuplicate }) {
   const [form, setForm] = useState({
     companyName: job?.companyName ?? '',
     positionTitle: job?.positionTitle ?? '',
-    status: job?.status ?? 'INTERESTED',
+    status: job?.status ?? 'APPLIED',
     channel: job?.channel ?? '',
     postingUrl: job?.postingUrl ?? '',
-    appliedDate: job?.appliedDate ?? '',
+    appliedDate: job ? job.appliedDate ?? '' : todayString(JOB_TIME_ZONE),
     deadlineDate: job?.deadlineDate ?? '',
     resumeViewed: Boolean(job?.resumeViewedDate),
     resumeViewedDate: job?.resumeViewedDate ?? '',
     memo: job?.memo ?? '',
     noMemoSpace: false,
     aiMemo: '',
+    importedFields: {},
   })
   const [lookup, setLookup] = useState({ busy: false, error: '', success: false })
-  const [aiApplied, setAiApplied] = useState(false)
   const postingRequest = useRef(null)
-  const attemptedUrl = useRef(job?.postingUrl?.trim() ?? '')
   const change = (field) => (event) => setForm((prev) => ({ ...prev, [field]: event.target.value }))
   const blankToNull = (value) => (value.trim() === '' ? null : value.trim())
   const today = todayString(JOB_TIME_ZONE)
   const invalidResumeDate = form.resumeViewed && (!form.resumeViewedDate || form.resumeViewedDate > today)
+  const duplicate = !job || form.postingUrl.trim() !== (job.postingUrl ?? '').trim()
+    ? findDuplicate(form.postingUrl)
+    : null
 
   useEffect(() => () => postingRequest.current?.abort(), [])
 
@@ -48,28 +51,52 @@ export default function JobFormDialog({ job, onClose, onSave, onDelete, onBulkAi
     postingRequest.current = null
     setLookup({ busy: false, error: '', success: false })
     const postingUrl = event.target.value
-    setForm((prev) => ({ ...prev, postingUrl, noMemoSpace: false }))
+    setForm((prev) => {
+      if (prev.postingUrl.trim() === postingUrl.trim()) return { ...prev, postingUrl }
+      const next = { ...prev, postingUrl, noMemoSpace: false, importedFields: {}, aiMemo: '' }
+      for (const [field, value] of Object.entries(prev.importedFields)) {
+        if (prev[field] === value) next[field] = ''
+      }
+      if (prev.aiMemo && prev.memo === prev.aiMemo) next.memo = ''
+      else if (prev.aiMemo && prev.memo.endsWith(`\n\n${prev.aiMemo}`)) {
+        next.memo = prev.memo.slice(0, -prev.aiMemo.length - 2)
+      }
+      return next
+    })
   }
 
-  /** 입력한 공고 주소에서 메모를 생성하고 기존 메모 뒤에 붙인다. */
-  const importPostingMemo = async ({ retry = false } = {}) => {
+  /** 공개 공고에서 읽은 값을 빈 입력란에 채운다. */
+  const importPostingMemo = async () => {
     const url = form.postingUrl.trim()
-    if (!url || postingRequest.current || (!retry && url === attemptedUrl.current)) return
-    attemptedUrl.current = url
+    if (!url || postingRequest.current || duplicate) return
     const controller = new AbortController()
     postingRequest.current = controller
     setLookup({ busy: true, error: '', success: false })
     try {
       const { memo } = await fetchJobPostingMemo(url, controller.signal)
       if (controller.signal.aborted) return
+      const { memo: postingText, ...draft } = readPostingDraft(memo, url)
+      const summary = formatPostingSummary(postingText)
       setForm((prev) => {
-        if (prev.postingUrl.trim() !== url || prev.memo.includes(memo)) return prev
-        const combined = [prev.memo.trimEnd(), memo].filter(Boolean).join('\n\n')
+        const next = { ...prev, importedFields: { ...prev.importedFields } }
+        for (const [field, value] of Object.entries(draft)) {
+          if (!prev[field].trim() && value) {
+            next[field] = value
+            next.importedFields[field] = value
+          }
+        }
+        if (prev.aiMemo === summary || prev.memo.includes(memo)) return next
+        const combined = [prev.memo.trimEnd(), summary].filter(Boolean).join('\n\n')
         return combined.length <= MEMO_LIMIT
-          ? { ...prev, memo: combined, noMemoSpace: false }
-          : { ...prev, noMemoSpace: true }
+          ? { ...next, memo: combined, aiMemo: summary, noMemoSpace: false }
+          : { ...next, noMemoSpace: true }
       })
-      setLookup({ busy: false, error: '', success: true, postingText: memo })
+      setLookup({
+        busy: false,
+        error: draft.companyName && draft.positionTitle ? '' : '회사 이름이나 포지션을 읽지 못했어요. 직접 입력하거나 AI JSON으로 보완해 주세요.',
+        success: Boolean(draft.companyName && draft.positionTitle),
+        postingText,
+      })
     } catch (error) {
       if (!controller.signal.aborted) setLookup({ busy: false, error: error.message, success: false })
     } finally {
@@ -84,7 +111,7 @@ export default function JobFormDialog({ job, onClose, onSave, onDelete, onBulkAi
       status: form.status,
       channel: blankToNull(form.channel),
       postingUrl: blankToNull(form.postingUrl),
-      appliedDate: form.appliedDate || null,
+      appliedDate: !job && form.status === 'INTERESTED' ? null : form.appliedDate || null,
       deadlineDate: form.deadlineDate || null,
       ...(job && {
         resumeViewed: form.resumeViewed,
@@ -93,21 +120,17 @@ export default function JobFormDialog({ job, onClose, onSave, onDelete, onBulkAi
       memo: blankToNull(form.memo),
     })
 
-  const aiSection = (
-    <>
-      <JobAiDraftPanel
-        initiallyExpanded={openAi}
-        postingUrl={form.postingUrl}
-        postingText={lookup.postingText}
-        loading={lookup.busy}
-        onApply={(draft) => {
-          setForm(applyJobDraft(form, draft, lookup.postingText))
-          setAiApplied(true)
-        }}
-      />
-      {aiApplied && <Alert severity="success">AI가 정리한 내용을 입력란에 반영했어요. 확인한 뒤 저장해 주세요.</Alert>}
-    </>
-  )
+  const applyFallback = (draft) => {
+    const next = applyJobDraft(form, {
+      ...draft,
+      memo: draft.memo ? formatPostingSummary(draft.memo) : undefined,
+    }, lookup.postingText)
+    for (const field of ['companyName', 'positionTitle', 'channel', 'deadlineDate']) {
+      if (next[field] !== form[field]) next.importedFields = { ...next.importedFields, [field]: next[field] }
+    }
+    setForm(next)
+    setLookup({ busy: false, error: '', success: true })
+  }
 
   return (
     <FormDialog
@@ -115,16 +138,51 @@ export default function JobFormDialog({ job, onClose, onSave, onDelete, onBulkAi
       onClose={onClose}
       onSubmit={submit}
       onDelete={job ? onDelete : undefined}
-      submitDisabled={lookup.busy || invalidResumeDate}
+      submitDisabled={lookup.busy || invalidResumeDate || !form.companyName.trim() || Boolean(duplicate)}
       deleteMessage={job ? `'${job.companyName}' 지원 내역을 삭제할까요? 되돌릴 수 없습니다.` : undefined}
     >
-      {openAi && onBulkAi && (
-        <Button variant="outlined" onClick={onBulkAi} sx={{ alignSelf: 'flex-start' }}>
-          기존 공고 일괄 수정
-        </Button>
-      )}
-      {openAi && aiSection}
-      <TextField label="회사 이름" value={form.companyName} onChange={change('companyName')} required autoFocus={!openAi} />
+      <Stack spacing={1}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'flex-start' } }}>
+          <TextField
+            label="공고 주소"
+            placeholder="https://"
+            type="url"
+            fullWidth
+            autoFocus={!job}
+            value={form.postingUrl}
+            onChange={changePostingUrl}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                importPostingMemo()
+              }
+            }}
+            helperText="잡코리아·사람인 공고 주소로 지원 정보를 채울 수 있어요."
+          />
+          <Button
+            variant="outlined"
+            disabled={!form.postingUrl.trim() || lookup.busy || Boolean(duplicate)}
+            onClick={importPostingMemo}
+            sx={{ flexShrink: 0, minHeight: 44 }}
+          >
+            {lookup.busy ? '가져오는 중…' : '공고 가져오기'}
+          </Button>
+        </Stack>
+        {duplicate && (
+          <Alert severity="info" action={<Button color="inherit" onClick={() => onOpenDuplicate(duplicate.id)}>기존 내역 열기</Button>}>
+            이미 등록한 공고예요.
+          </Alert>
+        )}
+        {lookup.error && !duplicate && (
+          <>
+            <Alert severity="info">{lookup.error}</Alert>
+            <JobAiDraftPanel postingUrl={form.postingUrl} postingText={lookup.postingText} onApply={applyFallback} />
+          </>
+        )}
+        {form.noMemoSpace && <Alert severity="info">기존 메모와 공고 내용을 합하면 2,000자를 넘어요. 메모를 줄인 뒤 다시 가져올 수 있어요.</Alert>}
+        {lookup.success && !form.noMemoSpace && <Alert severity="success">입력된 지원 정보를 확인하고 저장해 주세요.</Alert>}
+      </Stack>
+      <TextField label="회사 이름" value={form.companyName} onChange={change('companyName')} required />
       <TextField label="포지션" placeholder="예) 백엔드 개발자" value={form.positionTitle} onChange={change('positionTitle')} />
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
         <TextField select label="진행 단계" value={form.status} onChange={change('status')}>
@@ -148,36 +206,12 @@ export default function JobFormDialog({ job, onClose, onSave, onDelete, onBulkAi
           </Button>
         )}
       </Stack>
-      <Stack spacing={1}>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'flex-start' } }}>
-          <TextField
-            label="공고 주소"
-            placeholder="https://"
-            type="url"
-            fullWidth
-            value={form.postingUrl}
-            onChange={changePostingUrl}
-            onBlur={() => importPostingMemo()}
-            helperText="잡코리아·사람인 공고 상세 주소를 입력하면 메모를 가져와요."
-          />
-          <Button
-            disabled={!form.postingUrl.trim() || lookup.busy}
-            onClick={() => importPostingMemo({ retry: true })}
-            sx={{ flexShrink: 0, minHeight: 44 }}
-          >
-            {lookup.busy ? '가져오는 중…' : '공고 메모 가져오기'}
-          </Button>
-        </Stack>
-        {lookup.error && <Alert severity="info">{lookup.error}</Alert>}
-        {form.noMemoSpace && <Alert severity="info">기존 메모와 공고 내용을 합하면 2,000자를 넘어요. 메모를 줄인 뒤 다시 가져올 수 있어요.</Alert>}
-        {lookup.success && !form.noMemoSpace && <Alert severity="success">공고 메모를 가져왔어요. 내용을 확인하고 저장해 주세요.</Alert>}
-      </Stack>
-      {!openAi && aiSection}
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
         <TextField
           label="지원일"
           type="date"
-          value={form.appliedDate}
+          value={!job && form.status === 'INTERESTED' ? '' : form.appliedDate}
+          disabled={!job && form.status === 'INTERESTED'}
           onChange={change('appliedDate')}
           slotProps={{ inputLabel: { shrink: true } }}
           helperText="관심 이후 단계에서 비워 두면 오늘로 기록해요."

@@ -9,8 +9,8 @@ import Typography from '@mui/material/Typography'
 import { buildJobPrompt, parseJobDraft } from './jobAiDraft.js'
 
 /** 공고 프롬프트를 복사하고 AI 답변을 저장 전 입력란에 반영한다. */
-export default function JobAiDraftPanel({ postingUrl, postingText, loading, onApply, initiallyExpanded = false }) {
-  const [expanded, setExpanded] = useState(initiallyExpanded)
+export default function JobAiDraftPanel({ postingUrl, postingText, onApply }) {
+  const [expanded, setExpanded] = useState(false)
   const [answer, setAnswer] = useState('')
   const [message, setMessage] = useState(null)
 
@@ -43,26 +43,25 @@ export default function JobAiDraftPanel({ postingUrl, postingText, loading, onAp
         onClick={() => setExpanded((open) => !open)}
         sx={{ alignSelf: 'flex-start' }}
       >
-        AI로 공고 정리
+        AI JSON으로 보완
       </Button>
       <Collapse in={expanded}>
         <Stack spacing={1.25}>
           <Typography variant="body2" color="text.secondary">
-            공고 주소와 가져온 본문을 담은 프롬프트를 AI에 붙여넣고, 답변을 받아 입력란에 반영하세요.
+            프롬프트를 AI에 붙여넣고 JSON 답변을 아래에 넣으세요. AI가 공고 링크를 읽지 못하면 공고 내용을 함께 붙여넣으세요.
           </Typography>
-          <Button size="small" onClick={copy} disabled={loading} sx={{ alignSelf: 'flex-start' }}>
+          <Button size="small" onClick={copy} sx={{ alignSelf: 'flex-start' }}>
             프롬프트 복사
           </Button>
           <TextField
-            label="AI 답변"
-            autoFocus={initiallyExpanded}
+            label="AI JSON 답변"
             value={answer}
             onChange={(event) => setAnswer(event.target.value)}
             multiline
             minRows={3}
           />
           {message && <Alert severity={message.severity}>{message.text}</Alert>}
-          <Button variant="outlined" onClick={apply} disabled={!answer.trim() || loading} sx={{ alignSelf: 'flex-end' }}>
+          <Button variant="outlined" onClick={apply} disabled={!answer.trim()} sx={{ alignSelf: 'flex-end' }}>
             입력란에 반영
           </Button>
         </Stack>
