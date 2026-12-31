@@ -64,3 +64,13 @@ test('공고의 구분자를 제목으로 바꾸고 여러 줄 본문과 일반 
   ])
   assert.deepEqual(postingSections('항목 구분 없이 작성한 내용'), [{ title: '', text: '항목 구분 없이 작성한 내용' }])
 })
+
+test('공고 본문에서 마침표 뒤에 줄을 바꾸되 날짜와 URL 내부의 점을 보존한다', () => {
+  const summary = '기술·요건 — 경력 3년 이상(졸업예정자 가능). Java 웹 개발 경험 필요. Spring 우대.\n'
+    + '근무 — 2026.12.31 마감. [공고](https://www.saramin.co.kr/zf_user/jobs/view?rec_idx=1)\n'
+    + '서울 근무'
+  assert.deepEqual(postingSections(summary), [
+    { title: '기술·요건', text: '경력 3년 이상(졸업예정자 가능).\nJava 웹 개발 경험 필요.\nSpring 우대.' },
+    { title: '근무', text: '2026.12.31 마감.\n[공고](https://www.saramin.co.kr/zf_user/jobs/view?rec_idx=1)\n서울 근무' },
+  ])
+})
