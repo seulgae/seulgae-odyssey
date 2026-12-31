@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react'
-import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded'
 import WorkOutlineOutlined from '@mui/icons-material/WorkOutlineOutlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
@@ -8,35 +7,46 @@ import Card from '@mui/material/Card'
 import Chip from '@mui/material/Chip'
 import Pagination from '@mui/material/Pagination'
 import Stack from '@mui/material/Stack'
-import { createJob, deleteJob, fetchJobs, setJobStatus, updateJob, updateJobPostings } from '../api/odyssey.js'
+import TextField from '@mui/material/TextField'
+import { createJob, deleteJob, fetchJobs, setJobStatus, updateJob } from '../api/odyssey.js'
 import { useAuth } from '../auth/authContext.js'
 import EmptyState from '../components/common/EmptyState.jsx'
 import LoadState from '../components/common/LoadState.jsx'
 import PageHeader from '../components/common/PageHeader.jsx'
-import JobBulkAiDialog from '../features/job/JobBulkAiDialog.jsx'
 import JobCard from '../features/job/JobCard.jsx'
+import JobDetailsDialog from '../features/job/JobDetailsDialog.jsx'
 import JobFormDialog from '../features/job/JobFormDialog.jsx'
+import { postingKey } from '../features/job/jobPosting.js'
 import { JOB_STATUS, JOB_STATUS_KEYS } from '../features/job/jobMeta.js'
 import useMemberData from '../hooks/useMemberData.js'
 
 // 로그인 전(둘러보기)에는 서버에 요청하지 않고 빈 목록을 보여준다.
 const EMPTY_LIST = []
-const PAGE_SIZE = 8
+const PAGE_SIZE = 12
 
 /** 내 채용 지원 내역을 조회하고 추가, 수정, 삭제한다. */
 export default function JobsPage() {
   const { requireLogin, openLogin } = useAuth()
   const { data, error, loading, reload, isGuest } = useMemberData(fetchJobs, EMPTY_LIST)
   const [filter, setFilter] = useState('ALL')
+  const [search, setSearch] = useState('')
   const [requestedPage, setRequestedPage] = useState(1)
   const [editing, setEditing] = useState(null)
+  const [selectedId, setSelectedId] = useState(null)
   const [statusBusy, setStatusBusy] = useState(false)
   const [statusError, setStatusError] = useState(null)
-  const [updatedCount, setUpdatedCount] = useState(0)
   const listRef = useRef(null)
 
   const applications = isGuest ? EMPTY_LIST : data ?? EMPTY_LIST
-  const jobs = filter === 'ALL' ? applications : applications.filter((job) => job.status === filter)
+  const query = search.trim().toLowerCase()
+  const jobs = applications.filter((job) =>
+    (filter === 'ALL' || job.status === filter) &&
+    [job.companyName, job.positionTitle].some((value) => value?.toLowerCase().includes(query)))
+  const selectedJob = applications.find((job) => job.id === selectedId)
+  const findDuplicate = (url) => {
+    const key = postingKey(url)
+    return key && applications.find((job) => job.id !== editing?.id && postingKey(job.postingUrl) === key)
+  }
   const pageCount = Math.ceil(jobs.length / PAGE_SIZE)
   const page = Math.min(requestedPage, Math.max(1, pageCount))
   const visibleJobs = jobs.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
@@ -60,8 +70,14 @@ export default function JobsPage() {
   }
 
   const save = async (form) => {
-    if (editing.id) await updateJob(editing.id, form)
-    else await createJob(form)
+    if (editing.id) {
+      await updateJob(editing.id, form)
+    } else {
+      const created = await createJob(form)
+      setSearch('')
+      selectFilter('ALL')
+      setSelectedId(created.id)
+    }
     setEditing(null)
     reload()
   }
@@ -69,13 +85,7 @@ export default function JobsPage() {
   const remove = async () => {
     await deleteJob(editing.id)
     setEditing(null)
-    reload()
-  }
-
-  const savePostings = async (updates) => {
-    await updateJobPostings(updates)
-    setEditing(null)
-    setUpdatedCount(updates.length)
+    setSelectedId(null)
     reload()
   }
 
@@ -86,17 +96,20 @@ export default function JobsPage() {
         icon={WorkOutlineOutlined}
         addLabel="지원 내역 추가"
         onAdd={() => requireLogin() && setEditing({})}
-        extraAction={
-          <Button
-            variant="outlined"
-            startIcon={<AutoAwesomeRounded />}
-            onClick={() => requireLogin() && setEditing({ openAi: true })}
-            sx={{ minHeight: 44 }}
-          >
-            AI 답변
-          </Button>
-        }
       />
+
+      {!isGuest && (
+        <TextField
+          label="회사·포지션 검색"
+          size="small"
+          value={search}
+          onChange={(event) => {
+            setSearch(event.target.value)
+            setRequestedPage(1)
+          }}
+          sx={{ mb: 2, width: { xs: '100%', sm: 320 } }}
+        />
+      )}
 
       {/* 단계 필터: 모바일에서는 옆으로 넘겨서 선택 */}
       <Stack
@@ -123,35 +136,28 @@ export default function JobsPage() {
 
       <LoadState loading={loading} error={error} data={data} onRetry={reload} />
       {statusError && !isGuest && <Alert severity="error" sx={{ mb: 2 }}>{statusError}</Alert>}
-      {updatedCount > 0 && !isGuest && (
-        <Alert severity="success" sx={{ mb: 2 }} onClose={() => setUpdatedCount(0)}>
-          공고 {updatedCount}건을 수정했어요.
-        </Alert>
-      )}
 
       {data &&
         (jobs.length === 0 ? (
           <Card>
             <EmptyState
               icon={WorkOutlineOutlined}
-              title={isGuest ? '로그인하면 지원 현황을 기록할 수 있어요' : filter === 'ALL' ? '기록한 지원 내역이 없어요' : '이 단계의 지원 내역이 없어요'}
-              description={!isGuest && filter === 'ALL' ? '관심 있는 회사부터 추가해 보세요.' : undefined}
+              title={isGuest ? '로그인하면 지원 현황을 기록할 수 있어요' : query ? '검색 결과가 없어요' : filter === 'ALL' ? '기록한 지원 내역이 없어요' : '이 단계의 지원 내역이 없어요'}
               action={isGuest ? <Button variant="contained" onClick={openLogin}>로그인하고 시작하기</Button> : null}
             />
           </Card>
         ) : (
-          <Box
-            ref={listRef}
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' },
-              gap: { xs: 1.5, md: 2 },
-            }}
-          >
+          <Card ref={listRef} component="section" aria-label="회사 지원 목록">
+            <Box sx={{ display: { xs: 'none', md: 'grid' }, gridTemplateColumns: 'minmax(0, 1fr) 9rem 8rem 8rem', gap: 2, px: 2, py: 1, bgcolor: 'action.hover', typography: 'caption', color: 'text.secondary' }}>
+              <span>회사 · 포지션</span>
+              <span>진행 단계</span>
+              <span>지원일 / 마감</span>
+              <span>이력서 열람</span>
+            </Box>
             {visibleJobs.map((job) => (
-              <JobCard key={job.id} job={job} onEdit={setEditing} onStatusChange={changeStatus} statusBusy={statusBusy} />
+              <JobCard key={job.id} job={job} onOpen={() => setSelectedId(job.id)} onStatusChange={changeStatus} statusBusy={statusBusy} />
             ))}
-          </Box>
+          </Card>
         ))}
 
       {pageCount > 1 && (
@@ -173,17 +179,20 @@ export default function JobsPage() {
         />
       )}
 
-      {editing?.bulkAi && !isGuest && (
-        <JobBulkAiDialog jobs={applications} onClose={() => setEditing(null)} onSave={savePostings} />
+      {selectedJob && !editing && !isGuest && (
+        <JobDetailsDialog job={selectedJob} onClose={() => setSelectedId(null)} onEdit={() => setEditing(selectedJob)} />
       )}
-      {editing && !editing.bulkAi && !isGuest && (
+      {editing && !isGuest && (
         <JobFormDialog
           job={editing.id ? editing : null}
-          openAi={editing.openAi}
           onClose={() => setEditing(null)}
           onSave={save}
           onDelete={remove}
-          onBulkAi={applications.length > 0 ? () => setEditing({ bulkAi: true }) : undefined}
+          findDuplicate={findDuplicate}
+          onOpenDuplicate={(id) => {
+            setEditing(null)
+            setSelectedId(id)
+          }}
         />
       )}
     </>

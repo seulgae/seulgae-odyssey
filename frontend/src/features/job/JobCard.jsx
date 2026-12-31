@@ -1,84 +1,45 @@
-import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded'
-import Avatar from '@mui/material/Avatar'
+import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded'
+import Box from '@mui/material/Box'
 import ButtonBase from '@mui/material/ButtonBase'
-import Card from '@mui/material/Card'
-import Chip from '@mui/material/Chip'
-import IconButton from '@mui/material/IconButton'
-import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { alpha } from '@mui/material/styles'
-import { tokens } from '../../app/theme.js'
-import { dDay, formatDate, todayString } from '../../utils/date.js'
-import { JOB_TIME_ZONE } from './jobMeta.js'
+import { formatDate } from '../../utils/date.js'
 import JobStatusChip from './JobStatusChip.jsx'
 
-/** 지원 내역 카드: 회사·포지션·단계(바로 변경)·일정 */
-export default function JobCard({ job, onEdit, onStatusChange, statusBusy }) {
-  const deadline = job.status === 'INTERESTED' ? dDay(job.deadlineDate) : null
-  const resumeViewed = job.resumeViewedDate ? dDay(job.resumeViewedDate, todayString(JOB_TIME_ZONE)) : null
+/** 메모를 접어 두고 회사, 포지션, 진행 단계와 주요 날짜를 보여준다. */
+export default function JobCard({ job, onOpen, onStatusChange, statusBusy }) {
+  const showDeadline = job.status === 'INTERESTED' && job.deadlineDate
+  const date = showDeadline ? job.deadlineDate : job.appliedDate
 
   return (
-    <Card sx={{ p: 2 }}>
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
-        <Avatar
-          variant="rounded"
-          sx={{ bgcolor: alpha(tokens.accent, 0.1), color: 'primary.main', fontWeight: 800, borderRadius: 2.5 }}
-        >
-          {job.companyName.slice(0, 1)}
-        </Avatar>
-        <ButtonBase
-          onClick={() => onEdit(job)}
-          disabled={statusBusy}
-          aria-label={`${job.companyName} 지원 내역 수정`}
-          sx={{ flex: 1, minWidth: 0, display: 'block', textAlign: 'left', borderRadius: 1 }}
-        >
-          <Typography variant="subtitle1" sx={{ fontWeight: 700 }} noWrap>
-            {job.companyName}
-          </Typography>
-          {(job.positionTitle || job.channel) && (
-            <Typography variant="body2" color="text.secondary" noWrap>
-              {[job.positionTitle, job.channel].filter(Boolean).join(' · ')}
-            </Typography>
-          )}
-        </ButtonBase>
-        {job.postingUrl && (
-          <IconButton
-            size="small"
-            component="a"
-            href={job.postingUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="공고 열기"
-          >
-            <OpenInNewRounded fontSize="small" />
-          </IconButton>
-        )}
-      </Stack>
-      <Stack direction="row" spacing={1} sx={{ mt: 1.5, alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
+    <Box sx={{
+      display: 'grid',
+      gridTemplateColumns: { xs: 'minmax(0, 1fr) auto', md: 'minmax(0, 1fr) 9rem 8rem 8rem' },
+      alignItems: 'center',
+      columnGap: { xs: 1, md: 2 },
+      rowGap: 0.75,
+      borderTop: '1px solid',
+      borderColor: 'divider',
+      px: 2,
+      py: 1.25,
+    }}>
+      <ButtonBase onClick={onOpen} aria-label={`${job.companyName} 지원 내역 상세`}
+        sx={{ minWidth: 0, justifyContent: 'space-between', gap: 1, textAlign: 'left', borderRadius: 1, py: 0.5 }}>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="subtitle2" noWrap>{job.companyName}</Typography>
+          {job.positionTitle && <Typography variant="body2" color="text.secondary" noWrap>{job.positionTitle}</Typography>}
+        </Box>
+        <ChevronRightRounded fontSize="small" color="action" />
+      </ButtonBase>
+      <Box sx={{ justifySelf: { xs: 'end', md: 'start' } }}>
         <JobStatusChip status={job.status} disabled={statusBusy} onChange={(status) => onStatusChange(job, status)} />
-        {job.deadlineDate && (
-          <Chip size="small" variant="outlined" color={deadline?.color}
-            label={`마감 ${formatDate(job.deadlineDate)}${deadline ? ` · ${deadline.label}` : ''}`} />
-        )}
-        {job.appliedDate && (
-          <Typography variant="caption" color="text.secondary" sx={{ ml: 'auto !important' }}>
-            {formatDate(job.appliedDate)} 지원
-          </Typography>
-        )}
-      </Stack>
-      {resumeViewed && (
-        <Chip
-          size="small"
-          variant="outlined"
-          label={`이력서 열람 ${formatDate(job.resumeViewedDate)} · ${resumeViewed.label}`}
-          sx={{ mt: 1.25 }}
-        />
-      )}
-      {job.memo && (
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-          {job.memo}
-        </Typography>
-      )}
-    </Card>
+      </Box>
+      <Typography variant="caption" color="text.secondary" sx={{ display: { xs: date ? 'block' : 'none', md: 'block' } }}>
+        {date ? `${showDeadline ? '마감' : '지원'} ${formatDate(date)}` : '—'}
+      </Typography>
+      <Typography variant="caption" color="text.secondary"
+        sx={{ gridColumn: { xs: 2, md: 'auto' }, display: { xs: job.resumeViewedDate ? 'block' : 'none', md: 'block' } }}>
+        {job.resumeViewedDate ? `열람 ${formatDate(job.resumeViewedDate)}` : '—'}
+      </Typography>
+    </Box>
   )
 }
