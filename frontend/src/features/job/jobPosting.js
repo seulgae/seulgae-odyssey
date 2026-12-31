@@ -84,6 +84,9 @@ export function postingSections(text) {
   }
   sections.push(section)
   return sections
-    .map(({ title, lines }) => ({ title, text: lines.join('\n').trim() }))
+    .map(({ title, lines }) => ({
+      title,
+      text: lines.join('\n').trim().replace(/(\S\.[”’"'\])]*?)[ \t]+(?=\S)/g, '$1\n'),
+    }))
     .filter(({ text }) => text)
 }
