@@ -1,0 +1,57 @@
+.research-library .write-heading { font-weight: 800; letter-spacing: -0.03em; margin: 0 0 1rem; }
+.research-library .write-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem 1rem; margin-bottom: 1rem; }
+.research-library .write-meta label, .research-library .write-template { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.85rem; color: var(--ink-2); }
+.research-library .write-meta .write-wide { grid-column: 1 / -1; }
+.research-library .write input, .research-library .write textarea, .research-library .write select { padding: 0.45rem 0.6rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
+.research-library .write input:disabled { background: var(--paper-2); color: var(--ink-2); }
+.research-library .write-tabs { display: none; gap: 0.5rem; margin-bottom: 0.5rem; }
+.research-library .write-tabs [role="tab"] { min-height: 44px; padding: 0 1.25rem; border: 1px solid var(--line); border-radius: 22px; background: transparent; font-weight: 600; cursor: pointer; }
+.research-library .write-tabs [aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.research-library .write-panes { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.research-library .write-pane { min-width: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.research-library .write-body { min-height: 60vh; font-family: var(--font-mono); font-size: 0.9rem; line-height: 1.6; resize: vertical; }
+.research-library .write-preview { padding: 0.5rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); overflow: auto; max-height: 75vh; max-height: 75dvh; }
+.research-library .write-template { max-width: 14rem; }
+.research-library .editor-toolbar { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.research-library .editor-toolbar-item { display: inline-flex; gap: 0.2rem; }
+.research-library .editor-tool { padding: 0.25rem 0.7rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper-2); cursor: pointer; }
+.research-library .editor-tool:hover { border-color: var(--accent); }
+.research-library .write-error { color: var(--danger); margin: 1rem 0 0; }
+.research-library .write-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+
+/* 임시 저장본 복원 묻기 */
+.research-library .draft-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0 0 1rem; padding: 0.75rem 1rem;
+  border: 1px solid var(--rule); border-radius: var(--radius); background: var(--accent-soft); }
+.research-library .draft-offer p { margin: 0; flex: 1 1 16rem; font-size: 0.92rem; }
+.research-library .draft-offer time { font-family: var(--font-mono); font-size: 0.85rem; }
+.research-library .draft-offer-actions { display: flex; gap: 0.5rem; }
+
+/* 손가락으로 누르는 화면(태블릿·폰)과 좁은 화면: 누르는 곳을 44px 이상으로 */
+@media (pointer: coarse), (max-width: 1023px) {
+  .research-library .editor-tool { min-width: 44px; min-height: 44px; padding: 0 0.9rem; }
+  .research-library .editor-toolbar select, .research-library .write-template select { min-height: 44px; }
+  .research-library .write input, .research-library .write select { min-height: 44px; }
+  .research-library .write-actions .pill-button, .research-library .draft-offer .pill-button { height: 44px; padding: 0 1.1rem; }
+  .research-library .write-actions .btn { height: 44px; }
+}
+
+/* 1024px 아래(폰, 세로 태블릿): 쓰기/미리보기 탭, 본문 칸은 보이는 화면(키보드 제외) 높이에 맞춥니다 */
+@media (max-width: 1023px) {
+  .research-library .write-tabs { display: flex; }
+  .research-library .write-panes { grid-template-columns: 1fr; }
+  .research-library .write-pane.is-hidden-mobile { display: none; }
+  .research-library .write-body {
+    min-height: 12rem; font-size: 1rem; resize: none;
+    height: calc(100dvh - 7rem); height: calc(var(--vvh, 100dvh) - 7rem);
+  }
+  .research-library .write-preview { max-height: none; }
+  .research-library .editor-toolbar { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; padding-bottom: 2px; }
+  .research-library .editor-toolbar-item { flex: none; }
+}
+@media (max-width: 800px) {
+  .research-library .write-meta { grid-template-columns: 1fr; }
+}
+
+/* 정리 상태 선택(정리 중 / 정리됨) */
+.research-library .write-status { display: flex; align-items: center; gap: 0.5rem; }
+.research-library .write-meta .write-status-option { flex-direction: row; align-items: center; gap: 0.4rem; min-height: 44px; padding: 0 0.75rem; cursor: pointer; }

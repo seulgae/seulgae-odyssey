@@ -62,9 +62,9 @@ async function toApiError(response) {
 /**
  * @param {string} method
  * @param {string} path
- * @param {{ body?: unknown, signal?: AbortSignal, silent401?: boolean }} [options]
+ * @param {{ body?: unknown, signal?: AbortSignal, silent401?: boolean, keepalive?: boolean }} [options]
  */
-export async function apiRequest(method, path, { body, signal, silent401 = false } = {}) {
+export async function apiRequest(method, path, { body, signal, silent401 = false, keepalive = false } = {}) {
   const headers = { Accept: 'application/json' }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (method !== 'GET') {
@@ -72,10 +72,12 @@ export async function apiRequest(method, path, { body, signal, silent401 = false
     if (token) headers['X-XSRF-TOKEN'] = token
   }
 
+  const payload = body === undefined ? undefined : JSON.stringify(body)
   const response = await fetch(path, {
     method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: payload,
+    keepalive: keepalive && (payload === undefined || new Blob([payload]).size <= 60_000),
     credentials: 'same-origin',
     signal,
   })
@@ -88,8 +90,8 @@ export async function apiRequest(method, path, { body, signal, silent401 = false
   }
   if (response.status === 204) return null
   // 등록 API는 201 응답에 본문을 생략할 수 있다.
-  const payload = await response.text()
-  return payload === '' ? null : JSON.parse(payload)
+  const result = await response.text()
+  return result === '' ? null : JSON.parse(result)
 }
 
 export const apiGet = (path, options) => apiRequest('GET', path, options)

@@ -1,0 +1,126 @@
+/*
+ * 손글씨 필기 층. 본문 글자·줄 간격은 건드리지 않고, 본문 상자 위에 겹치는 층만 둔다.
+ * 인쇄에는 필기를 전혀 찍지 않는다(맨 아래 @media print).
+ */
+.research-library .note-surface { position: relative; }
+
+/* 필기 그림층: 본문 전체를 덮지만 누름은 아래 본문으로 통과 */
+.research-library .note-layer { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 2; }
+.research-library .note-ink { stroke: none; }
+.research-library .note-highlight { fill: none; stroke-linecap: round; stroke-linejoin: round; opacity: 0.38; mix-blend-mode: multiply; }
+.research-library[data-theme="dark"] .note-highlight { mix-blend-mode: screen; opacity: 0.55; }
+/* 어두운 화면에서 검정 펜은 밝게 보이게 한다(저장 색은 그대로) */
+.research-library[data-theme="dark"] .note-ink[fill="#1f2328"] { fill: #e8e8e8; }
+.research-library .note-group.is-stale { opacity: 0.3; }
+.research-library .note-group.is-resolved { opacity: 0.45; }
+
+/* 필기 모드 입력층: 펜은 쓰고 손가락은 스크롤(손가락으로도 쓰기를 켜면 스크롤 대신 쓰기) */
+.research-library .note-capture {
+  position: absolute; inset: 0; z-index: 3; cursor: crosshair;
+  touch-action: pan-x pan-y pinch-zoom;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.research-library .note-capture.allow-touch { touch-action: none; }
+.research-library .note-capture.is-eraser { cursor: cell; }
+.research-library .note-surface.is-drawing { -webkit-user-select: none; user-select: none; }
+.research-library .note-surface.is-drawing .markdown-body { outline: 1px dashed var(--line); outline-offset: 0.75rem; }
+
+/* 위치 확인 필요 표시와 반영함 단추 */
+.research-library .note-marker { position: absolute; z-index: 4; display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.research-library .note-chip {
+  height: 28px; padding: 0 0.6rem; border: 1px solid var(--line); border-radius: 14px;
+  background: var(--paper); color: var(--ink); font-size: 0.78rem; cursor: pointer; white-space: nowrap;
+}
+.research-library .note-chip.is-warn { border-color: #d9a400; background: #fff6d6; color: #5c4400; }
+.research-library .note-chip.is-done { border-color: #2f9e44; color: #2f9e44; }
+.research-library .note-chip.is-danger { color: var(--danger); }
+.research-library .note-marker-menu { display: inline-flex; gap: 0.3rem; }
+
+/* 필기 도구: 평소엔 오른쪽 아래의 작은 동그라미 하나(글을 가리지 않게). 끌어 옮기면 그 자리에 두고, 누르면 옆에 도구판이 열린다 */
+.research-library .note-toolbar {
+  position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 35;
+  width: 56px; height: 56px;
+}
+.research-library .note-toolbar[data-moved] { right: auto; bottom: auto; }
+.research-library .note-fab {
+  display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border-radius: 50%;
+  border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.25); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+  font-size: 0.8rem; font-weight: 700; letter-spacing: -0.03em;
+}
+.research-library .note-fab::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--fab); border: 2px solid var(--paper); }
+.research-library .note-fab:active { cursor: grabbing; }
+.research-library .note-toolbar[data-open] .note-fab { background: var(--ink); color: var(--paper); }
+.research-library .note-toolbar .note-status.is-busy {
+  position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 4px; white-space: nowrap;
+  padding: 0.1rem 0.5rem; border-radius: 999px; background: var(--paper); box-shadow: 0 0 0 1px var(--line); min-width: 0;
+}
+/* 도구판: 동그라미 옆에서 화면 안쪽으로 펼친다 */
+.research-library .note-panel {
+  position: absolute; display: grid; gap: 0.5rem; width: max-content; max-width: calc(100vw - 1rem); padding: 0.75rem;
+  border: 1px solid var(--line); border-radius: 28px; background: var(--paper); box-shadow: 0 10px 32px rgb(0 0 0 / 0.25);
+}
+.research-library .note-panel.is-up { bottom: calc(100% + 10px); }
+.research-library .note-panel.is-down { top: calc(100% + 10px); }
+.research-library .note-panel.is-start { left: 0; }
+.research-library .note-panel.is-end { right: 0; }
+.research-library .note-panel.is-center { left: 50%; transform: translateX(-50%); }
+.research-library .note-text-btn { height: 48px; padding: 0 0.9rem; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink-2); font-size: 0.82rem; cursor: pointer; }
+.research-library .note-toolbar-row { display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 0.4rem; }
+/* 모든 버튼은 동그랗게 */
+.research-library .note-tool {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 48px; height: 48px; padding: 0; border: 1px solid var(--line); border-radius: 50%;
+  background: var(--paper-2); color: var(--ink); cursor: pointer; font-size: 0.78rem; font-weight: 600; letter-spacing: -0.03em;
+}
+.research-library .note-tool[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.research-library .note-tool:disabled { opacity: 0.35; cursor: default; }
+.research-library .note-icon span { font-size: 1.3rem; line-height: 1; }
+.research-library .note-tool.is-primary { width: auto; padding: 0 1.1rem; border-radius: 999px; background: var(--ink); color: var(--paper); border-color: var(--ink); font-size: 0.86rem; }
+.research-library .note-width span { display: inline-block; width: var(--dot); height: var(--dot); border-radius: 50%; background: currentColor; vertical-align: middle; }
+.research-library .note-swatch {
+  flex: none; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--paper); background: var(--swatch); cursor: pointer;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.research-library .note-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink); }
+.research-library .note-sep { width: 5px; height: 5px; border-radius: 50%; background: var(--line); margin: 0 0.2rem; }
+.research-library .note-touch {
+  display: inline-flex; align-items: center; gap: 0.4rem; height: 48px; padding: 0 0.9rem 0 0.7rem;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--paper-2); font-size: 0.82rem; cursor: pointer;
+}
+.research-library .note-touch:has(input:checked) { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.research-library .note-touch input { width: 18px; height: 18px; margin: 0; accent-color: currentColor; border-radius: 50%; }
+.research-library .note-status { font-size: 0.8rem; color: var(--ink-2); min-width: 5.5rem; }
+
+/* 필기 중에도 본문 끝이 동그라미에 가리지 않게 */
+.research-library .post.is-noting { padding-bottom: 5rem; }
+
+/* 글 수정의 "필기 보며 수정": 넓은 화면은 왼쪽 필기 글·오른쪽 편집기, 좁은 화면은 필기/글 탭 */
+.research-library .note-split-switch { margin: 0 0 1rem; }
+.research-library .note-split-tabs { display: none; gap: 0.5rem; margin-bottom: 0.75rem; }
+.research-library .note-split-tabs [role="tab"] { min-height: 44px; padding: 0 1.25rem; border: 1px solid var(--line); border-radius: 22px; background: transparent; font-weight: 600; cursor: pointer; }
+.research-library .note-split-tabs [aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.research-library .note-review { padding: 0 1rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); }
+.research-library .note-review-head {
+  position: sticky; top: 0; z-index: 6; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 0.5rem; margin: 0 -1rem 0.5rem; padding: 0.6rem 1rem; border-bottom: 1px solid var(--line); background: var(--paper); font-size: 0.85rem;
+}
+@media (min-width: 1024px) {
+  .research-library .note-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+  .research-library .note-split-side {
+    position: sticky; top: calc(var(--header-h) + 0.5rem); overflow-y: auto; overscroll-behavior: contain;
+    max-height: calc(100vh - var(--header-h) - 1rem); max-height: calc(100dvh - var(--header-h) - 1rem);
+  }
+  /* 오른쪽 칸이 좁아지므로 편집기는 쓰기/미리보기 탭 하나씩 */
+  .research-library .note-split-main .write-tabs { display: flex; }
+  .research-library .note-split-main .write-panes { grid-template-columns: 1fr; }
+  .research-library .note-split-main .write-pane.is-hidden-mobile { display: none; }
+}
+@media (max-width: 1023px) {
+  .research-library .note-split-tabs { display: flex; }
+  .research-library .note-split .is-hidden-narrow { display: none; }
+}
+
+@media print {
+  .research-library .note-layer, .research-library .note-capture, .research-library .note-marker, .research-library .note-toolbar, .research-library .note-switch, .research-library .note-split-switch { display: none !important; }
+}

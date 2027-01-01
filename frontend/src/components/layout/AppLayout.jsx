@@ -5,7 +5,7 @@ import Box from '@mui/material/Box'
 import IconButton from '@mui/material/IconButton'
 import Toolbar from '@mui/material/Toolbar'
 import { alpha } from '@mui/material/styles'
-import { Outlet } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
 import { tokens } from '../../app/theme.js'
 import MobileNav from './MobileNav.jsx'
 import Sidebar from './Sidebar.jsx'
@@ -22,10 +22,20 @@ import NotificationBell from '../../features/notification/NotificationBell.jsx'
  */
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(true)
+  const { pathname } = useLocation()
+
+  if (/^\/research(?:\/|$)/.test(pathname) && navigator.userAgent.endsWith(' OdysseyAndroid')) {
+    return (
+      <Box component="main" sx={{ minHeight: '100vh', bgcolor: 'background.default', p: 2 }}>
+        <Outlet />
+      </Box>
+    )
+  }
 
   return (
     <Box sx={{ minHeight: '100%', bgcolor: 'background.paper', overflowX: 'clip' }}>
       <AppBar
+        data-odyssey-chrome
         position="fixed"
         elevation={0}
         sx={{
@@ -61,6 +71,7 @@ export default function AppLayout() {
       {/* 데스크톱 사이드바 */}
       <Box
         id="desktop-sidebar"
+        data-odyssey-chrome
         inert={!sidebarOpen}
         sx={{
           display: { xs: 'none', md: 'block' },
@@ -78,6 +89,7 @@ export default function AppLayout() {
 
       <Box
         component="main"
+        data-odyssey-content
         sx={{
           pt: `${tokens.headerHeight}px`,
           ml: { md: 2.5 },

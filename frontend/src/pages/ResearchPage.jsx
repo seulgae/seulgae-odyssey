@@ -1,118 +1,108 @@
-import { useCallback } from 'react'
-import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded'
+import { useState } from 'react'
 import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined'
-import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import Card from '@mui/material/Card'
-import Chip from '@mui/material/Chip'
-import ListItemButton from '@mui/material/ListItemButton'
 import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
-import { Link, useParams } from 'react-router-dom'
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
+import { NavLink, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { apiGet } from '../api/client.js'
 import { useAuth } from '../auth/authContext.js'
 import EmptyState from '../components/common/EmptyState.jsx'
 import LoadState from '../components/common/LoadState.jsx'
 import PageHeader from '../components/common/PageHeader.jsx'
+import HomePage from '../features/research/pages/HomePage.jsx'
+import NotFoundPage from '../features/research/pages/NotFoundPage.jsx'
+import PostPage from '../features/research/pages/PostPage.jsx'
+import SearchPage from '../features/research/pages/SearchPage.jsx'
+import WritePage from '../features/research/pages/WritePage.jsx'
+import SolvePage from '../features/research/pages/study/SolvePage.jsx'
+import StudyHomePage from '../features/research/pages/study/StudyHomePage.jsx'
+import StudySetPage from '../features/research/pages/study/StudySetPage.jsx'
+import WrongNotePage from '../features/research/pages/study/WrongNotePage.jsx'
 import useMemberData from '../hooks/useMemberData.js'
+import '../features/research/styles/base.css'
 
-const POSTS_API = '/api/v1/research/posts'
-const INDEX = '/research'
-const fetchPosts = () => apiGet(POSTS_API)
-const statuses = { done: '정리 완료', draft: '정리 중', unused: '사용 안 함' }
+const index = '/research'
+const library = index + '/library'
+const checkAccess = () => apiGet('/api/v1/research/lab/access').then(() => true)
 
-function PostMeta({ post }) {
-  return (
-    <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
-      <Chip size="small" variant="outlined" label={statuses[post.status] ?? post.status} />
-      {post.category && <Typography variant="caption" color="text.secondary">{post.category}</Typography>}
-    </Stack>
-  )
-}
-
-function ResearchLink({ href, children }) {
-  if (href?.startsWith('/posts/')) return <Link to={`${INDEX}${href.slice('/posts'.length)}`}>{children}</Link>
-  return <a href={href}>{children}</a>
-}
-
-function ResearchList() {
-  const result = useMemberData(fetchPosts, null)
-  const posts = result.data
-  return (
-    <>
-      <PageHeader title="기술 연구소" icon={MenuBookOutlined} description={posts ? `글 ${posts.length}개` : undefined} />
-      <LoadState {...result} onRetry={result.reload} />
-      {posts?.length === 0 && <EmptyState title="조회할 글이 없어요" icon={MenuBookOutlined} />}
-      {!!posts?.length && (
-        <Card component="section" aria-label="기술 연구소 글 목록">
-          {posts.map((post, index) => (
-            <ListItemButton
-              key={post.slug}
-              component={Link}
-              to={`${INDEX}/${encodeURIComponent(post.slug)}`}
-              divider={index < posts.length - 1}
-              sx={{ py: 1.5, px: { xs: 2, sm: 3 } }}
-            >
-              <Stack spacing={0.6} sx={{ minWidth: 0 }}>
-                <Typography component="h2" variant="subtitle1" fontWeight={700}>{post.title}</Typography>
-                {post.summary && <Typography variant="body2" color="text.secondary">{post.summary}</Typography>}
-                <PostMeta post={post} />
-              </Stack>
-            </ListItemButton>
-          ))}
-        </Card>
-      )}
-    </>
-  )
-}
-
-function ResearchDetail({ slug }) {
-  const load = useCallback(() => apiGet(`${POSTS_API}/${encodeURIComponent(slug)}`), [slug])
-  const result = useMemberData(load, null)
-  const post = result.data
-  return (
-    <>
-      <Button component={Link} to={INDEX} startIcon={<ArrowBackRounded />} sx={{ mb: 1.5 }}>글 목록</Button>
-      <LoadState {...result} onRetry={result.reload} />
-      {post && (
-        <Card component="article" sx={{ p: { xs: 2.5, sm: 4 } }}>
-          <Stack spacing={1.25} sx={{ mb: 3 }}>
-            <Typography component="h1" variant="h5" sx={{ overflowWrap: 'anywhere' }}>{post.title}</Typography>
-            {post.summary && <Typography color="text.secondary">{post.summary}</Typography>}
-            <PostMeta post={post} />
-          </Stack>
-          <Box sx={{
-            lineHeight: 1.75,
-            overflowWrap: 'anywhere',
-            '& pre': { p: 2, bgcolor: 'action.hover', borderRadius: 1, overflowX: 'auto', overflowWrap: 'normal' },
-            '& img': { maxWidth: '100%' },
-            '& table': { display: 'block', overflowX: 'auto', borderCollapse: 'collapse' },
-            '& th, & td': { border: '1px solid', borderColor: 'divider', p: 1 },
-          }}>
-            <ReactMarkdown remarkPlugins={[remarkGfm]} components={{ a: ResearchLink }}>
-              {post.bodyMd}
-            </ReactMarkdown>
-          </Box>
-        </Card>
-      )}
-    </>
-  )
-}
-
-/** 오디세이 로그인으로 기술 연구소의 목록과 글 본문을 조회한다. */
-export default function ResearchPage() {
+function PostRoute() {
   const { slug } = useParams()
-  const { isMember, openLogin } = useAuth()
+  return <PostPage key={slug} />
+}
+
+function EditRoute() {
+  const { slug } = useParams()
+  return <WritePage key={slug ?? 'new'} />
+}
+
+function SolveRoute() {
+  const { search } = useLocation()
+  return <SolvePage key={search} />
+}
+
+/** 연구소의 취업 준비 글·필기·학습실을 오디세이 메뉴에서 제공한다. */
+export default function ResearchPage() {
+  const { member, isMember, openLogin } = useAuth()
+  const embedded = navigator.userAgent.endsWith(' OdysseyAndroid')
   if (!isMember) {
     return (
       <>
-        <PageHeader title="기술 연구소" icon={MenuBookOutlined} />
+        {!embedded && <PageHeader title="취업 준비" icon={MenuBookOutlined} />}
         <EmptyState icon={MenuBookOutlined} title="로그인하고 글을 확인하세요"
           action={<Button variant="contained" onClick={openLogin}>로그인</Button>} />
       </>
     )
   }
-  return slug ? <ResearchDetail key={slug} slug={slug} /> : <ResearchList />
+
+  return <ResearchLibrary key={member.memberId} embedded={embedded} />
+}
+
+function ResearchLibrary({ embedded }) {
+  const [dark, setDark] = useState(false)
+  const access = useMemberData(checkAccess, null)
+  if (!access.data) {
+    return (
+      <>
+        {!embedded && <PageHeader title="취업 준비" icon={MenuBookOutlined} />}
+        {access.error?.status === 403
+          ? <EmptyState icon={MenuBookOutlined} title="이 계정에 연결된 취업 준비 자료가 없어요" />
+          : <LoadState {...access} onRetry={access.reload} />}
+      </>
+    )
+  }
+
+  return (
+    <>
+      <div className="research-navigation">
+        {!embedded && <PageHeader title="취업 준비" icon={MenuBookOutlined} />}
+        <Stack component="nav" direction="row" spacing={.5} useFlexGap
+          aria-label="취업 준비 메뉴" sx={{ flexWrap: 'wrap', mb: 2, '& a[aria-current="page"]': { bgcolor: 'action.selected' } }}>
+          <Button component={NavLink} to={index} end>전체 글</Button>
+          <Button component={NavLink} to={library + '/done'}>정리 완료</Button>
+          <Button component={NavLink} to={library + '/drafts'}>정리 중</Button>
+          <Button component={NavLink} to={library + '/unused'}>사용 안 함</Button>
+          <Button component={NavLink} to={library + '/search'}>검색</Button>
+          <Button component={NavLink} to={library + '/study'}>학습실</Button>
+          <Button component={NavLink} to={library + '/write'}>글쓰기</Button>
+          <Button aria-pressed={dark} onClick={() => setDark(!dark)}>어두운 테마</Button>
+        </Stack>
+      </div>
+      <div id="research-library" className="research-library" data-theme={dark ? 'dark' : 'light'} data-embedded={embedded || undefined}>
+        <Routes>
+          <Route index element={<HomePage key="all" />} />
+          <Route path="library/done" element={<HomePage key="done" status="done" />} />
+          <Route path="library/drafts" element={<HomePage key="draft" status="draft" />} />
+          <Route path="library/unused" element={<HomePage key="unused" status="unused" />} />
+          <Route path="library/search" element={<SearchPage />} />
+          <Route path="library/write" element={<EditRoute />} />
+          <Route path="library/write/:slug" element={<EditRoute />} />
+          <Route path="library/study" element={<StudyHomePage />} />
+          <Route path="library/study/solve" element={<SolveRoute />} />
+          <Route path="library/study/wrong" element={<WrongNotePage />} />
+          <Route path="library/study/posts/:slug" element={<StudySetPage />} />
+          <Route path=":slug" element={<PostRoute />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </div>
+    </>
+  )
 }

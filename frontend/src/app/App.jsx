@@ -42,7 +42,7 @@ function AppRoutes() {
           <Route path="todos" element={<TodosPage key="planner" />} />
           <Route path="jobs" element={<JobsPage />} />
           {researchEnabled && (
-            <Route path="research/:slug?" element={<Suspense fallback={<CircularProgress size={28} />}><ResearchPage /></Suspense>} />
+            <Route path="research/*" element={<Suspense fallback={<CircularProgress size={28} />}><ResearchPage /></Suspense>} />
           )}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
