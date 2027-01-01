@@ -3,6 +3,7 @@ package com.seulgae.odyssey.global.error;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import com.seulgae.odyssey.research.ResearchApiException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -20,6 +21,12 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  */
 @RestControllerAdvice
 public class ApiExceptionHandler {
+
+    /** 연구소 API의 상태와 메시지를 오디세이 공통 오류 형식으로 반환한다. */
+    @ExceptionHandler(ResearchApiException.class)
+    public ProblemDetail handleResearch(ResearchApiException error) {
+        return ProblemDetail.forStatusAndDetail(error.getStatus(), error.getMessage());
+    }
 
     /**
      * 대상 없음 → 404.

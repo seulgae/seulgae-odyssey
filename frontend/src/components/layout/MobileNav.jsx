@@ -53,6 +53,7 @@ export default function MobileNav() {
   return (
     <>
       <Paper
+        data-odyssey-chrome
         elevation={0}
         sx={{
           position: 'fixed',

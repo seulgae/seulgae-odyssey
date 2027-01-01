@@ -1,0 +1,31 @@
+@media print {
+  .research-library[data-theme] {
+    --paper: #fff !important; --paper-2: #fff !important; --surface-soft: #f3f3f3 !important;
+    --ink: #000 !important; --ink-2: #000 !important; --line: #bbb !important; --line-soft: #ddd !important;
+    --accent: #000 !important; --accent-soft: #f3f3f3 !important; --rule: #000 !important;
+    --code-bg: #f3f3f3 !important; --code-block-bg: #f5f5f5 !important; --code-block-ink: #000 !important;
+    color-scheme: light !important;
+  }
+  body:has(.research-library .post-layout) [data-odyssey-chrome], .research-navigation { display: none !important; }
+  body:has(.research-library .post-layout) [data-odyssey-content],
+  body:has(.research-library .post-layout) [data-odyssey-content] > div,
+  .research-library:has(.post-layout) { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+
+  /* 제목·본문 외에는 모두 숨김: 헤더, 카테고리, 날짜·버튼, 태그, 목차, 다른 글 목록, 푸터 */
+  .research-library :is(.reading-progress, .post-aside, .toc-mobile, .post-cat, .post-meta, .tag-box, .related, .status-badge) { display: none !important; }
+
+
+  .research-library .post-layout { display: block !important; padding: 0 !important; }
+  .research-library .post-head { margin: 0 0 1.5rem !important; padding: 0 0 1rem !important; border-bottom: 1px solid #000 !important; }
+  .research-library .post-head h1 { color: #000 !important; font-size: 20pt !important; margin: 0 !important; }
+
+  .research-library .markdown-body, .research-library .markdown-body * { color: #000 !important; }
+  .research-library .markdown-body { font-size: 11pt !important; line-height: 1.7 !important; }
+  .research-library .markdown-body a { text-decoration: underline !important; }
+  .research-library .markdown-body .table-wrap { overflow: visible !important; margin-left: 0 !important; margin-right: 0 !important; padding: 0 !important; }
+  .research-library .markdown-body pre { white-space: pre-wrap !important; word-break: break-word !important; overflow: visible !important; background: #f5f5f5 !important; border: 1px solid #bbb !important; }
+  .research-library .markdown-body code { background: #f3f3f3 !important; }
+  .research-library .markdown-body :is(h1, h2, h3) { break-after: avoid; }
+  .research-library .markdown-body :is(pre, table, img, blockquote) { break-inside: avoid; }
+
+}

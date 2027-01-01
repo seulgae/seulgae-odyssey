@@ -10,7 +10,7 @@ const todos = { label: '일정 플래너', short: '플래너', path: '/todos', i
 const jobs = { label: '회사 지원 현황', path: '/jobs', icon: WorkOutlineOutlined, description: '관심 공고와 지원 단계를 관리해요' }
 export const researchEnabled = import.meta.env.VITE_RESEARCH_ENABLED === 'true'
 const researchItems = researchEnabled
-  ? [{ label: '기술 연구소', path: '/research', icon: MenuBookOutlined, description: '개발 글과 공부 기록을 읽어요' }]
+  ? [{ label: '취업 준비', path: '/research', icon: MenuBookOutlined, description: '면접 복기와 기술 공부 글을 읽어요' }]
   : []
 
 /**
