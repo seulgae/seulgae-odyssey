@@ -4,7 +4,7 @@
 
 할 일을 관리하는 웹 앱입니다. 오늘 할 일과 일정을 기록하고, 계획을 지키면 음식 보상을 받습니다.
 
-[운영 서비스](https://seulgae-lab.tail2fcf41.ts.net:8443/) · [GitHub Actions](https://github.com/seulgae/seulgae-odyssey/actions) · [릴리스 목록](https://github.com/seulgae/seulgae-odyssey/releases)
+[운영 서비스](https://seulgae-lab.tail2fcf41.ts.net/) · [GitHub Actions](https://github.com/seulgae/seulgae-odyssey/actions) · [릴리스 목록](https://github.com/seulgae/seulgae-odyssey/releases)
 
 ## 주요 기능
 
@@ -14,7 +14,7 @@
 | 오늘 To-do List | `/today-todos` | 오늘 마감 + 마감 지난 미완료 할 일, 완료 체크 |
 | 일정 플래너 | `/todos` | 마감일·중요도·메모 기록, 주간·월간 보기, 선택 삭제와 계획 달성 보상 |
 | 회사 지원 현황 | `/jobs` | 관심 공고와 지원 내역 등록, 진행 단계별 조회, 지원일·마감일·메모 관리 |
-| 취업 준비 | `/research` | 면접 복기와 기술 노트 검색·편집, 손글씨 필기, 문제집·복습·오답 노트 |
+| 취업 준비 | `/research` | 면접 복기와 기술 노트 검색·편집, 손글씨 필기 |
 
 로그인 전에는 둘러보기 화면을 사용할 수 있습니다. 개인 기록을 저장하려면 아이디로 로그인합니다. AI(ChatGPT·Gemini·Claude 등)를 활용한 가져오기는 화면에서 제공하는 프롬프트와 응답 붙여넣기로 진행합니다.
 

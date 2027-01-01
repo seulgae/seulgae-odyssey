@@ -1,8 +1,12 @@
 import { useState } from 'react'
+import DarkModeOutlined from '@mui/icons-material/DarkModeOutlined'
+import LightModeOutlined from '@mui/icons-material/LightModeOutlined'
 import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined'
 import Button from '@mui/material/Button'
+import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
-import { NavLink, Route, Routes, useLocation, useParams } from 'react-router-dom'
+import Tooltip from '@mui/material/Tooltip'
+import { NavLink, Route, Routes, useParams } from 'react-router-dom'
 import { apiGet } from '../api/client.js'
 import { useAuth } from '../auth/authContext.js'
 import EmptyState from '../components/common/EmptyState.jsx'
@@ -13,10 +17,6 @@ import NotFoundPage from '../features/research/pages/NotFoundPage.jsx'
 import PostPage from '../features/research/pages/PostPage.jsx'
 import SearchPage from '../features/research/pages/SearchPage.jsx'
 import WritePage from '../features/research/pages/WritePage.jsx'
-import SolvePage from '../features/research/pages/study/SolvePage.jsx'
-import StudyHomePage from '../features/research/pages/study/StudyHomePage.jsx'
-import StudySetPage from '../features/research/pages/study/StudySetPage.jsx'
-import WrongNotePage from '../features/research/pages/study/WrongNotePage.jsx'
 import useMemberData from '../hooks/useMemberData.js'
 import '../features/research/styles/base.css'
 
@@ -34,12 +34,7 @@ function EditRoute() {
   return <WritePage key={slug ?? 'new'} />
 }
 
-function SolveRoute() {
-  const { search } = useLocation()
-  return <SolvePage key={search} />
-}
-
-/** 연구소의 취업 준비 글·필기·학습실을 오디세이 메뉴에서 제공한다. */
+/** 연구소의 취업 준비 글과 필기를 오디세이 메뉴에서 제공한다. */
 export default function ResearchPage() {
   const { member, isMember, openLogin } = useAuth()
   const embedded = navigator.userAgent.endsWith(' OdysseyAndroid')
@@ -58,6 +53,7 @@ export default function ResearchPage() {
 
 function ResearchLibrary({ embedded }) {
   const [dark, setDark] = useState(false)
+  const themeLabel = dark ? '밝은 테마로 전환' : '어두운 테마로 전환'
   const access = useMemberData(checkAccess, null)
   if (!access.data) {
     return (
@@ -74,16 +70,24 @@ function ResearchLibrary({ embedded }) {
     <>
       <div className="research-navigation">
         {!embedded && <PageHeader title="취업 준비" icon={MenuBookOutlined} />}
-        <Stack component="nav" direction="row" spacing={.5} useFlexGap
-          aria-label="취업 준비 메뉴" sx={{ flexWrap: 'wrap', mb: 2, '& a[aria-current="page"]': { bgcolor: 'action.selected' } }}>
+        <Stack component="nav" direction="row" spacing={.5} useFlexGap aria-label="취업 준비 메뉴" sx={{
+          justifyContent: 'flex-end',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          mb: 2,
+          '& .MuiButton-root': { minWidth: 0, px: { xs: 1, sm: 1.5 }, py: 1 },
+          '& a[aria-current="page"]': { bgcolor: 'action.selected' },
+        }}>
           <Button component={NavLink} to={index} end>전체 글</Button>
           <Button component={NavLink} to={library + '/done'}>정리 완료</Button>
           <Button component={NavLink} to={library + '/drafts'}>정리 중</Button>
           <Button component={NavLink} to={library + '/unused'}>사용 안 함</Button>
-          <Button component={NavLink} to={library + '/search'}>검색</Button>
-          <Button component={NavLink} to={library + '/study'}>학습실</Button>
           <Button component={NavLink} to={library + '/write'}>글쓰기</Button>
-          <Button aria-pressed={dark} onClick={() => setDark(!dark)}>어두운 테마</Button>
+          <Tooltip title={themeLabel}>
+            <IconButton aria-label={themeLabel} color="primary" onClick={() => setDark((value) => !value)}>
+              {dark ? <LightModeOutlined /> : <DarkModeOutlined />}
+            </IconButton>
+          </Tooltip>
         </Stack>
       </div>
       <div id="research-library" className="research-library" data-theme={dark ? 'dark' : 'light'} data-embedded={embedded || undefined}>
@@ -95,10 +99,6 @@ function ResearchLibrary({ embedded }) {
           <Route path="library/search" element={<SearchPage />} />
           <Route path="library/write" element={<EditRoute />} />
           <Route path="library/write/:slug" element={<EditRoute />} />
-          <Route path="library/study" element={<StudyHomePage />} />
-          <Route path="library/study/solve" element={<SolveRoute />} />
-          <Route path="library/study/wrong" element={<WrongNotePage />} />
-          <Route path="library/study/posts/:slug" element={<StudySetPage />} />
           <Route path=":slug" element={<PostRoute />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { postApi } from "../api/client";
 import MarkdownView from "../components/MarkdownView";
@@ -12,7 +12,6 @@ import TistoryExportButton from "../components/TistoryExportButton";
 import PostMoreMenu from "../components/PostMoreMenu";
 import NotFoundPage from "./NotFoundPage";
 import usePostNotes from "../notes/usePostNotes";
-import QuestionGenerator from "../study/QuestionGenerator";
 import { POST_STATUSES, postListPath } from "../postStatus";
 import "../styles/print.css";
 
@@ -31,27 +30,14 @@ function ReadingProgress() {
   return <div className="reading-progress" aria-hidden="true" style={{ transform: `scaleX(${ratio})` }} />;
 }
 
-/* 학습실 근거 링크(#block-n): 그 본문 블록으로 이동해 2초 동안 표시합니다 */
-function flashBlock(index) {
-  const el = document.querySelector(`[data-block-index="${index}"]`);
-  if (!el) return undefined;
-  el.scrollIntoView?.({ block: "center" });
-  el.classList.add("is-flash");
-  const timer = setTimeout(() => el.classList.remove("is-flash"), 2000);
-  return () => clearTimeout(timer);
-}
-
 /** 글 상세: 위에서 아래로 스크롤하며 읽는 본문, 오른쪽 목차, 태그, 같은 카테고리 다른 글. */
 export default function PostPage() {
   const { slug } = useParams();
-  const { hash, search } = useLocation();
+  const { hash } = useLocation();
   const navigate = useNavigate();
   const [post, setPost] = useState(null);
   const [status, setStatus] = useState("loading");
   const [changingStatus, setChangingStatus] = useState(false);
-  // 문제 만들기 창. 학습실에서 ?quiz=1 로 오면 열린 채로 시작합니다.
-  const [quizOpen, setQuizOpen] = useState(() => new URLSearchParams(search).get("quiz") === "1");
-  const articleRef = useRef(null);
 
   usePageTitle(post?.title ?? null);
   const notes = usePostNotes(post);
@@ -68,8 +54,8 @@ export default function PostPage() {
   useEffect(() => {
     if (status !== "ready") return;
     const block = /^#block-(\d+)$/.exec(hash ?? "");
-    if (block) return flashBlock(block[1]);
-    if (hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView?.();
+    if (block) document.querySelector(`[data-block-index="${block[1]}"]`)?.scrollIntoView?.({ block: "center" });
+    else if (hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView?.();
     else window.scrollTo?.(0, 0);
     return undefined;
   }, [status, hash, slug]);
@@ -106,7 +92,7 @@ export default function PostPage() {
     <>
       <ReadingProgress />
       <div className="post-layout">
-        <article ref={articleRef} className={`post${notes.noting ? " is-noting" : ""}`}>
+        <article className={`post${notes.noting ? " is-noting" : ""}`}>
           <header className="post-head">
             {post.categoryId && (
               <p className="post-cat">
@@ -117,10 +103,9 @@ export default function PostPage() {
             <h1>{post.title}</h1>
             <div className="post-meta">
               <time dateTime={post.createdAt}>{formatDotDate(post.createdAt)}</time>
-              {/* 자주 쓰는 필기·문제 만들기·수정만 바로 보이고, 나머지는 더보기에 묶습니다 */}
+              {/* 자주 쓰는 필기와 수정은 바로 보이고, 나머지는 더보기에 묶습니다. */}
               <span className="post-tools">
                 {notes.controls}
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setQuizOpen(true)}>문제 만들기</button>
                 <Link className="btn btn-ghost btn-sm" to={`/research/library/write/${encodeURIComponent(post.slug)}`}>수정</Link>
                 <PostMoreMenu
                   status={Object.entries(POST_STATUSES).filter(([value]) => value !== postStatus).map(([value, { action }]) => (
@@ -167,7 +152,6 @@ export default function PostPage() {
         <aside className="post-aside"><Toc headings={headings} /></aside>
       </div>
       {notes.toolbar}
-      {quizOpen && <QuestionGenerator post={post} bodyRoot={() => articleRef.current} onClose={() => setQuizOpen(false)} />}
     </>
   );
 }
