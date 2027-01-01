@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import SearchRounded from "@mui/icons-material/SearchRounded";
+import IconButton from "@mui/material/IconButton";
+import Tooltip from "@mui/material/Tooltip";
+import { Link, useSearchParams } from "react-router-dom";
 import { postApi } from "../api/client";
 import Pagination from "../components/Pagination";
 import PostRow from "../components/PostRow";
@@ -69,6 +72,12 @@ export default function HomePage({ status = "all" }) {
               {result && <em className="list-count">{result.total}</em>}
             </h1>
             {(tag || q) && <button type="button" className="link-btn" onClick={() => update({ tag: "", q: "" })}>필터 해제</button>}
+            <Tooltip title="글 검색">
+              <IconButton component={Link} to="/research/library/search" aria-label="글 검색"
+                sx={{ color: 'var(--accent)', flexShrink: 0 }}>
+                <SearchRounded />
+              </IconButton>
+            </Tooltip>
           </div>
 
           {error && <p className="state-box" role="alert">{error}</p>}

@@ -4,7 +4,7 @@ import usePageTitle from "../components/usePageTitle";
 import { addRecent, isRecentOff, loadRecent, saveRecent, setRecentOff } from "../components/recentSearches";
 
 /**
- * 검색 화면(폰 헤더의 돋보기로 들어옵니다). 위에 뒤로 버튼과 둥근 검색칸, 아래에 최근 검색어.
+ * 글 목록 제목 옆 돋보기에서 여는 검색 화면. 위에 검색칸, 아래에 최근 검색어를 표시합니다.
  * 검색하면 최근 검색어에 남기고 홈 검색 결과(/?q=)로 갑니다. 최근 검색어는 하나씩·전체 지우거나 저장을 끌 수 있습니다.
  *
  * @author 길태형
@@ -46,7 +46,7 @@ export default function SearchPage() {
           </svg>
         </button>
         <label className="search-page-field">
-          <input type="search" aria-label="이 블로그에서 검색" placeholder="이 블로그에서 검색" autoFocus
+          <input type="search" aria-label="취업 준비 글 검색" placeholder="취업 준비 글 검색" autoFocus
             value={term} onChange={(e) => setTerm(e.target.value)} enterKeyHint="search" />
           <button type="submit" aria-label="검색">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">

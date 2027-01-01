@@ -35,28 +35,3 @@ export const noteApi = {
   update: (slug, id, body) => apiRequest('PATCH', `${notesPath(slug)}/${id}`, { body, keepalive: true }),
   remove: (slug, id) => apiRequest('DELETE', `${notesPath(slug)}/${id}`, { keepalive: true }),
 };
-
-/** 학습실 문제 저장·고치기·풀이 기록 API. */
-export const questionApi = {
-  listForPost: (slug) => api.get(`/api/v1/research/lab/posts/${enc(slug)}/questions`),
-  createAll: (slug, questions) => api.post(`/api/v1/research/lab/posts/${enc(slug)}/questions`, { questions }),
-  update: (id, body) => api.put(`/api/v1/research/lab/questions/${id}`, body),
-  patch: (id, body) => api.patch(`/api/v1/research/lab/questions/${id}`, body),
-  remove: (id) => api.delete(`/api/v1/research/lab/questions/${id}`),
-  removeAllForPost: (slug) => api.delete(`/api/v1/research/lab/posts/${enc(slug)}/questions`),
-  attempt: (id, { result, answer }) => api.post(`/api/v1/research/lab/questions/${id}/attempts`, { result, answer }),
-};
-
-/** 학습실 요약·풀 문제·오답 노트 API. 빈 값은 주소에서 뺍니다. */
-export const studyApi = {
-  summary: (category) => api.get(category ? `/api/v1/research/lab/study/summary?category=${enc(category)}` : "/api/v1/research/lab/study/summary"),
-  questions: ({ mode, post, category, limit } = {}) => {
-    const params = new URLSearchParams();
-    if (mode) params.set("mode", mode);
-    if (post) params.set("post", post);
-    if (category) params.set("category", category);
-    if (limit) params.set("limit", String(limit));
-    return api.get(`/api/v1/research/lab/study/questions?${params}`);
-  },
-  wrong: () => api.get("/api/v1/research/lab/study/wrong"),
-};

@@ -5,10 +5,10 @@
 /* 홈 */
 
 .research-library .home-body { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 3.5rem; padding-top: 2.5rem; }
-.research-library .list-head { display: flex; align-items: baseline; gap: 0.85rem; padding: 0.5rem 0 1.1rem; border-bottom: 1px solid var(--line); }
-.research-library .list-title { margin: 0; font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; }
+.research-library .list-head { display: flex; align-items: center; gap: 0.65rem; padding: 0.5rem 0 0.875rem; border-bottom: 1px solid var(--line); }
+.research-library .list-title { flex: 1; min-width: 0; margin: 0; font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .research-library .list-count { margin-left: 0.4rem; font-style: normal; font-family: var(--font-mono); color: var(--ink-2); }
-.research-library .list-head .link-btn { padding: 0; margin-left: auto; }
+.research-library .list-head .link-btn { padding: 0; flex-shrink: 0; }
 
 .research-library .post-list { list-style: none; margin: 0; padding: 0; }
 .research-library .post-row-link { display: flex; flex-direction: column; gap: 0.55rem; padding: 1.75rem 0; text-decoration: none; color: inherit; }
@@ -149,20 +149,6 @@
 .research-library .status-badge {
   display: inline-block; margin: 0 0 0.75rem; padding: 0.15rem 0.6rem; border: 1px solid currentColor; border-radius: 999px;
   font-size: 0.75rem; color: var(--ink-2);
-}
-
-/* 연구소 공간 전환(기술 노트 / 학습실). 좁은 화면에서는 로고 아래 한 줄을 차지합니다 */
-@media (pointer: coarse) { }
-@media (max-width: 640px) {
-}
-
-/*
- * 헤더 메뉴 판: 넓은 화면에서는 상자 없이(display: contents) 헤더 한 줄에 그대로 놓이고,
- * 폰(640px 이하)에서는 로고 + 메뉴 버튼 한 줄만 남기고 나머지를 메뉴 버튼으로 펼치는 판에 모읍니다.
- * 폰에서는 검색창을 빼고, 글 상세에서는 헤더가 위에 붙지 않고 본문과 함께 올라갑니다.
- */
-@media (max-width: 640px) {
-  /* relative: 위에 붙지는 않지만 z-index 가 살아 있어 펼친 메뉴가 본문 위에 그려집니다 */
 }
 
 /* 글 도구 "더보기" 묶음: 버튼 아래로 펼치는 작은 판(정리 / 복사·내보내기 / 삭제) */

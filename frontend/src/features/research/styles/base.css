@@ -11,7 +11,7 @@
 }
 .research-library .post :is(h1, h2, h3, h4, h5, h6, [data-block-index]) { scroll-margin-top: 86px; }
 .research-library[data-embedded] .post :is(h1, h2, h3, h4, h5, h6, [data-block-index]) { scroll-margin-top: 12px; }
-.research-library .review-manual, .research-library .export-panel, .research-library .qg-backdrop { z-index: 1300; }
+.research-library .review-manual, .research-library .export-panel { z-index: 1300; }
 @media (max-width: 899px) {
   .research-library:not([data-embedded]) .note-toolbar:not([data-moved]),
   .research-library:not([data-embedded]) .review-manual,
