@@ -4,7 +4,7 @@
 
 할 일을 관리하는 웹 앱입니다. 오늘 할 일과 일정을 기록하고, 계획을 지키면 음식 보상을 받습니다.
 
-[운영 서비스](https://seulgae-lab.tail2fcf41.ts.net:8443/) · [GitHub Actions](https://github.com/seulgae/seulgae-odyssey/actions) · [릴리스 목록](https://github.com/seulgae/seulgae-odyssey/releases)
+[운영 서비스](https://seulgae-lab.tail2fcf41.ts.net/) · [GitHub Actions](https://github.com/seulgae/seulgae-odyssey/actions) · [릴리스 목록](https://github.com/seulgae/seulgae-odyssey/releases)
 
 ## 주요 기능
 

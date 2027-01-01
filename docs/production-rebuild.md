@@ -34,7 +34,7 @@
 
 - 백엔드와 마이그레이션 컨테이너는 `lab-infra`를 통해 `postgresql:5432/odyssey`에 연결한다.
 - 프런트(nginx)는 `/api/`를 백엔드 `8080`으로 넘기고, 호스트에는 `127.0.0.1:18084`로만 연다.
-- 공개: Tailscale Funnel HTTPS `8443` → `127.0.0.1:18084` (`https://seulgae-lab.tail2fcf41.ts.net:8443`). 연구소는 `443` → `18080`이다.
+- 공개 주소는 `https://seulgae-lab.tail2fcf41.ts.net/`이다. Tailscale Funnel HTTPS `443`이 `127.0.0.1:18084`로 전달한다. 이전 앱을 위한 HTTPS `8443`도 같은 대상으로 전달한다.
 
 DB 계정은 다음과 같다.
 
