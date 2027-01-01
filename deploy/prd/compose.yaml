@@ -7,6 +7,7 @@ services:
       SPRING_PROFILES_ACTIVE: prod
       DB_URL: jdbc:postgresql://postgresql:5432/odyssey?currentSchema=odyssey
       DB_USERNAME: odyssey_app
+      ODYSSEY_RESEARCH_ENABLED: "true"
       # 아침 요약 (웹 벨 알림)
       ODYSSEY_NOTIFICATION_SCHEDULER_ENABLED: ${ODYSSEY_NOTIFICATION_SCHEDULER_ENABLED:-true}
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=65 -XX:ActiveProcessorCount=2

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import CircularProgress from '@mui/material/CircularProgress'
 import CssBaseline from '@mui/material/CssBaseline'
 import Stack from '@mui/material/Stack'
@@ -7,10 +8,13 @@ import AuthProvider from '../auth/AuthProvider.jsx'
 import { useAuth } from '../auth/authContext.js'
 import AppLayout from '../components/layout/AppLayout.jsx'
 import LoginModal from '../features/auth/LoginModal.jsx'
+import { researchEnabled } from '../components/layout/navItems.js'
 import DashboardPage from '../pages/DashboardPage.jsx'
 import JobsPage from '../pages/JobsPage.jsx'
 import TodosPage from '../pages/TodosPage.jsx'
 import theme from './theme.js'
+
+const ResearchPage = lazy(() => import('../pages/ResearchPage.jsx'))
 
 /**
  * 공통 레이아웃과 로그인 팝업을 사용하는 화면 경로를 구성한다.
@@ -37,6 +41,9 @@ function AppRoutes() {
           <Route path="today-todos" element={<TodosPage key="today" upcomingOnly />} />
           <Route path="todos" element={<TodosPage key="planner" />} />
           <Route path="jobs" element={<JobsPage />} />
+          {researchEnabled && (
+            <Route path="research/:slug?" element={<Suspense fallback={<CircularProgress size={28} />}><ResearchPage /></Suspense>} />
+          )}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

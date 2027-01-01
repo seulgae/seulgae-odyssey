@@ -189,7 +189,7 @@ jobs:
         run: |
           rev=$(git rev-parse HEAD)
           docker build --label "org.opencontainers.image.revision=$rev" -t "$BACKEND_IMAGE" backend
-          docker build --label "org.opencontainers.image.revision=$rev" -t "$FRONTEND_IMAGE" frontend
+          docker build --build-arg VITE_RESEARCH_ENABLED=true --label "org.opencontainers.image.revision=$rev" -t "$FRONTEND_IMAGE" frontend
           docker build --label "org.opencontainers.image.revision=$rev" -f deploy/prd/migration.Dockerfile -t "$MIGRATION_IMAGE" .
 
       # 저장소의 compose.yaml 을 쓰고, .env·secrets 는 서버 폴더($APP_ROOT)에서 읽는다.
