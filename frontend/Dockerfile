@@ -3,6 +3,7 @@ WORKDIR /build
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+ARG VITE_RESEARCH_ENABLED=false
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:stable-alpine AS runtime
