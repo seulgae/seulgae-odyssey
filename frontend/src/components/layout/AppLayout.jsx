@@ -11,6 +11,7 @@ import MobileNav from './MobileNav.jsx'
 import Sidebar from './Sidebar.jsx'
 import UserMenu from './UserMenu.jsx'
 import NotificationBell from '../../features/notification/NotificationBell.jsx'
+import { useAuth } from '../../auth/authContext.js'
 
 /**
  * 상단 헤더와 페이지별로 선택된 메뉴를 표시하는 공통 레이아웃.
@@ -23,8 +24,9 @@ import NotificationBell from '../../features/notification/NotificationBell.jsx'
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const { pathname } = useLocation()
+  const { offline } = useAuth()
 
-  if (/^\/research(?:\/|$)/.test(pathname) && navigator.userAgent.endsWith(' OdysseyAndroid')) {
+  if (/^\/research(?:\/|$)/.test(pathname) && (offline || navigator.userAgent.endsWith(' OdysseyAndroid'))) {
     return (
       <Box component="main" sx={{ minHeight: '100vh', bgcolor: 'background.default', p: 2 }}>
         <Outlet />

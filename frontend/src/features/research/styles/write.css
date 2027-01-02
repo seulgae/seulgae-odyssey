@@ -10,8 +10,16 @@
 .research-library .write-tabs [aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .research-library .write-panes { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .research-library .write-pane { min-width: 0; display: flex; flex-direction: column; gap: 0.5rem; }
-.research-library .write-body { min-height: 60vh; font-family: var(--font-mono); font-size: 0.9rem; line-height: 1.6; resize: vertical; }
-.research-library .write-preview { padding: 0.5rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); overflow: auto; max-height: 75vh; max-height: 75dvh; }
+.research-library .write-body {
+  min-height: 60vh;
+  font-family: var(--font-mono); font-size: 0.9rem; line-height: 1.6; resize: vertical;
+}
+.research-library .write-preview {
+  max-height: 75vh; max-height: 75dvh;
+  padding: 0.5rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); overflow: auto;
+}
+.research-library[data-android-app] .write-body { min-height: max(12rem, 60vh); }
+.research-library[data-android-app] .write-preview { min-height: 12rem; }
 .research-library .write-template { max-width: 14rem; }
 .research-library .editor-toolbar { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .research-library .editor-toolbar-item { display: inline-flex; gap: 0.2rem; }
@@ -45,6 +53,7 @@
     min-height: 12rem; font-size: 1rem; resize: none;
     height: calc(100dvh - 7rem); height: calc(var(--vvh, 100dvh) - 7rem);
   }
+  .research-library[data-android-app] .write-body { min-height: 12rem; }
   .research-library .write-preview { max-height: none; }
   .research-library .editor-toolbar { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; padding-bottom: 2px; }
   .research-library .editor-toolbar-item { flex: none; }

@@ -23,7 +23,7 @@ const ResearchPage = lazy(() => import('../pages/ResearchPage.jsx'))
  * @see TodosPage
  */
 function AppRoutes() {
-  const { status } = useAuth()
+  const { status, offline } = useAuth()
 
   if (status === 'loading') {
     return (
@@ -37,10 +37,14 @@ function AppRoutes() {
     <>
       <Routes>
         <Route element={<AppLayout />}>
-          <Route index element={<DashboardPage />} />
-          <Route path="today-todos" element={<TodosPage key="today" upcomingOnly />} />
-          <Route path="todos" element={<TodosPage key="planner" />} />
-          <Route path="jobs" element={<JobsPage />} />
+          <Route index element={offline ? <Navigate to="/research" replace /> : <DashboardPage />} />
+          {!offline && (
+            <>
+              <Route path="today-todos" element={<TodosPage key="today" upcomingOnly />} />
+              <Route path="todos" element={<TodosPage key="planner" />} />
+              <Route path="jobs" element={<JobsPage />} />
+            </>
+          )}
           {researchEnabled && (
             <Route path="research/*" element={<Suspense fallback={<CircularProgress size={28} />}><ResearchPage /></Suspense>} />
           )}

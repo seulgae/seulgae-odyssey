@@ -1,10 +1,12 @@
 package com.seulgae.odyssey.research.post.repository;
 
+import jakarta.persistence.LockModeType;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -24,6 +26,10 @@ public interface PostRepository extends JpaRepository<Post, Long> {
      * @return 찾은 글
      */
     Optional<Post> findBySlug(String slug);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select post from Post post where post.slug = :slug")
+    Optional<Post> findLockedBySlug(@Param("slug") String slug);
 
     /**
      * 삭제된 글을 포함해 같은 주소의 글이 있는지 확인한다.

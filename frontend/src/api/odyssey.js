@@ -1,7 +1,7 @@
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut, apiRequest } from './client.js'
 
 // 인증
-export const fetchMe = () => apiRequest('GET', '/api/v1/auth/me', { silent401: true })
+export const fetchMe = (options) => apiRequest('GET', '/api/v1/auth/me', { ...options, silent401: true })
 export const login = (loginId, password) =>
   apiRequest('POST', '/api/v1/auth/login', { body: { loginId, password }, silent401: true })
 export const signup = (form) => apiRequest('POST', '/api/v1/auth/signup', { body: form, silent401: true })

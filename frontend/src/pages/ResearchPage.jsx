@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import Alert from '@mui/material/Alert'
 import DarkModeOutlined from '@mui/icons-material/DarkModeOutlined'
 import LightModeOutlined from '@mui/icons-material/LightModeOutlined'
 import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined'
@@ -7,7 +8,6 @@ import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import { NavLink, Route, Routes, useParams } from 'react-router-dom'
-import { apiGet } from '../api/client.js'
 import { useAuth } from '../auth/authContext.js'
 import EmptyState from '../components/common/EmptyState.jsx'
 import LoadState from '../components/common/LoadState.jsx'
@@ -17,12 +17,13 @@ import NotFoundPage from '../features/research/pages/NotFoundPage.jsx'
 import PostPage from '../features/research/pages/PostPage.jsx'
 import SearchPage from '../features/research/pages/SearchPage.jsx'
 import WritePage from '../features/research/pages/WritePage.jsx'
+import { downloadResearch, offlineInfo, researchAccess, uploadResearch } from '../features/research/api/client.js'
+import { isAndroid, localResearchActive, offlineAvailable, OFFLINE_CHANGED, readSnapshot } from '../offline/storage.js'
 import useMemberData from '../hooks/useMemberData.js'
 import '../features/research/styles/base.css'
 
 const index = '/research'
 const library = index + '/library'
-const checkAccess = () => apiGet('/api/v1/research/lab/access').then(() => true)
 
 function PostRoute() {
   const { slug } = useParams()
@@ -53,8 +54,9 @@ export default function ResearchPage() {
 
 function ResearchLibrary({ embedded }) {
   const [dark, setDark] = useState(false)
+  const [offlineBusy, setOfflineBusy] = useState(false)
   const themeLabel = dark ? '밝은 테마로 전환' : '어두운 테마로 전환'
-  const access = useMemberData(checkAccess, null)
+  const access = useMemberData(researchAccess, null)
   if (!access.data) {
     return (
       <>
@@ -90,7 +92,9 @@ function ResearchLibrary({ embedded }) {
           </Tooltip>
         </Stack>
       </div>
-      <div id="research-library" className="research-library" data-theme={dark ? 'dark' : 'light'} data-embedded={embedded || undefined}>
+      {offlineAvailable() && <OfflineControls busy={offlineBusy} setBusy={setOfflineBusy} />}
+      <div id="research-library" className="research-library" data-theme={dark ? 'dark' : 'light'}
+        data-embedded={embedded || undefined} data-android-app={isAndroid() || undefined} inert={offlineBusy}>
         <Routes>
           <Route index element={<HomePage key="all" />} />
           <Route path="library/done" element={<HomePage key="done" status="done" />} />
@@ -104,5 +108,76 @@ function ResearchLibrary({ embedded }) {
         </Routes>
       </div>
     </>
+  )
+}
+
+function OfflineControls({ busy, setBusy }) {
+  const [info, setInfo] = useState({ count: 0, pending: 0 })
+  const [local, setLocal] = useState(localResearchActive)
+  const [notice, setNotice] = useState(null)
+  const { offline } = useAuth()
+
+  useEffect(() => {
+    let active = true
+    const refresh = () => {
+      setLocal(localResearchActive())
+      readSnapshot().then((snapshot) => {
+        if (active) setInfo(offlineInfo(snapshot))
+      }).catch(() => {})
+    }
+    refresh()
+    window.addEventListener(OFFLINE_CHANGED, refresh)
+    return () => {
+      active = false
+      window.removeEventListener(OFFLINE_CHANGED, refresh)
+    }
+  }, [])
+
+  const run = async (action) => {
+    setBusy(true)
+    setNotice(null)
+    try {
+      if (action === 'sync') {
+        const saves = []
+        window.dispatchEvent(new CustomEvent('odyssey:flush-research', { detail: { waitUntil: (save) => saves.push(save) } }))
+        if ((await Promise.all(saves)).includes(false)) throw new Error('저장하지 못한 필기가 있습니다. 필기를 다시 저장해 주세요.')
+        const conflicts = await uploadResearch()
+        if (conflicts.length) {
+          setNotice({ severity: 'warning', text: `웹에서 변경된 글 또는 필기가 있어 기기에 보관했습니다. ${conflicts.join(', ')}` })
+        } else {
+          window.location.reload()
+        }
+      } else {
+        const saved = await downloadResearch()
+        setNotice({ severity: 'success', text: `글 ${saved.count}개와 필기를 기기에 저장했습니다.` })
+        if (offline) window.location.reload()
+      }
+    } catch (error) {
+      setNotice({ severity: 'warning', text: error instanceof TypeError || error.name === 'TimeoutError' ? '서버에 연결할 수 없습니다. 연결이 돌아오면 다시 시도해 주세요.' : error.message })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Stack gap={1} sx={{ mb: 2 }}>
+      <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+        <Button size="small" disabled={busy || info.pending > 0} onClick={() => run('download')}>
+          {info.count > 0 ? '기기에 저장한 글 새로 받기' : '오프라인용 글·필기 저장'}
+        </Button>
+        {local && (
+          <Button size="small" disabled={busy} onClick={() => info.pending ? run('sync') : window.location.reload()}>
+            {info.pending ? '기기 변경사항 보내기' : '서버 다시 연결'}
+          </Button>
+        )}
+      </Stack>
+      {local && (
+        <Alert severity="info">
+          기기에 저장한 글을 보고 있습니다. 수정과 필기는 기기에 먼저 저장됩니다.
+          {info.pending > 0 && ` 서버에 보낼 변경이 있는 글 ${info.pending}개.`}
+        </Alert>
+      )}
+      {notice && <Alert severity={notice.severity}>{notice.text}</Alert>}
+    </Stack>
   )
 }

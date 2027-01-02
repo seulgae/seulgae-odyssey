@@ -90,7 +90,7 @@ public class PostServiceImpl implements PostService {
     @Override
     @Transactional
     public PostDetailResponseDTO update(String slug, PostRequestDTO request) {
-        Post post = findLive(slug);
+        Post post = findLiveForWrite(slug);
         if (!slug.equals(request.slug())) {
             throw ResearchApiException.badRequest("주소(slug)는 바꿀 수 없습니다.");
         }
@@ -104,7 +104,7 @@ public class PostServiceImpl implements PostService {
     @Override
     @Transactional
     public PostDetailResponseDTO changeStatus(String slug, String status) {
-        findLive(slug).changeStatus(status, OffsetDateTime.now(clock));
+        findLiveForWrite(slug).changeStatus(status, OffsetDateTime.now(clock));
         return get(slug);
     }
 
@@ -112,12 +112,18 @@ public class PostServiceImpl implements PostService {
     @Override
     @Transactional
     public void delete(String slug) {
-        Post post = findLive(slug);
+        Post post = findLiveForWrite(slug);
         post.markDeleted(OffsetDateTime.now(clock));
     }
 
     private Post findLive(String slug) {
         return postRepository.findBySlug(slug)
+                .filter(post -> !post.isDeleted())
+                .orElseThrow(() -> ResearchApiException.notFound("글을 찾을 수 없습니다: " + slug));
+    }
+
+    private Post findLiveForWrite(String slug) {
+        return postRepository.findLockedBySlug(slug)
                 .filter(post -> !post.isDeleted())
                 .orElseThrow(() -> ResearchApiException.notFound("글을 찾을 수 없습니다: " + slug));
     }
