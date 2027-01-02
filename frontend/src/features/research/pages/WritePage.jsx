@@ -217,7 +217,15 @@ export default function WritePage() {
 
   return (
     <form className="write" onSubmit={save} noValidate>
-      <h1 className="write-heading">{editing ? "글 수정" : "글쓰기"}</h1>
+      <div className="write-header">
+        <h1 className="write-heading">{editing ? "글 수정" : "글쓰기"}</h1>
+        <div className="write-actions">
+          <button type="submit" className="pill-button" disabled={saving}>{saving ? "저장 중…" : "저장"}</button>
+          <button type="button" className="pill-button" onClick={cancel}>취소</button>
+          <ReviewPromptButton post={{ title, summary, bodyMd, tags: parseTags(tagsText) }} />
+        </div>
+      </div>
+      {error && <p className="write-error" role="alert">{error}</p>}
 
       {/* 임시 저장본 복원 묻기 */}
       {offer && (
@@ -303,12 +311,6 @@ export default function WritePage() {
       </div>
       </NotesSplit>
 
-      {error && <p className="write-error" role="alert">{error}</p>}
-      <div className="write-actions">
-        <button type="submit" className="pill-button" disabled={saving}>{saving ? "저장 중…" : "저장"}</button>
-        <button type="button" className="pill-button" onClick={cancel}>취소</button>
-        <ReviewPromptButton post={{ title, summary, bodyMd, tags: parseTags(tagsText) }} />
-      </div>
     </form>
   );
 }
