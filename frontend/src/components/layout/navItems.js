@@ -6,11 +6,11 @@ import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined'
 
 const home = { label: '홈', short: '홈', path: '/', icon: SpaceDashboardOutlined }
 const todayTodos = { label: '오늘 To-do List', short: 'To-do', path: '/today-todos', icon: TodayOutlined, description: '오늘 할 일과 밀린 할 일을 봐요' }
-const todos = { label: '일정 플래너', short: '플래너', path: '/todos', icon: TaskAltOutlined }
-const jobs = { label: '회사 지원 현황', path: '/jobs', icon: WorkOutlineOutlined, description: '관심 공고와 지원 단계를 관리해요' }
+const todos = { label: '일정 플래너', path: '/todos', icon: TaskAltOutlined, description: '할 일을 날짜별로 계획해요' }
+const jobs = { label: '회사 지원 현황', short: '채용현황', path: '/jobs', icon: WorkOutlineOutlined, description: '관심 공고와 지원 단계를 관리해요' }
 export const researchEnabled = import.meta.env.VITE_RESEARCH_ENABLED === 'true'
 const researchItems = researchEnabled
-  ? [{ label: '취업 준비', path: '/research', icon: MenuBookOutlined, description: '면접 복기와 기술 공부 글을 읽어요' }]
+  ? [{ label: '취업 준비', short: '취업준비', path: '/research', icon: MenuBookOutlined, description: '면접 복기와 기술 공부 글을 읽어요' }]
   : []
 
 /**
@@ -26,10 +26,10 @@ export const navGroups = [
 
 export const navItems = navGroups.flatMap((group) => group.items)
 
-/** 모바일 하단 가운데 오디세이 버튼을 누르면 나오는 기능 목록 */
-export const exploreItems = [todos, jobs, ...researchItems]
+export const mobileItems = [home, todayTodos, { center: true, path: '#explore' }, jobs, ...researchItems]
 
-export const mobileItems = [home, todayTodos, { center: true, path: '#explore' }, todos]
+/** 하단에 고정된 탭을 제외한 메뉴를 오디세이 버튼에서 연다. */
+export const exploreItems = navItems.filter((item) => !mobileItems.some((tab) => tab.path === item.path))
 
 export function isActivePath(itemPath, pathname) {
   return itemPath === '/' ? pathname === '/' : pathname.startsWith(itemPath)
