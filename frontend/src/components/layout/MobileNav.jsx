@@ -75,7 +75,8 @@ export default function MobileNav() {
           sx={{
             height: tokens.bottomNavHeight,
             overflow: 'visible',
-            '& .MuiBottomNavigationAction-root': { color: 'text.secondary', minWidth: 0 },
+            '& .MuiBottomNavigationAction-root': { color: 'text.secondary', minWidth: 0, px: 0.5 },
+            '& .MuiBottomNavigationAction-label': { whiteSpace: 'nowrap' },
             '& .Mui-selected': { color: 'primary.main' },
             '& .MuiBottomNavigationAction-label.Mui-selected': { fontSize: '0.75rem', fontWeight: 700 },
           }}
