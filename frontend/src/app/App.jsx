@@ -12,6 +12,7 @@ import { researchEnabled } from '../components/layout/navItems.js'
 import DashboardPage from '../pages/DashboardPage.jsx'
 import JobsPage from '../pages/JobsPage.jsx'
 import TodosPage from '../pages/TodosPage.jsx'
+import { packagedAndroid } from '../offline/storage.js'
 import theme from './theme.js'
 
 const ResearchPage = lazy(() => import('../pages/ResearchPage.jsx'))
@@ -42,9 +43,9 @@ function AppRoutes() {
             <>
               <Route path="today-todos" element={<TodosPage key="today" upcomingOnly />} />
               <Route path="todos" element={<TodosPage key="planner" />} />
-              <Route path="jobs" element={<JobsPage />} />
             </>
           )}
+          {(!offline || packagedAndroid) && <Route path="jobs" element={<JobsPage />} />}
           {researchEnabled && (
             <Route path="research/*" element={<Suspense fallback={<CircularProgress size={28} />}><ResearchPage /></Suspense>} />
           )}

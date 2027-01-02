@@ -1,14 +1,16 @@
 const identityKey = 'odyssey-offline-member'
 const dataCache = 'odyssey-research-data-v1'
 export const OFFLINE_CHANGED = 'odyssey:research-offline-changed'
+export const packagedAndroid = import.meta.env.VITE_ODYSSEY_ANDROID_BUNDLE === 'true'
 export const isAndroid = () => / Odyssey(?:Offline)?Android$/.test(navigator.userAgent)
-export const offlineAvailable = () => isAndroid() && 'caches' in window && 'serviceWorker' in navigator
+export const offlineAvailable = () => 'caches' in window && (packagedAndroid || (isAndroid() && 'serviceWorker' in navigator))
 export const connectionFailed = (error) => error instanceof TypeError || error.name === 'TimeoutError' || error.status >= 500
 
 let account = null
 let usingLocal = false
 let scheduled = Promise.resolve()
 const snapshotPath = (id) => '/_odyssey/research-data/' + encodeURIComponent(id)
+const jobsPath = (id) => '/_odyssey/jobs-data/' + encodeURIComponent(id)
 
 export function setOfflineAccount(member, local = false) {
   if (!offlineAvailable()) return
@@ -24,8 +26,7 @@ export async function restoreOfflineAccount() {
   const id = localStorage.getItem(identityKey)
   if (!id) return null
   const snapshot = await readSnapshot(id)
-  if (!snapshot) return null
-  return snapshot.member
+  return snapshot?.member ?? (packagedAndroid ? (await readSavedJobs(id))?.member : null)
 }
 
 export const localResearchActive = () => usingLocal
@@ -38,20 +39,36 @@ export function showLocalResearch(active) {
 }
 
 export async function readSnapshot(id = account?.memberId) {
+  return readLocalData(snapshotPath, id)
+}
+
+export async function readSavedJobs(id = account?.memberId) {
+  return readLocalData(jobsPath, id)
+}
+
+async function readLocalData(path, id) {
   if (id == null || !offlineAvailable()) return null
   const data = await caches.open(dataCache)
-  return (await data.match(snapshotPath(id)))?.json() ?? null
+  return (await data.match(path(id)))?.json() ?? null
 }
 
 export async function writeSnapshot(snapshot) {
-  if (account?.memberId !== snapshot.member.memberId) throw new Error('로그인 계정이 바뀌었습니다.')
+  await writeLocalData(snapshotPath, snapshot)
+  window.dispatchEvent(new Event(OFFLINE_CHANGED))
+}
+
+export async function writeSavedJobs(member, items) {
+  await writeLocalData(jobsPath, { member, items })
+}
+
+async function writeLocalData(path, record) {
+  if (account?.memberId !== record.member.memberId) throw new Error('로그인 계정이 바뀌었습니다.')
   const data = await caches.open(dataCache)
-  await data.put(snapshotPath(snapshot.member.memberId), new Response(JSON.stringify(snapshot), {
+  await data.put(path(record.member.memberId), new Response(JSON.stringify(record), {
     headers: { 'Content-Type': 'application/json' },
   }))
-  if (account?.memberId === snapshot.member.memberId) {
-    localStorage.setItem(identityKey, String(snapshot.member.memberId))
-    window.dispatchEvent(new Event(OFFLINE_CHANGED))
+  if (account?.memberId === record.member.memberId) {
+    localStorage.setItem(identityKey, String(record.member.memberId))
   }
 }
 
@@ -62,6 +79,7 @@ export function serializedWork(task) {
 }
 
 export async function prepareShell() {
+  if (packagedAndroid) return
   const registration = await navigator.serviceWorker.register('/research-offline.js')
   if (registration.active) return
   const worker = registration.installing ?? registration.waiting

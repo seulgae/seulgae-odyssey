@@ -88,7 +88,7 @@ export default function JobDetailsDialog({ job, onClose, onEdit }) {
             공고 열기
           </Button>
         )}
-        <Button variant="contained" onClick={onEdit}>수정</Button>
+        {onEdit && <Button variant="contained" onClick={onEdit}>수정</Button>}
       </DialogActions>
     </Dialog>
   )
