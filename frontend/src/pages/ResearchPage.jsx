@@ -96,8 +96,8 @@ function ResearchLibrary({ embedded }) {
       <div id="research-library" className="research-library" data-theme={dark ? 'dark' : 'light'}
         data-embedded={embedded || undefined} data-android-app={isAndroid() || undefined} inert={offlineBusy}>
         <Routes>
-          <Route index element={<HomePage key="all" />} />
-          <Route path="library/done" element={<HomePage key="done" status="done" />} />
+          <Route index element={<HomePage key="index" isIndex />} />
+          <Route path="library/done" element={<HomePage key="done" />} />
           <Route path="library/drafts" element={<HomePage key="draft" status="draft" />} />
           <Route path="library/unused" element={<HomePage key="unused" status="unused" />} />
           <Route path="library/search" element={<SearchPage />} />
