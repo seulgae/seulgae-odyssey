@@ -19,15 +19,36 @@ import JobFormDialog from '../features/job/JobFormDialog.jsx'
 import { postingKey } from '../features/job/jobPosting.js'
 import { JOB_STATUS, JOB_STATUS_KEYS } from '../features/job/jobMeta.js'
 import useMemberData from '../hooks/useMemberData.js'
+import { connectionFailed, offlineAccount, packagedAndroid, readSavedJobs, writeSavedJobs } from '../offline/storage.js'
 
 // 로그인 전(둘러보기)에는 서버에 요청하지 않고 빈 목록을 보여준다.
 const EMPTY_LIST = []
+const EMPTY_RESULT = { items: EMPTY_LIST }
 const PAGE_SIZE = 12
+
+async function loadJobList() {
+  const member = packagedAndroid ? offlineAccount() : null
+  try {
+    const items = await fetchJobs(member ? { signal: AbortSignal.timeout(5000) } : undefined)
+    if (member) await writeSavedJobs(member, items).catch(() => {})
+    return { items }
+  } catch (error) {
+    if (!member || !connectionFailed(error)) throw error
+    return loadSavedJobList()
+  }
+}
+
+async function loadSavedJobList() {
+  const member = offlineAccount()
+  const saved = member ? await readSavedJobs(member.memberId) : null
+  if (offlineAccount() !== member) throw new Error('로그인 계정이 바뀌었습니다.')
+  return { items: saved?.items ?? EMPTY_LIST, cached: true, hasSavedData: Boolean(saved) }
+}
 
 /** 내 채용 지원 내역을 조회하고 추가, 수정, 삭제한다. */
 export default function JobsPage() {
-  const { requireLogin, openLogin } = useAuth()
-  const { data, error, loading, reload, isGuest } = useMemberData(fetchJobs, EMPTY_LIST)
+  const { requireLogin, openLogin, offline } = useAuth()
+  const { data, error, loading, reload, isGuest } = useMemberData(offline ? loadSavedJobList : loadJobList, EMPTY_RESULT)
   const [filter, setFilter] = useState('ALL')
   const [search, setSearch] = useState('')
   const [requestedPage, setRequestedPage] = useState(1)
@@ -37,7 +58,8 @@ export default function JobsPage() {
   const [statusError, setStatusError] = useState(null)
   const listRef = useRef(null)
 
-  const applications = isGuest ? EMPTY_LIST : data ?? EMPTY_LIST
+  const applications = isGuest ? EMPTY_LIST : data?.items ?? EMPTY_LIST
+  const readOnly = Boolean(data?.cached || offline)
   const query = search.trim().toLowerCase()
   const jobs = applications.filter((job) =>
     (filter === 'ALL' || job.status === filter) &&
@@ -95,8 +117,14 @@ export default function JobsPage() {
         title="회사 지원 현황"
         icon={WorkOutlineOutlined}
         addLabel="지원 내역 추가"
-        onAdd={() => requireLogin() && setEditing({})}
+        onAdd={readOnly ? undefined : () => requireLogin() && setEditing({})}
       />
+      {readOnly && <Alert severity="info" sx={{ mb: 2 }}
+        action={<Button size="small" onClick={() => window.location.reload()}>다시 연결</Button>}>
+        {data?.hasSavedData
+          ? '기기에 저장된 지원 현황입니다. 추가와 수정은 다시 연결한 뒤 할 수 있어요.'
+          : '기기에 저장된 지원 현황이 없습니다. 온라인에서 채용현황을 열면 기기에 저장돼요.'}
+      </Alert>}
 
       {!isGuest && (
         <TextField
@@ -142,8 +170,8 @@ export default function JobsPage() {
           <Card>
             <EmptyState
               icon={WorkOutlineOutlined}
-              title={isGuest ? '로그인하면 지원 현황을 기록할 수 있어요' : query ? '검색 결과가 없어요' : filter === 'ALL' ? '기록한 지원 내역이 없어요' : '이 단계의 지원 내역이 없어요'}
-              action={isGuest ? <Button variant="contained" onClick={openLogin}>로그인하고 시작하기</Button> : null}
+              title={isGuest && !readOnly ? '로그인하면 지원 현황을 기록할 수 있어요' : query ? '검색 결과가 없어요' : filter === 'ALL' ? '기록한 지원 내역이 없어요' : '이 단계의 지원 내역이 없어요'}
+              action={isGuest && !readOnly ? <Button variant="contained" onClick={openLogin}>로그인하고 시작하기</Button> : null}
             />
           </Card>
         ) : (
@@ -155,7 +183,7 @@ export default function JobsPage() {
               <span>이력서 열람</span>
             </Box>
             {visibleJobs.map((job) => (
-              <JobCard key={job.id} job={job} onOpen={() => setSelectedId(job.id)} onStatusChange={changeStatus} statusBusy={statusBusy} />
+              <JobCard key={job.id} job={job} onOpen={() => setSelectedId(job.id)} onStatusChange={changeStatus} statusBusy={statusBusy || readOnly} />
             ))}
           </Card>
         ))}
@@ -180,7 +208,8 @@ export default function JobsPage() {
       )}
 
       {selectedJob && !editing && !isGuest && (
-        <JobDetailsDialog job={selectedJob} onClose={() => setSelectedId(null)} onEdit={() => setEditing(selectedJob)} />
+        <JobDetailsDialog job={selectedJob} onClose={() => setSelectedId(null)}
+          onEdit={readOnly ? undefined : () => setEditing(selectedJob)} />
       )}
       {editing && !isGuest && (
         <JobFormDialog

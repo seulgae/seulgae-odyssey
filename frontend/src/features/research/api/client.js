@@ -184,11 +184,13 @@ async function download(member) {
   return offlineInfo(snapshot);
 }
 
-export function downloadResearch() {
+export function downloadResearch({ onlyIfMissing = false } = {}) {
   return serializedWork(async () => {
     const member = offlineAccount();
     await confirmAccount(member);
-    if (offlineInfo(await readSnapshot()).pending) throw new Error('기기의 변경 내용을 먼저 서버에 반영해 주세요.');
+    const saved = await readSnapshot();
+    if (onlyIfMissing && saved) return offlineInfo(saved);
+    if (offlineInfo(saved).pending) throw new Error('기기의 변경 내용을 먼저 서버에 반영해 주세요.');
     await prepareShell();
     const info = await download(member);
     showLocalResearch(false);

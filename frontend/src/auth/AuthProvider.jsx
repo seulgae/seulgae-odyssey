@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { UNAUTHORIZED_EVENT } from '../api/client.js'
 import * as api from '../api/odyssey.js'
 import { AuthContext } from './authContext.js'
-import { connectionFailed, offlineAvailable, restoreOfflineAccount, setOfflineAccount } from '../offline/storage.js'
+import { connectionFailed, offlineAvailable, packagedAndroid, restoreOfflineAccount, setOfflineAccount } from '../offline/storage.js'
 
 async function loadSession() {
   try {
@@ -13,6 +13,7 @@ async function loadSession() {
     if (connectionFailed(error)) {
       const member = await restoreOfflineAccount().catch(() => null)
       if (member) return { status: 'member', member, offline: true }
+      if (packagedAndroid) return { status: 'guest', member: null, offline: true }
     }
     return { status: 'guest', member: null }
   }

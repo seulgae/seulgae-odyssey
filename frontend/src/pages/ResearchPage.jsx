@@ -18,7 +18,7 @@ import PostPage from '../features/research/pages/PostPage.jsx'
 import SearchPage from '../features/research/pages/SearchPage.jsx'
 import WritePage from '../features/research/pages/WritePage.jsx'
 import { downloadResearch, offlineInfo, researchAccess, uploadResearch } from '../features/research/api/client.js'
-import { isAndroid, localResearchActive, offlineAvailable, OFFLINE_CHANGED, readSnapshot } from '../offline/storage.js'
+import { isAndroid, localResearchActive, offlineAvailable, OFFLINE_CHANGED, packagedAndroid, readSnapshot } from '../offline/storage.js'
 import useMemberData from '../hooks/useMemberData.js'
 import '../features/research/styles/base.css'
 
@@ -37,14 +37,18 @@ function EditRoute() {
 
 /** 연구소의 취업 준비 글과 필기를 오디세이 메뉴에서 제공한다. */
 export default function ResearchPage() {
-  const { member, isMember, openLogin } = useAuth()
+  const { member, isMember, openLogin, offline } = useAuth()
   const embedded = navigator.userAgent.endsWith(' OdysseyAndroid')
   if (!isMember) {
     return (
       <>
         {!embedded && <PageHeader title="취업 준비" icon={MenuBookOutlined} />}
-        <EmptyState icon={MenuBookOutlined} title="로그인하고 글을 확인하세요"
-          action={<Button variant="contained" onClick={openLogin}>로그인</Button>} />
+        <EmptyState icon={MenuBookOutlined}
+          title={offline ? '기기에 저장된 취업 준비 글이 없어요' : '로그인하고 글을 확인하세요'}
+          description={offline ? '인터넷에 연결된 상태에서 취업 준비를 열면 글과 필기를 저장할 수 있어요.' : undefined}
+          action={offline
+            ? <Button onClick={() => window.location.reload()}>다시 연결</Button>
+            : <Button variant="contained" onClick={openLogin}>로그인</Button>} />
       </>
     )
   }
@@ -115,6 +119,7 @@ function OfflineControls({ busy, setBusy }) {
   const [info, setInfo] = useState({ count: 0, pending: 0 })
   const [local, setLocal] = useState(localResearchActive)
   const [notice, setNotice] = useState(null)
+  const [preparing, setPreparing] = useState(false)
   const { offline } = useAuth()
 
   useEffect(() => {
@@ -132,6 +137,23 @@ function OfflineControls({ busy, setBusy }) {
       window.removeEventListener(OFFLINE_CHANGED, refresh)
     }
   }, [])
+
+  useEffect(() => {
+    if (!packagedAndroid || offline) return
+    let active = true
+    readSnapshot().then(async (snapshot) => {
+      if (!active || snapshot || localResearchActive()) return
+      setPreparing(true)
+      try {
+        await downloadResearch({ onlyIfMissing: true })
+      } catch {
+        // The download button remains available if the initial connection was interrupted.
+      } finally {
+        if (active) setPreparing(false)
+      }
+    }).catch(() => {})
+    return () => { active = false }
+  }, [offline])
 
   const run = async (action) => {
     setBusy(true)
@@ -162,8 +184,8 @@ function OfflineControls({ busy, setBusy }) {
   return (
     <Stack gap={1} sx={{ mb: 2 }}>
       <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-        <Button size="small" disabled={busy || info.pending > 0} onClick={() => run('download')}>
-          {info.count > 0 ? '기기에 저장한 글 새로 받기' : '오프라인용 글·필기 저장'}
+        <Button size="small" disabled={busy || preparing || info.pending > 0} onClick={() => run('download')}>
+          {preparing ? '오프라인용 글·필기 저장 중…' : info.count > 0 ? '기기에 저장한 글 새로 받기' : '오프라인용 글·필기 저장'}
         </Button>
         {local && (
           <Button size="small" disabled={busy} onClick={() => info.pending ? run('sync') : window.location.reload()}>

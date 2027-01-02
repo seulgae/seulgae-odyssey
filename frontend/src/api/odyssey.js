@@ -23,7 +23,7 @@ export const fetchTodoFeedbackPrompt = () => apiGet('/api/v1/todos/feedback-prom
 export const applyTodoFeedback = (rawText) => apiPost('/api/v1/todos/feedback', { rawText })
 
 // 회사 지원 현황
-export const fetchJobs = () => apiGet('/api/v1/job-applications')
+export const fetchJobs = (options) => apiGet('/api/v1/job-applications', options)
 export const fetchJobPostingMemo = (postingUrl, signal) =>
   apiRequest('POST', '/api/v1/job-applications/posting-memo', { body: { postingUrl }, signal })
 export const createJob = (form) => apiPost('/api/v1/job-applications', form)
