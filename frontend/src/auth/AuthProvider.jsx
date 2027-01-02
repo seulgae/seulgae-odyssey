@@ -2,12 +2,18 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { UNAUTHORIZED_EVENT } from '../api/client.js'
 import * as api from '../api/odyssey.js'
 import { AuthContext } from './authContext.js'
+import { connectionFailed, offlineAvailable, restoreOfflineAccount, setOfflineAccount } from '../offline/storage.js'
 
 async function loadSession() {
   try {
-    return { status: 'member', member: await api.fetchMe() }
-  } catch {
-    // 401(로그인 전) 이든 서버 미기동이든 둘러보기(게스트)로 시작한다.
+    const options = offlineAvailable() ? { signal: AbortSignal.timeout(5000) } : undefined
+    const member = await api.fetchMe(options)
+    return { status: 'member', member }
+  } catch (error) {
+    if (connectionFailed(error)) {
+      const member = await restoreOfflineAccount().catch(() => null)
+      if (member) return { status: 'member', member, offline: true }
+    }
     return { status: 'guest', member: null }
   }
 }
@@ -29,10 +35,16 @@ export default function AuthProvider({ children }) {
 
   useEffect(() => {
     let alive = true
-    loadSession().then((next) => alive && setSession(next))
+    loadSession().then((next) => {
+      if (!alive) return
+      setOfflineAccount(next.member, next.offline)
+      setSession(next)
+    })
 
     // 다른 API 호출이 401 을 받으면(세션 만료) 게스트로 바꾸고 로그인 팝업을 연다.
     const onUnauthorized = () => {
+      alive = false
+      setOfflineAccount(null)
       setSession({ status: 'guest', member: null })
       setLoginNotice('로그인이 만료되었습니다. 다시 로그인해 주세요.')
       setLoginOpen(true)
@@ -46,6 +58,7 @@ export default function AuthProvider({ children }) {
 
   const login = useCallback(async (loginId, password) => {
     const member = await api.login(loginId, password)
+    setOfflineAccount(member)
     setSession({ status: 'member', member })
     setLoginOpen(false)
     setLoginNotice(null)
@@ -53,12 +66,14 @@ export default function AuthProvider({ children }) {
 
   const signup = useCallback(async (form) => {
     const member = await api.signup(form)
+    setOfflineAccount(member)
     setSession({ status: 'member', member })
     setLoginOpen(false)
     setLoginNotice(null)
   }, [])
 
   const logout = useCallback(async () => {
+    setOfflineAccount(null)
     try {
       await api.logout()
     } finally {

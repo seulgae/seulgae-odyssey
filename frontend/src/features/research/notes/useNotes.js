@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { noteApi } from "../api/client";
+import { localResearchActive } from "../../../offline/storage.js";
 import * as S from "./noteState";
 
 /** 마지막 변경 뒤 서버에 저장하기까지 기다리는 시간(ms). */
@@ -85,8 +86,10 @@ export default function useNotes(slug, enabled = true) {
           }
         } while (againRef.current);
         setStatus("saved");
+        return true;
       } catch {
         setStatus("error");
+        return false;
       } finally {
         runningRef.current = null;
       }
@@ -97,6 +100,11 @@ export default function useNotes(slug, enabled = true) {
 
   const schedule = useCallback(() => {
     clearTimeout(timerRef.current);
+    if (localResearchActive()) {
+      timerRef.current = null;
+      flush();
+      return;
+    }
     timerRef.current = setTimeout(() => {
       timerRef.current = null;
       flush();
@@ -106,16 +114,20 @@ export default function useNotes(slug, enabled = true) {
   // 브라우저 탭을 닫거나 앱에서 다른 화면으로 이동할 때 대기 중인 획을 전송한다.
   useEffect(() => {
     const flushPending = () => {
-      if (!timerRef.current) return;
+      if (!timerRef.current) return runningRef.current;
       clearTimeout(timerRef.current);
       timerRef.current = null;
-      flush();
+      return flush();
+    };
+    const onSync = (event) => {
+      const save = flushPending();
+      event.detail?.waitUntil?.(save);
     };
     window.addEventListener("pagehide", flushPending);
-    window.addEventListener("odyssey:flush-research", flushPending);
+    window.addEventListener("odyssey:flush-research", onSync);
     return () => {
       window.removeEventListener("pagehide", flushPending);
-      window.removeEventListener("odyssey:flush-research", flushPending);
+      window.removeEventListener("odyssey:flush-research", onSync);
       flushPending();
     };
   }, [flush]);

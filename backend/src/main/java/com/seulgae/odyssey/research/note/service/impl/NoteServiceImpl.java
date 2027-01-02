@@ -61,7 +61,7 @@ public class NoteServiceImpl implements NoteService {
     @Override
     @Transactional
     public NoteResponseDTO create(String slug, NoteCreateRequestDTO request) {
-        Post post = findLivePost(slug);
+        Post post = lockLivePost(slug);
         String strokes = NoteStrokeCodec.encode(request.strokes());
         Note note = new Note(post.getId(), anchor(request.anchor()), request.tool(), request.color(),
                 request.width(), strokes, now());
@@ -101,9 +101,15 @@ public class NoteServiceImpl implements NoteService {
 
     /* 다른 글의 필기 번호로 접근하면 없는 것으로 본다 */
     private Note findNote(String slug, Long id) {
-        Post post = findLivePost(slug);
+        Post post = lockLivePost(slug);
         return noteRepository.findByIdAndPostId(id, post.getId())
                 .orElseThrow(() -> ResearchApiException.notFound("필기를 찾을 수 없습니다: " + id));
+    }
+
+    private Post lockLivePost(String slug) {
+        return postRepository.findLockedBySlug(slug)
+                .filter(post -> !post.isDeleted())
+                .orElseThrow(() -> ResearchApiException.notFound("글을 찾을 수 없습니다: " + slug));
     }
 
     private static Note.Anchor anchor(NoteAnchorRequestDTO request) {
