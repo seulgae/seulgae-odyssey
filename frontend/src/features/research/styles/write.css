@@ -1,4 +1,5 @@
-.research-library .write-heading { font-weight: 800; letter-spacing: -0.03em; margin: 0 0 1rem; }
+.research-library .write-header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 1rem; }
+.research-library .write-heading { font-weight: 800; letter-spacing: -0.03em; margin: 0; }
 .research-library .write-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem 1rem; margin-bottom: 1rem; }
 .research-library .write-meta label, .research-library .write-template { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.85rem; color: var(--ink-2); }
 .research-library .write-meta .write-wide { grid-column: 1 / -1; }
@@ -16,8 +17,8 @@
 .research-library .editor-toolbar-item { display: inline-flex; gap: 0.2rem; }
 .research-library .editor-tool { padding: 0.25rem 0.7rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper-2); cursor: pointer; }
 .research-library .editor-tool:hover { border-color: var(--accent); }
-.research-library .write-error { color: var(--danger); margin: 1rem 0 0; }
-.research-library .write-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.research-library .write-error { color: var(--danger); margin: 0 0 1rem; }
+.research-library .write-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.5rem; margin-inline-start: auto; }
 
 /* 임시 저장본 복원 묻기 */
 .research-library .draft-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0 0 1rem; padding: 0.75rem 1rem;
