@@ -15,7 +15,7 @@ export const PAGE_SIZE = 10;
  * 홈: 글 목록(한 쪽 10개, 넘으면 아래 쪽 번호), 검색, 오른쪽 카테고리, 태그 필터. 상태는 주소(?q, category, tag, page)에 둡니다.
  * 글 목록과 카테고리는 현재 정리 상태로 조회합니다.
  */
-export default function HomePage({ status = "all" }) {
+export default function HomePage({ status = "done", isIndex = false }) {
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
   const category = params.get("category") ?? "";
@@ -27,8 +27,8 @@ export default function HomePage({ status = "all" }) {
   const result = response?.key === requestKey ? response.data : null;
   const error = response?.key === requestKey ? response.error : null;
 
-  const listTitle = POST_STATUSES[status]?.listTitle ?? "전체 글";
-  usePageTitle(tag ? `#${tag}` : q ? `"${q}" 검색` : status === "all" ? null : listTitle);
+  const listTitle = isIndex ? "전체 글" : POST_STATUSES[status].listTitle;
+  usePageTitle(tag ? `#${tag}` : q ? `"${q}" 검색` : isIndex ? null : listTitle);
 
   useEffect(() => {
     let alive = true;
